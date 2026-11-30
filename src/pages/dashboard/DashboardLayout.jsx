@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import '../../styles/dashboard-tokens.css';
 import { ChildProvider } from '../../context/ChildContext.jsx';
 import Sidebar from '../../components/dashboard/Sidebar.jsx';
@@ -9,6 +9,8 @@ import styles from './DashboardLayout.module.css';
 
 export default function DashboardLayout() {
   // على الشاشات المتوسطة تبدأ القائمة مطوية لتوفير مساحة للمحتوى
+  const { pathname } = useLocation();
+  const previewingWorkspace = pathname.startsWith('/dashboard/workspaces') || pathname.startsWith('/dashboard/admin/');
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1100);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -33,7 +35,7 @@ export default function DashboardLayout() {
         <div className={styles.body}>
           <Header onOpenMenu={() => setMobileOpen(true)} />
           <main className={styles.content}>
-            <ChildSwitcher />
+            {!previewingWorkspace && <ChildSwitcher />}
             <Outlet />
           </main>
         </div>
@@ -41,3 +43,4 @@ export default function DashboardLayout() {
     </ChildProvider>
   );
 }
+

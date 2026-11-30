@@ -51,6 +51,13 @@
   list-style: none;
 }
 
+nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .link {
   position: relative;
   display: flex;
@@ -98,7 +105,14 @@
   .collapsed .brandText,
   .collapsed .label { display: none; }
   .collapsed .brand { justify-content: center; padding-inline: 0; }
-  .collapsed .link { justify-content: center; padding-inline: 0; }
+  .collapsed nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.link { justify-content: center; padding-inline: 0; }
 
   .collapsed .link:hover::after,
   .collapsed .link:focus-visible::after {
