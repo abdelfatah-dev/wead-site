@@ -1,0 +1,121 @@
+
+import { useEffect, useMemo } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, UserX } from 'lucide-react';
+import { useSelectedChild } from '../../context/ChildContext.jsx';
+import { formatAge } from '../../utils/format.js';
+import Card from '../../components/dashboard/Card.jsx';
+import Avatar from '../../components/dashboard/Avatar.jsx';
+import EmptyState from '../../components/dashboard/EmptyState.jsx';
+import SubscriptionBadge from '../../components/dashboard/SubscriptionBadge.jsx';
+import AttendanceCard from '../../components/dashboard/home/AttendanceCard.jsx';
+import ReportCard from '../../components/dashboard/home/ReportCard.jsx';
+import MemorizationSummaryCard from '../../components/dashboard/children/MemorizationSummaryCard.jsx';
+import SubscriptionSummaryCard from '../../components/dashboard/children/SubscriptionSummaryCard.jsx';
+import s from '../../components/dashboard/children/children.module.css';
+
+const BackLink = () => (
+  <Link to="/dashboard/children" className={s.back}>
+    <ArrowRight size={16} aria-hidden="true" />
+    العودة إلى أبنائي
+  </Link>
+);
+
+export default function ChildProfilePage() {
+  const { childId } = useParams();
+
+  const {
+    child: selectedChild,
+    kids,
+    selectChild,
+  } = useSelectedChild();
+
+  const overview = useMemo(() => {
+    const child = kids.find(
+      (kid) => String(kid.id) === String(childId)
+    );
+
+    return child
+      ? { child, ...(child.overview ?? {}) }
+      : null;
+  }, [kids, childId]);
+
+  useEffect(() => {
+    if (overview && String(selectedChild?.id) !== String(childId)) {
+      selectChild(childId);
+    }
+  }, [childId, overview, selectedChild?.id, selectChild]);
+
+  if (!overview) {
+    return (
+      <div className={s.page}>
+        <BackLink />
+        <Card title="ملف الابن">
+          <EmptyState icon={UserX}>
+            لم يتم العثور على ابن بهذا الرابط.
+          </EmptyState>
+        </Card>
+      </div>
+    );
+  }
+
+  const { child, progress, attendance, lastReport, payments } = overview;
+
+  return (
+    <div className={s.page}>
+      <BackLink />
+
+      <Card>
+        <div className={s.identity}>
+          <Avatar name={child.name} size={72} />
+          <h2 className={s.identityName}>{child.name}</h2>
+        </div>
+
+        <dl className={s.facts}>
+          <div className={s.fact}>
+            <dt>العمر</dt>
+            <dd>{formatAge(child.age)}</dd>
+          </div>
+          <div className={s.fact}>
+            <dt>الحلقة</dt>
+            <dd>{child.circle}</dd>
+          </div>
+          <div className={s.fact}>
+            <dt>المعلم</dt>
+            <dd>{child.teacher}</dd>
+          </div>
+          <div className={s.fact}>
+            <dt>المستوى الحالي</dt>
+            <dd>{child.level}</dd>
+          </div>
+          <div className={s.fact}>
+            <dt>حالة الاشتراك</dt>
+            <dd>
+              <SubscriptionBadge status={payments?.status} />
+            </dd>
+          </div>
+        </dl>
+      </Card>
+
+      <div className={s.pgrid}>
+        <MemorizationSummaryCard
+          className={s.span6}
+          progress={progress}
+        />
+        <AttendanceCard
+          className={s.span6}
+          attendance={attendance}
+        />
+        <ReportCard
+          className={s.span8}
+          report={lastReport}
+          childName={child.name}
+        />
+        <SubscriptionSummaryCard
+          className={s.span4}
+          payments={payments}
+        />
+      </div>
+    </div>
+  );
+}

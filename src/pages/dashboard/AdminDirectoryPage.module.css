@@ -1,0 +1,46 @@
+.page { display: flex; flex-direction: column; gap: 18px; }
+.demo { display: flex; align-items: flex-start; gap: 9px; padding: 12px 15px; border: 1px solid #f0dca3; border-radius: 13px; background: #fff9e9; color: #74510a; font-size: 12.5px; line-height: 1.7; }
+.demo svg { flex: 0 0 auto; margin-top: 2px; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.titleGroup { display: flex; align-items: center; gap: 12px; }
+.icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #e6f3f1; color: var(--color-teal); flex: 0 0 auto; }
+.eyebrow { color: var(--color-teal-light); font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.titleGroup h2, .detailHead h2 { font-size: 22px; color: var(--color-ink); }
+.titleGroup p:last-child { margin-top: 4px; color: var(--color-text-muted); font-size: 13px; }
+.primaryButton, .secondaryButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 11px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.primaryButton { background: var(--color-teal); color: #fff; }
+.primaryButton:hover { filter: brightness(1.08); }
+.secondaryButton { border-color: var(--color-border); background: var(--color-surface); color: var(--color-ink); }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.field { display: grid; gap: 7px; font-size: 13px; color: var(--color-ink); }
+.field b { color: var(--color-danger); }
+.field input, .search input, .statusFilter select { min-width: 0; min-height: 42px; padding: 9px 12px; border: 1px solid var(--color-border); border-radius: 10px; outline-color: var(--color-teal-light); background: var(--color-surface); color: var(--color-ink); }
+.formActions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; }
+.formError { grid-column: 1 / -1; color: var(--color-danger); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.search { display: flex; align-items: center; gap: 9px; min-width: min(100%, 320px); padding-inline: 12px; border: 1px solid var(--color-border); border-radius: 11px; color: var(--color-text-muted); }
+.search input { flex: 1; border: 0; padding-inline: 0; }
+.search input:focus { outline: none; }
+.statusFilter { display: flex; align-items: center; gap: 8px; color: var(--color-text-muted); font-size: 12px; }
+.statusFilter select { min-height: 40px; }
+.tableWrap { width: 100%; overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; text-align: start; font-size: 13px; }
+.tableWrap th, .tableWrap td { padding: 13px 10px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.tableWrap th { color: var(--color-text-muted); font-weight: 600; }
+.tableWrap td strong, .tableWrap td small { display: block; }
+.tableWrap td strong { font-weight: 600; }
+.tableWrap td small { margin-top: 4px; color: var(--color-text-faint); font-size: 11px; }
+.viewLink { display: inline-flex; align-items: center; gap: 5px; color: var(--color-teal); font-size: 12px; }
+.viewLink:hover { text-decoration: underline; }
+.count { margin-top: 12px; color: var(--color-text-muted); font-size: 11.5px; }
+.detailPage { display: grid; gap: 14px; }
+.backButton { display: inline-flex; align-items: center; gap: 7px; justify-self: start; padding: 4px 0; border: 0; background: transparent; color: var(--color-teal); cursor: pointer; }
+.detailHead { display: flex; align-items: center; gap: 12px; }
+.detailHead .icon { margin-inline-end: 2px; }
+.detailHead > :last-child { margin-inline-start: auto; }
+.details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; }
+.details > div { min-width: 0; padding: 13px; border-radius: 11px; background: var(--color-field-bg); }
+.details dt { color: var(--color-text-muted); font-size: 11.5px; }
+.details dd { margin: 6px 0 0; color: var(--color-ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.note { padding-top: 12px; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 12px; line-height: 1.7; }
+@media (max-width: 600px) { .form, .details { grid-template-columns: 1fr; } .primaryButton { min-height: 40px; } .tableWrap th, .tableWrap td { padding: 11px 8px; } }

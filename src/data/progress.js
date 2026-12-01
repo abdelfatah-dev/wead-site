@@ -6,6 +6,7 @@ export const progressByChild = {
     memorizedJuz: 8, target: { label: 'إتمام الجزء العاشر', juz: 10 },
     currentSurah: 'سورة النساء', reviewJuz: 3,
     recitationsThisMonth: 14, lastRating: 'ممتاز',
+    lastRecitation: { date: daysFromNow(-1), surah: 'سورة النساء' },
     lastAchievement: {
       title: 'إتمام حفظ سورة آل عمران',
       date: daysFromNow(-6),
@@ -16,6 +17,7 @@ export const progressByChild = {
     memorizedJuz: 3, target: { label: 'إتمام الجزء الخامس', juz: 5 },
     currentSurah: 'سورة آل عمران', reviewJuz: 1.5,
     recitationsThisMonth: 11, lastRating: 'جيد جدًا',
+    lastRecitation: { date: daysFromNow(-2), surah: 'سورة آل عمران' },
     lastAchievement: {
       title: 'اجتياز تقييم التجويد',
       date: daysFromNow(-12),
@@ -26,6 +28,7 @@ export const progressByChild = {
     memorizedJuz: 0.5, target: { label: 'حفظ جزء عمّ', juz: 1 },
     currentSurah: 'سورة الشمس', reviewJuz: 0.5,
     recitationsThisMonth: 6, lastRating: 'جيد',
+    lastRecitation: { date: daysFromNow(-3), surah: 'سورة الشمس' },
     lastAchievement: null,
   },
 };

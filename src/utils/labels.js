@@ -14,4 +14,6 @@ export const SUBSCRIPTION_STATUS = {
   active: { label: 'نشط', tone: 'success' },
   due: { label: 'مستحق', tone: 'warning' },
   overdue: { label: 'متأخر', tone: 'danger' },
+  suspended: { label: 'معلّق', tone: 'neutral' },
+  expired: { label: 'منتهي', tone: 'danger' },
 };
