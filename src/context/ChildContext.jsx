@@ -13,14 +13,21 @@ export function ChildProvider({ children }) {
   const isParent = getUserRole() === 'parent';
   const [loading, setLoading] = useState(isParent);
   const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!isParent) return;
     getParentDashboard()
-      .then(setDashboard)
+      .then((data) => { setDashboard(data); setError(''); })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [isParent]);
+  }, [isParent, version]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError('');
+    setVersion((v) => v + 1);
+  }, []);
 
   const kids = useMemo(() => dashboard?.children ?? EMPTY_LIST, [dashboard]);
   const effectiveSelectedId = kids.some((kid) => kid.id === selectedId)
@@ -45,8 +52,9 @@ export function ChildProvider({ children }) {
     notifications: dashboard?.notifications ?? EMPTY_LIST,
     loading,
     error,
+    reload,
     selectChild,
-  }), [kids, child, overview, dashboard, loading, error, selectChild]);
+  }), [kids, child, overview, dashboard, loading, error, reload, selectChild]);
 
   return <ChildContext.Provider value={value}>{children}</ChildContext.Provider>;
 }

@@ -7,6 +7,7 @@ import { formatAge } from '../../utils/format.js';
 import Card from '../../components/dashboard/Card.jsx';
 import Avatar from '../../components/dashboard/Avatar.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
+import LoadState from '../../components/dashboard/LoadState.jsx';
 import SubscriptionBadge from '../../components/dashboard/SubscriptionBadge.jsx';
 import AttendanceCard from '../../components/dashboard/home/AttendanceCard.jsx';
 import ReportCard from '../../components/dashboard/home/ReportCard.jsx';
@@ -28,6 +29,9 @@ export default function ChildProfilePage() {
     child: selectedChild,
     kids,
     selectChild,
+    loading,
+    error,
+    reload,
   } = useSelectedChild();
 
   const overview = useMemo(() => {
@@ -45,6 +49,15 @@ export default function ChildProfilePage() {
       selectChild(childId);
     }
   }, [childId, overview, selectedChild?.id, selectChild]);
+
+  if (loading || error) {
+    return (
+      <div className={s.page}>
+        <BackLink />
+        <LoadState title="ملف الابن" loading={loading} error={error} onRetry={reload} />
+      </div>
+    );
+  }
 
   if (!overview) {
     return (

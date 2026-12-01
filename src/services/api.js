@@ -25,20 +25,38 @@ export function clearSession() {
 
 export const getUserRole = () => getStoredUser()?.role ?? null;
 
-async function requestRaw(path, options = {}) {
+const NETWORK_ERROR = 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.';
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// طلبات القراءة بتتعاد مرتين لو الخادم مش متاح لحظيًا (مثلاً أثناء إعادة التشغيل بعد النشر)
+async function send(path, options, attempt = 0) {
   const token = localStorage.getItem('waed_token');
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  try {
+    return await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    const isRead = !options.method || options.method === 'GET';
+    if (isRead && attempt < 2) {
+      await wait(1500 * (attempt + 1));
+      return send(path, options, attempt + 1);
+    }
+    throw new Error(NETWORK_ERROR);
+  }
+}
+
+async function requestRaw(path, options = {}) {
+  const response = await send(path, options);
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401) clearSession();
-    throw new Error(result.message || 'تعذر الاتصال بالخادم. حاول مرة أخرى.');
+    if (response.status >= 500 && !result.message) throw new Error(NETWORK_ERROR);
+    throw new Error(result.message || NETWORK_ERROR);
   }
   return result;
 }
@@ -54,7 +72,7 @@ const toQuery = (params = {}) => {
   return query ? `?${query}` : '';
 };
 
-const send = (method, body) => ({ method, body: JSON.stringify(body ?? {}) });
+const withBody = (method, body) => ({ method, body: JSON.stringify(body ?? {}) });
 
 export const login = (phone, password) => request('/auth/login', {
   method: 'POST',
@@ -89,25 +107,25 @@ export const listSubscriptions = (params) => request(`/admin/subscriptions${toQu
 // الطلاب — createStudent بيرجع { data, parentCredentials }
 export const listStudents = (params) => request(`/students${toQuery(params)}`);
 export const getStudent = (id) => request(`/students/${id}`);
-export const createStudent = (body) => requestRaw('/students', send('POST', body));
-export const updateStudent = (id, body) => request(`/students/${id}`, send('PATCH', body));
-export const updateStudentProgress = (id, body) => request(`/students/${id}/progress`, send('PATCH', body));
+export const createStudent = (body) => requestRaw('/students', withBody('POST', body));
+export const updateStudent = (id, body) => request(`/students/${id}`, withBody('PATCH', body));
+export const updateStudentProgress = (id, body) => request(`/students/${id}/progress`, withBody('PATCH', body));
 
 // الاشتراكات
 export const getStudentSubscription = (id) => request(`/students/${id}/subscription`);
-export const saveStudentSubscription = (id, body) => request(`/students/${id}/subscription`, send('PUT', body));
-export const recordPayment = (id, body) => request(`/students/${id}/subscription/payments`, send('POST', body));
+export const saveStudentSubscription = (id, body) => request(`/students/${id}/subscription`, withBody('PUT', body));
+export const recordPayment = (id, body) => request(`/students/${id}/subscription/payments`, withBody('POST', body));
 export const deletePayment = (id, paymentId) => request(`/students/${id}/subscription/payments/${paymentId}`, { method: 'DELETE' });
 
 // المستخدمون — createUser بيرجع { data, credentials }
 export const listUsers = (params) => request(`/users${toQuery(params)}`);
 export const getUser = (id) => request(`/users/${id}`);
-export const createUser = (body) => requestRaw('/users', send('POST', body));
-export const updateUser = (id, body) => request(`/users/${id}`, send('PATCH', body));
+export const createUser = (body) => requestRaw('/users', withBody('POST', body));
+export const updateUser = (id, body) => request(`/users/${id}`, withBody('PATCH', body));
 export const resetUserPassword = (id) => request(`/users/${id}/reset-password`, { method: 'PATCH' });
 
 // الحلقات
 export const listHalaqas = (params) => request(`/halaqas${toQuery(params)}`);
 export const getHalaqa = (id) => request(`/halaqas/${id}`);
-export const createHalaqa = (body) => request('/halaqas', send('POST', body));
-export const updateHalaqa = (id, body) => request(`/halaqas/${id}`, send('PATCH', body));
+export const createHalaqa = (body) => request('/halaqas', withBody('POST', body));
+export const updateHalaqa = (id, body) => request(`/halaqas/${id}`, withBody('PATCH', body));
