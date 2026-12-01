@@ -49,7 +49,6 @@ export function ChildProvider({ children }) {
     child,
     overview,
     parent: dashboard?.parent ?? null,
-    notifications: dashboard?.notifications ?? EMPTY_LIST,
     loading,
     error,
     reload,

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { User, ArrowLeft } from 'lucide-react';
 import TextField from '../components/ui/TextField.jsx';
 import PasswordField from '../components/ui/PasswordField.jsx';
@@ -20,9 +20,13 @@ function validate({ username, password }) {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [values, setValues] = useState({ username: '', password: '' });
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(
+    location.state?.sessionExpired ? 'انتهت الجلسة، سجّل الدخول مرة أخرى.' : '',
+  );
+  const [showRecovery, setShowRecovery] = useState(false);
   const [loading, setLoading] = useState(false);
   const usernameRef = useRef(null);
   const passwordRef = useRef(null);
@@ -50,7 +54,7 @@ export default function LoginPage() {
         setNotice('لوحة المعلم قيد التجهيز وستتاح قريبًا. المتاح حاليًا: لوحة ولي الأمر ولوحة الإدارة.');
         return;
       }
-      navigate(data.user.mustChangePassword ? '/change-password' : '/dashboard', { replace: true });
+      navigate(data.user.passwordChangeRequired ? '/change-password' : '/dashboard', { replace: true });
     } catch (error) {
       setNotice(error.message);
     } finally {
@@ -93,15 +97,31 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 autoComplete="current-password"
                 labelExtra={
-                  <a href="#" className={styles.forgot}>
+                  <button
+                    type="button"
+                    className={styles.forgot}
+                    onClick={() => setShowRecovery((open) => !open)}
+                    aria-expanded={showRecovery}
+                    aria-controls="password-recovery"
+                  >
                     نسيت كلمة المرور؟
-                  </a>
+                  </button>
                 }
               />
 
               <Button type="submit" icon={ArrowLeft} disabled={loading}>
                 {loading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
               </Button>
+
+              {showRecovery && (
+                <div id="password-recovery" className={styles.recovery} role="note">
+                  <strong>استعادة الدخول</strong>
+                  <p>
+                    تواصل مع إدارة المركز وأخبرهم برقم هاتفك المسجل. ستصدر لك الإدارة كلمة مرور مؤقتة جديدة،
+                    وبعد الدخول بها ستختار كلمة مرور خاصة بك.
+                  </p>
+                </div>
+              )}
 
               {notice && (
                 <p className={styles.status} role="status">

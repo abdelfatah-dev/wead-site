@@ -30,7 +30,6 @@ export default function SubscriptionSummaryCard({ payments, className }) {
           <dd>{payments.renewalDate ? formatDate(payments.renewalDate) : 'غير متاح'}</dd>
         </div>
       </dl>
-      <p className={s.hint}>تفاصيل المدفوعات الكاملة ستتوفر في صفحة الاشتراكات والمدفوعات.</p>
     </Card>
   );
 }

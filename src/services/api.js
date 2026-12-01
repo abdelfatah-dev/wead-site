@@ -12,10 +12,13 @@ export function getStoredUser() {
 
 export const hasSession = () => Boolean(localStorage.getItem('waed_token'));
 
+// لازم يغيّر كلمة المرور المؤقتة قبل استخدام النظام (الـbackend بيفرض ده كمان)
+export const mustChangePassword = () => Boolean(getStoredUser()?.passwordChangeRequired);
+
 export function saveSession(data) {
-  localStorage.setItem('waed_token', data.token);
-  localStorage.setItem('waed_refresh_token', data.refreshToken);
-  localStorage.setItem('waed_user', JSON.stringify(data.user));
+  if (data.token) localStorage.setItem('waed_token', data.token);
+  if (data.refreshToken) localStorage.setItem('waed_refresh_token', data.refreshToken);
+  if (data.user) localStorage.setItem('waed_user', JSON.stringify(data.user));
 }
 
 export function clearSession() {
@@ -27,7 +30,12 @@ export function clearSession() {
 
 export const getUserRole = () => getStoredUser()?.role ?? null;
 
+// أحداث بيسمعها App: انتهاء الجلسة → صفحة الدخول، كلمة مؤقتة → صفحة تغيير كلمة المرور
+export const SESSION_EXPIRED_EVENT = 'waed:session-expired';
+export const PASSWORD_CHANGE_EVENT = 'waed:password-change-required';
+
 const NETWORK_ERROR = 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.';
+const SESSION_EXPIRED = 'انتهت الجلسة، سجّل الدخول مرة أخرى.';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // طلبات القراءة بتتعاد مرتين لو الخادم مش متاح لحظيًا (مثلاً أثناء إعادة التشغيل بعد النشر)
@@ -52,13 +60,67 @@ async function send(path, options, attempt = 0) {
   }
 }
 
+// تجديد الجلسة: طلب واحد فقط في نفس الوقت حتى لو فشلت عدة طلبات معًا بـ401
+let refreshing = null;
+function refreshSession() {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const refreshToken = localStorage.getItem('waed_refresh_token');
+      if (!refreshToken) return false;
+      try {
+        const response = await fetch(`${API_URL}/auth/refresh-token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!response.ok) return false;
+        const result = await response.json();
+        saveSession(result.data);
+        return true;
+      } catch {
+        return false;
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+function expireSession() {
+  clearSession();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+const AUTH_ENTRY = ['/auth/login', '/auth/refresh-token'];
+
 async function requestRaw(path, options = {}) {
-  const response = await send(path, options);
+  const tokenAtStart = localStorage.getItem('waed_token');
+  let response = await send(path, options);
+
+  // 401 لطلب بتوكن: نحاول نجدد الجلسة مرة واحدة ثم نعيد الطلب.
+  // لو تاب تاني جدد التوكن بالفعل (اتغير في localStorage) نعيد الطلب مباشرة.
+  if (response.status === 401 && tokenAtStart && !AUTH_ENTRY.includes(path)) {
+    const tokenChanged = localStorage.getItem('waed_token') !== tokenAtStart;
+    if (tokenChanged || (await refreshSession())) {
+      response = await send(path, options);
+    }
+    if (response.status === 401) {
+      expireSession();
+      throw new Error(SESSION_EXPIRED);
+    }
+  }
+
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401) clearSession();
+    if (response.status === 403 && result.code === 'PASSWORD_CHANGE_REQUIRED') {
+      window.dispatchEvent(new Event(PASSWORD_CHANGE_EVENT));
+    }
     if (response.status >= 500 && !result.message) throw new Error(NETWORK_ERROR);
-    throw new Error(result.message || NETWORK_ERROR);
+    const error = new Error(result.message || NETWORK_ERROR);
+    error.status = response.status;
+    error.code = result.code;
+    throw error;
   }
   return result;
 }
@@ -83,9 +145,9 @@ export const login = (phone, password) => request('/auth/login', {
 
 export async function logout() {
   try {
-    await request('/auth/logout', { method: 'POST' });
+    if (hasSession()) await send('/auth/logout', { method: 'POST' });
   } catch {
-    // نمسح الجلسة محليًا حتى لو انتهت صلاحية التوكن على الخادم.
+    // نمسح الجلسة محليًا حتى لو تعذر الوصول للخادم.
   } finally {
     clearSession();
   }

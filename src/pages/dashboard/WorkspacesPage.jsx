@@ -7,7 +7,9 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
-import styles from './WorkspacesPage.module.css';
+// معاينة تصميم ببيانات وهمية — غير مربوطة بأي مسار في التشغيل الفعلي (Phase 00).
+// تبقى كمرجع تصميمي للوحات المعلم والمشرف والطالب في المراحل القادمة.
+import styles from './admin/AdminOverviewPage.module.css';
 
 const roles = [
   { id: 'admin', title: 'إدارة المركز', description: 'بيانات فعلية — الطلاب والحلقات والاشتراكات', icon: ShieldCheck, color: 'teal' },

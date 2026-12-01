@@ -1,19 +1,20 @@
 import {
-  LayoutDashboard, Users, BookOpenCheck, CalendarCheck, CalendarDays, BriefcaseBusiness,
+  LayoutDashboard, Users, BookOpenCheck, CalendarCheck, CalendarDays,
   CreditCard, FileText, MessageCircle, Megaphone, Settings, GraduationCap, Activity,
 } from 'lucide-react';
 
 /**
  * مصدر واحد للقائمة الجانبية وعناوين الصفحات.
- * phase = المرحلة اللي هتتبني فيها الصفحة، roles = الأدوار اللي تشوف العنصر (بدونها = الكل)
+ * roles = الأدوار اللي تشوف العنصر (بدونها = الكل).
+ * ready = الصفحة مكتملة ومربوطة ببيانات حقيقية. العناصر غير الجاهزة لا تظهر في القائمة
+ * ولا لها مسار (مبدأ: لا وظائف غير مكتملة في التشغيل الفعلي). phase = المرحلة المخططة لها.
  */
 export const PARENT = ['parent'];
 export const ADMIN = ['admin'];
 
 export const NAV_ITEMS = [
-  { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true },
+  { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
-  { key: 'workspaces', label: 'لوحات الأدوار', to: '/dashboard/workspaces', icon: BriefcaseBusiness, ready: true, roles: ADMIN },
   { key: 'admin-students', label: 'إدارة الطلاب', to: '/dashboard/admin/students', icon: Users, roles: ADMIN, ready: true },
   { key: 'admin-teachers', label: 'إدارة المعلمين', to: '/dashboard/admin/teachers', icon: GraduationCap, roles: ADMIN, ready: true },
   { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
@@ -28,7 +29,9 @@ export const NAV_ITEMS = [
   { key: 'settings', label: 'إعدادات الحساب', to: '/dashboard/settings', icon: Settings, phase: 4 },
 ];
 
-export const navItemsFor = (role) => NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+export const navItemsFor = (role) => NAV_ITEMS.filter(
+  (item) => item.ready && (!item.roles || item.roles.includes(role)),
+);
 
 export const ROLE_LABELS = {
   admin: 'إدارة المركز',

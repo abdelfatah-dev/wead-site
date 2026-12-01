@@ -5,7 +5,6 @@ import { NAV_ITEMS, ROLE_LABELS } from '../../config/navigation.js';
 import { getStoredUser } from '../../services/api.js';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
 import Avatar from './Avatar.jsx';
-import NotificationsMenu from './NotificationsMenu.jsx';
 import styles from './Header.module.css';
 
 export default function Header({ onOpenMenu }) {
@@ -34,12 +33,12 @@ export default function Header({ onOpenMenu }) {
       <h1 className={styles.title}>{current?.label ?? 'الرئيسية'}</h1>
 
       <div className={styles.actions}>
-        <NotificationsMenu />
-
+        {/* الإشعارات غير مربوطة بمصدر بيانات بعد، فلا يظهر جرس فارغ */}
         <Link
-          to="/dashboard/settings"
+          to="/change-password"
           className={styles.account}
-          aria-label="إعدادات الحساب"
+          aria-label="تغيير كلمة المرور"
+          title="تغيير كلمة المرور"
         >
           <Avatar name={displayName} size={38} />
 

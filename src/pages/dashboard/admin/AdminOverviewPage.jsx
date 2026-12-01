@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, BookOpenCheck, CalendarCheck, CircleAlert, Clock3, CreditCard,
+  Activity, ArrowLeft, BookOpenCheck, CalendarCheck, CircleAlert, Clock3, CreditCard,
   GraduationCap, RefreshCw, Users,
 } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
@@ -9,7 +9,7 @@ import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getAdminOverview } from '../../../services/api.js';
 import { formatCurrency, formatDate, formatNumber } from '../../../utils/format.js';
-import styles from '../WorkspacesPage.module.css';
+import styles from './AdminOverviewPage.module.css';
 
 function buildAttention(data) {
   const items = [];
@@ -37,7 +37,7 @@ const SHORTCUTS = [
   ['إدارة الطلاب', Users, '/dashboard/admin/students'],
   ['إدارة المعلمين', GraduationCap, '/dashboard/admin/teachers'],
   ['إدارة الحلقات', BookOpenCheck, '/dashboard/admin/circles'],
-  ['لوحات الأدوار', CalendarCheck, '/dashboard/workspaces'],
+  ['حالة النظام', Activity, '/dashboard/system'],
 ];
 
 export default function AdminOverviewPage() {

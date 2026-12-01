@@ -9,6 +9,7 @@ import { formatAge, formatJuz } from '../../../utils/format.js';
 import { FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, GENDER_LABELS, GENDER_OPTIONS, useLoader } from './helpers.js';
 import SubscriptionPanel from './SubscriptionPanel.jsx';
+import ParentPanel from './ParentPanel.jsx';
 import styles from '../AdminDirectoryPage.module.css';
 
 function EditStudentForm({ student, onSaved, onCancel }) {
@@ -86,8 +87,6 @@ export default function StudentDetail({ id }) {
                 <dd>{student.halaqa ? <Link to={`/dashboard/admin/circles/${student.halaqa._id}`}>{student.halaqa.name}</Link> : 'بدون حلقة'}</dd>
               </div>
               <div><dt>المعلم</dt><dd>{student.halaqa?.teacher?.name ?? '—'}</dd></div>
-              <div><dt>ولي الأمر</dt><dd>{student.parent?.name ?? '—'}</dd></div>
-              <div><dt>هاتف ولي الأمر</dt><dd dir="ltr" style={{ textAlign: 'start' }}>{student.parent?.phone ?? '—'}</dd></div>
               <div><dt>إجمالي المحفوظ</dt><dd>{formatJuz(student.memorizedJuz)}</dd></div>
               <div><dt>المستوى الحالي</dt><dd>{student.level || 'غير محدد'}</dd></div>
             </dl>
@@ -98,6 +97,7 @@ export default function StudentDetail({ id }) {
         )}
       </Card>
 
+      {student.parent?._id && <ParentPanel parentId={student.parent._id} currentStudentId={student._id} />}
       <SubscriptionPanel studentId={student._id} />
     </div>
   );

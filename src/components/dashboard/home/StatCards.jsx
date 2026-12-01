@@ -28,7 +28,7 @@ export default function StatCards({ progress, attendance }) {
       <Stat
         icon={CalendarCheck} tone="yellow" label="نسبة الحضور"
         value={attendance.percent !== null ? `${attendance.percent}%` : '—'}
-        hint={attendance.recorded ? `من ${attendance.recorded} يومًا مسجلًا` : 'لا توجد أيام مسجلة'}
+        hint={attendance.recorded ? `أيام مسجلة: ${attendance.recorded}` : 'لا توجد أيام مسجلة'}
       />
       <Stat icon={Mic} label="عدد مرات التسميع" value={progress?.recitationsThisMonth ?? '—'} hint="هذا الشهر" />
       <Stat icon={Star} tone="yellow" label="آخر تقييم" value={progress?.lastRating ?? '—'} hint="من آخر تسميع" />

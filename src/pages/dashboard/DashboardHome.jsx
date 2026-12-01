@@ -6,11 +6,8 @@ import WelcomeSection from '../../components/dashboard/home/WelcomeSection.jsx';
 import StatCards from '../../components/dashboard/home/StatCards.jsx';
 import ChildProfileCard from '../../components/dashboard/home/ChildProfileCard.jsx';
 import ProgressCard from '../../components/dashboard/home/ProgressCard.jsx';
-import AchievementCard from '../../components/dashboard/home/AchievementCard.jsx';
 import ReportCard from '../../components/dashboard/home/ReportCard.jsx';
 import AttendanceCard from '../../components/dashboard/home/AttendanceCard.jsx';
-import UpcomingCard from '../../components/dashboard/home/UpcomingCard.jsx';
-import AnnouncementsCard from '../../components/dashboard/home/AnnouncementsCard.jsx';
 import PaymentCard from '../../components/dashboard/home/PaymentCard.jsx';
 import s from '../../components/dashboard/home/home.module.css';
 
@@ -29,23 +26,20 @@ export default function DashboardHome() {
     );
   }
 
-  const { child, progress, attendance, lastAchievement, lastReport, upcoming, announcements, payments } = overview;
+  const { child, progress, attendance, lastReport, payments } = overview;
 
   return (
     <div className={s.page}>
       <WelcomeSection child={child} />
       <StatCards progress={progress} attendance={attendance} />
 
+      {/* بطاقات الإنجازات والمواعيد والإعلانات مخفية لعدم وجود مصدر بيانات حقيقي لها بعد */}
       <div className={s.grid}>
         <ChildProfileCard className={s.span4} child={child} />
         <ProgressCard className={s.span4} progress={progress} />
-        <AchievementCard className={s.span4} achievement={lastAchievement} />
-
-        <ReportCard className={s.span8} report={lastReport} childName={child.name} />
         <AttendanceCard className={s.span4} attendance={attendance} />
 
-        <UpcomingCard className={s.span4} events={upcoming} />
-        <AnnouncementsCard className={s.span4} items={announcements} />
+        <ReportCard className={s.span8} report={lastReport} childName={child.name} />
         <PaymentCard className={s.span4} payments={payments} childName={child.name} />
       </div>
     </div>
