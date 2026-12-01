@@ -50,12 +50,12 @@ export default function BrandPanel() {
 
       <div className={styles.message}>
         <h2 className={styles.tagline}>«نبني جيلاً واعدًا»</h2>
-        <p className={styles.sub}>تابع رحلة ابنك التعليمية مع واعد.</p>
+        <p className={styles.sub}>منصة واحدة تجمع الإدارة والمعلمين وأولياء الأمور.</p>
       </div>
 
       <div className={styles.bottom}>
         <span>شراكة واعية بين البيت والمركز</span>
-        <span className={styles.accent}>بوابة وليّ الأمر</span>
+        <span className={styles.accent}>بوابة مركز واعد</span>
       </div>
     </section>
   );

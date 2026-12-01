@@ -13,6 +13,7 @@ import ChildProfilePage from './pages/dashboard/ChildProfilePage.jsx';
 import WorkspacesPage from './pages/dashboard/WorkspacesPage.jsx';
 import AdminDirectoryPage from './pages/dashboard/AdminDirectoryPage.jsx';
 import AdminOverviewPage from './pages/dashboard/admin/AdminOverviewPage.jsx';
+import SystemStatusPage from './pages/dashboard/admin/SystemStatusPage.jsx';
 
 import { NAV_ITEMS } from './config/navigation.js';
 import { getUserRole, hasSession } from './services/api.js';
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="children/:childId" element={<RoleRoute roles={['parent']}><ChildProfilePage /></RoleRoute>} />
           <Route path="workspaces" element={<RoleRoute roles={['admin']}><WorkspacesPage /></RoleRoute>} />
           <Route path="workspaces/:role" element={<RoleRoute roles={['admin']}><WorkspacesPage /></RoleRoute>} />
+          <Route path="system" element={<RoleRoute roles={['admin']}><SystemStatusPage /></RoleRoute>} />
           <Route path="admin/:section" element={<RoleRoute roles={['admin']}><AdminDirectoryPage /></RoleRoute>} />
           <Route path="admin/:section/:recordId" element={<RoleRoute roles={['admin']}><AdminDirectoryPage /></RoleRoute>} />
 

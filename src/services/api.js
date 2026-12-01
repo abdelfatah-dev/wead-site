@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+// في الإنتاج لو VITE_API_URL مش متحدد بنستخدم دومين الـAPI الحقيقي بدل localhost
+export const API_URL = import.meta.env.VITE_API_URL
+  || (import.meta.env.PROD ? 'https://api.waed.site/api' : 'http://localhost:3000/api');
 
 export function getStoredUser() {
   try {
@@ -102,6 +104,19 @@ export const getParentDashboard = () => request('/parent/dashboard');
 
 // ===== الإدارة =====
 export const getAdminOverview = () => request('/admin/overview');
+export const getSystemStatus = () => request('/admin/system');
+
+// قياس زمن الاستجابة من المتصفح لـ /health (من غير توكن ومن غير إعادة محاولة)
+export async function pingApi() {
+  const started = performance.now();
+  try {
+    const response = await fetch(`${API_URL}/health`, { cache: 'no-store' });
+    const ms = Math.round(performance.now() - started);
+    return { ok: response.ok, status: response.status, ms };
+  } catch {
+    return { ok: false, status: null, ms: null };
+  }
+}
 export const listSubscriptions = (params) => request(`/admin/subscriptions${toQuery(params)}`);
 
 // الطلاب — createStudent بيرجع { data, parentCredentials }

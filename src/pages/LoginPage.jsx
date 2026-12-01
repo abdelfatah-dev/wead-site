@@ -47,7 +47,7 @@ export default function LoginPage() {
       saveSession(data);
       if (!['parent', 'admin'].includes(data.user.role)) {
         clearSession();
-        setNotice('المتاح حاليًا لوحة ولي الأمر ولوحة إدارة المركز فقط.');
+        setNotice('لوحة المعلم قيد التجهيز وستتاح قريبًا. المتاح حاليًا: لوحة ولي الأمر ولوحة الإدارة.');
         return;
       }
       navigate(data.user.mustChangePassword ? '/change-password' : '/dashboard', { replace: true });
@@ -67,7 +67,7 @@ export default function LoginPage() {
           <section className={styles.formSide}>
             <header className={styles.header}>
               <h1 className={styles.title}>أهلاً بك في مركز واعد</h1>
-              <p className={styles.subtitle}>تابع رحلة ابنك التعليمية وتقدمه مع واعد.</p>
+              <p className={styles.subtitle}>سجّل دخولك برقم هاتفك لمتابعة الحلقات والطلاب والتقارير.</p>
             </header>
 
             <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -111,9 +111,10 @@ export default function LoginPage() {
             </form>
 
             <div className={styles.noticeWrap}>
-              <Notice title="تنبيه لولي الأمر:">
-                يتم تزويدكم ببيانات الدخول مسبقاً من إدارة المركز. في حال وجود أي
-                استفسار، يُرجى التواصل مع مشرف الحلقة أو الدعم الفني للمركز.
+              <Notice title="تنبيه:">
+                بيانات الدخول يتم توفيرها من إدارة المركز لكل مستخدم (أولياء الأمور
+                والمعلمين والإدارة). في حال وجود أي استفسار، يُرجى التواصل مع إدارة
+                المركز أو الدعم الفني.
               </Notice>
             </div>
           </section>

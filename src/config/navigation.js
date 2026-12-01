@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, BookOpenCheck, CalendarCheck, CalendarDays, BriefcaseBusiness,
-  CreditCard, FileText, MessageCircle, Megaphone, Settings, GraduationCap,
+  CreditCard, FileText, MessageCircle, Megaphone, Settings, GraduationCap, Activity,
 } from 'lucide-react';
 
 /**
@@ -17,6 +17,7 @@ export const NAV_ITEMS = [
   { key: 'admin-students', label: 'إدارة الطلاب', to: '/dashboard/admin/students', icon: Users, roles: ADMIN, ready: true },
   { key: 'admin-teachers', label: 'إدارة المعلمين', to: '/dashboard/admin/teachers', icon: GraduationCap, roles: ADMIN, ready: true },
   { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
+  { key: 'system', label: 'حالة النظام', to: '/dashboard/system', icon: Activity, roles: ADMIN, ready: true },
   { key: 'journey', label: 'رحلة الحفظ', to: '/dashboard/memorization', icon: BookOpenCheck, phase: 2, roles: PARENT },
   { key: 'attendance', label: 'الحضور والغياب', to: '/dashboard/attendance', icon: CalendarCheck, phase: 3, roles: PARENT },
   { key: 'schedule', label: 'الجدول والأنشطة', to: '/dashboard/schedule', icon: CalendarDays, phase: 3, roles: PARENT },
