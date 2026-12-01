@@ -1,147 +1,256 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Plus, Search, Users, UserRound, BookOpenCheck, X, Eye, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { BookOpenCheck, Eye, GraduationCap, Plus, RefreshCw, Search, Users, X } from 'lucide-react';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
-import { children } from '../../data/children.js';
+import SubscriptionBadge from '../../components/dashboard/SubscriptionBadge.jsx';
+import {
+  createHalaqa, createStudent, createUser, listHalaqas, listStudents, listUsers,
+} from '../../services/api.js';
+import { formatAge, formatJuz } from '../../utils/format.js';
+import { CredentialsNotice, FormFields } from './admin/shared.jsx';
+import { GENDER_OPTIONS, useLoader } from './admin/helpers.js';
+import StudentDetail from './admin/StudentDetail.jsx';
+import TeacherDetail from './admin/TeacherDetail.jsx';
+import CircleDetail from './admin/CircleDetail.jsx';
 import styles from './AdminDirectoryPage.module.css';
 
-const initialData = {
-  students: children.map((student) => ({
-    id: student.id,
-    name: student.name,
-    detail: student.circle,
-    secondary: student.teacher,
-    status: student.activity === 'active' ? 'نشط' : 'متوقف',
-    statusKey: student.activity,
-    extra: 'العمر: ' + student.age + ' سنوات · ' + student.level,
-  })),
-  teachers: [
-    { id: 't1', name: 'الشيخ أحمد السيد', detail: 'حلقة النور', secondary: 'تحفيظ ومراجعة', status: 'نشط', statusKey: 'active', extra: 'حلقة واحدة · 12 طالبًا' },
-    { id: 't2', name: 'الأستاذة هدى كمال', detail: 'حلقة الفرقان', secondary: 'تحفيظ وتجويد', status: 'نشط', statusKey: 'active', extra: 'حلقة واحدة · 14 طالبًا' },
-    { id: 't3', name: 'الأستاذ خالد منصور', detail: 'حلقة البراعم', secondary: 'القاعدة والقراءة', status: 'نشط', statusKey: 'active', extra: 'حلقة واحدة · 9 طلاب' },
-  ],
-  circles: [
-    { id: 'c1', name: 'حلقة النور', detail: 'الشيخ أحمد السيد', secondary: 'الأحد والثلاثاء · 09:00 ص', status: 'نشطة', statusKey: 'active', extra: '12 طالبًا · السعة 16' },
-    { id: 'c2', name: 'حلقة الفرقان', detail: 'الأستاذة هدى كمال', secondary: 'الأحد والثلاثاء · 10:30 ص', status: 'نشطة', statusKey: 'active', extra: '14 طالبًا · السعة 16' },
-    { id: 'c3', name: 'حلقة البراعم', detail: 'الأستاذ خالد منصور', secondary: 'الاثنين والأربعاء · 09:00 ص', status: 'نشطة', statusKey: 'active', extra: '9 طلاب · السعة 12' },
-  ],
+const activeBadge = (active, feminine = false) => (
+  <Badge tone={active ? 'success' : 'neutral'}>{active ? (feminine ? 'نشطة' : 'نشط') : (feminine ? 'متوقفة' : 'متوقف')}</Badge>
+);
+
+// كل قسم: طريقة التحميل، الأعمدة، وشكل الصف
+const SECTIONS = {
+  students: {
+    title: 'إدارة الطلاب',
+    singular: 'طالب',
+    description: 'ملفات الطلاب والحلقات وأولياء الأمور والاشتراكات.',
+    icon: Users,
+    searchPlaceholder: 'ابحث باسم الطالب',
+    load: (params) => listStudents(params),
+    columns: ['اسم الطالب', 'الحلقة', 'المحفوظ', 'الاشتراك', 'الحالة'],
+    row: (s) => [
+      <><strong>{s.fullName}</strong><small>{formatAge(s.age)} · ولي الأمر: {s.parent?.name ?? '—'}</small></>,
+      <><span>{s.halaqa?.name ?? 'بدون حلقة'}</span><small>{s.halaqa?.teacher?.name ?? ''}</small></>,
+      formatJuz(s.memorizedJuz),
+      s.subscriptionStatus ? <SubscriptionBadge status={s.subscriptionStatus} /> : <Badge tone="neutral">لا يوجد</Badge>,
+      activeBadge(s.active),
+    ],
+  },
+  teachers: {
+    title: 'إدارة المعلمين',
+    singular: 'معلم',
+    description: 'حسابات المعلمين والحلقات المسندة لكل معلم.',
+    icon: GraduationCap,
+    searchPlaceholder: 'ابحث بالاسم أو رقم الهاتف',
+    load: (params) => listUsers({ ...params, role: 'teacher' }),
+    columns: ['اسم المعلم', 'الحلقات', 'الطلاب', 'الحالة'],
+    row: (t) => [
+      <><strong>{t.name}</strong><small dir="ltr">{t.phone}</small></>,
+      t.halaqas?.length ? t.halaqas.map((h) => h.name).join('، ') : 'لا توجد',
+      `${t.studentsCount ?? 0} طالب`,
+      activeBadge(t.active),
+    ],
+  },
+  circles: {
+    title: 'إدارة الحلقات',
+    singular: 'حلقة',
+    description: 'الحلقات والمعلمون والمواعيد وعدد الطلاب.',
+    icon: BookOpenCheck,
+    searchPlaceholder: 'ابحث باسم الحلقة',
+    load: (params) => listHalaqas(params),
+    columns: ['اسم الحلقة', 'المعلم المسؤول', 'المواعيد', 'الطلاب', 'الحالة'],
+    row: (h) => [
+      <><strong>{h.name}</strong><small>{h.location || ''}</small></>,
+      h.teacher?.name ?? '—',
+      h.schedule?.length ? h.schedule.join('، ') : '—',
+      `${h.studentsCount ?? 0} طالب`,
+      activeBadge(h.active, true),
+    ],
+  },
 };
 
-const EMPTY_RECORDS = [];
-
-const config = {
-  students: { title: 'إدارة الطلاب', description: 'ملفات الطلاب وحالات التسجيل والحلقات.', icon: Users, columns: ['اسم الطالب', 'الحلقة', 'المعلم', 'الحالة'], fields: [{ name: 'name', label: 'اسم الطالب', required: true }, { name: 'detail', label: 'الحلقة', required: true }, { name: 'secondary', label: 'المعلم', required: true }, { name: 'extra', label: 'بيانات مختصرة', required: false }] },
-  teachers: { title: 'إدارة المعلمين', description: 'المعلمون والتخصصات والحلقات المسندة.', icon: UserRound, columns: ['اسم المعلم', 'الحلقة', 'التخصص', 'الحالة'], fields: [{ name: 'name', label: 'اسم المعلم', required: true }, { name: 'detail', label: 'الحلقة المسندة', required: false }, { name: 'secondary', label: 'التخصص', required: true }, { name: 'extra', label: 'ملخص الإسناد', required: false }] },
-  circles: { title: 'إدارة الحلقات', description: 'الحلقات والمعلمون والجداول والسعة.', icon: BookOpenCheck, columns: ['اسم الحلقة', 'المعلم المسؤول', 'الجدول', 'الحالة'], fields: [{ name: 'name', label: 'اسم الحلقة', required: true }, { name: 'detail', label: 'المعلم المسؤول', required: true }, { name: 'secondary', label: 'الجدول', required: true }, { name: 'extra', label: 'الطلاب والسعة', required: false }] },
-};
-
-export default function AdminDirectoryPage() {
-  const { section, recordId } = useParams();
-  const navigate = useNavigate();
-  const current = config[section];
-  const [recordsBySection, setRecordsBySection] = useState(initialData);
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [showForm, setShowForm] = useState(false);
-  const [formValues, setFormValues] = useState({ name: '', detail: '', secondary: '', extra: '' });
-  const [formError, setFormError] = useState('');
-  const records = recordsBySection[section] ?? EMPTY_RECORDS;
-  const filtered = useMemo(() => records.filter((record) => {
-    const matchesText = [record.name, record.detail, record.secondary, record.extra].join(' ').toLowerCase().includes(query.trim().toLowerCase());
-    const matchesStatus = statusFilter === 'all' || record.statusKey === statusFilter;
-    return matchesText && matchesStatus;
-  }), [records, query, statusFilter]);
-  const selected = records.find((record) => record.id === recordId);
-
-  if (!current) {
-    return <Card title="إدارة المركز"><EmptyState>القسم المطلوب غير متاح.</EmptyState></Card>;
-  }
-  const Icon = current.icon;
-
-  const submit = (event) => {
-    event.preventDefault();
-    const missing = current.fields.some((field) => field.required && !formValues[field.name].trim());
-    if (missing) {
-      setFormError('أكمل الحقول المطلوبة قبل الحفظ.');
-      return;
-    }
-    const record = {
-      id: 'demo-' + Date.now(),
-      ...formValues,
-      status: section === 'circles' ? 'نشطة' : 'نشط',
-      statusKey: 'active',
-    };
-    setRecordsBySection((previous) => ({ ...previous, [section]: [record, ...previous[section]] }));
-    setFormValues({ name: '', detail: '', secondary: '', extra: '' });
-    setFormError('');
-    setShowForm(false);
-  };
-
+// ===== نماذج الإضافة =====
+function CreateStudentForm({ onCreated, onCancel }) {
+  const halaqas = useLoader(() => listHalaqas({ active: 'true' }), []);
+  const fields = [
+    { name: 'fullName', label: 'اسم الطالب رباعيًا', required: true },
+    { name: 'age', label: 'العمر', type: 'number', required: true, min: 3, max: 100, inputMode: 'numeric' },
+    { name: 'gender', label: 'النوع', type: 'select', required: true, options: GENDER_OPTIONS },
+    { name: 'halaqa', label: 'الحلقة', type: 'select', placeholder: 'بدون حلقة الآن', options: (halaqas.data ?? []).map((h) => [h._id, `${h.name} — ${h.teacher?.name ?? ''}`]) },
+    { name: 'parentPhone', label: 'رقم هاتف ولي الأمر', required: true, dir: 'ltr', inputMode: 'tel', hint: 'لو الرقم مسجل قبل كده الطالب هيتربط بنفس الحساب.' },
+    { name: 'parentName', label: 'اسم ولي الأمر', hint: 'مطلوب فقط لو ولي الأمر جديد.' },
+  ];
   return (
-    <div className={styles.page}>
-      <div className={styles.demo} role="note"><Sparkles size={17} aria-hidden="true" /><span>واجهة معاينة — السجلات تجريبية، والإضافة مؤقتة في المتصفح ولا تحفظ في قاعدة بيانات.</span></div>
-      {selected ? (
-        <div className={styles.detailPage}>
-          <button type="button" className={styles.backButton} onClick={() => navigate('/dashboard/admin/' + section)}><ArrowRight size={17} />العودة إلى {current.title}</button>
-          <Card>
-            <div className={styles.detailHead}><span className={styles.icon}><Icon size={23} /></span><div><p className={styles.eyebrow}>ملف تفصيلي</p><h2>{selected.name}</h2></div><Badge tone="success">{selected.status}</Badge></div>
-            <dl className={styles.details}>
-              <div><dt>{section === 'students' ? 'الحلقة' : section === 'teachers' ? 'الحلقة المسندة' : 'المعلم المسؤول'}</dt><dd>{selected.detail || 'غير محدد'}</dd></div>
-              <div><dt>{section === 'students' ? 'المعلم' : section === 'teachers' ? 'التخصص' : 'الجدول'}</dt><dd>{selected.secondary || 'غير محدد'}</dd></div>
-              <div><dt>معلومات إضافية</dt><dd>{selected.extra || 'لا توجد معلومات إضافية'}</dd></div>
-              <div><dt>الحالة</dt><dd>{selected.status}</dd></div>
-            </dl>
-            <p className={styles.note}>ستظهر هنا السجلات التعليمية والتاريخية بعد ربط هذه الصفحة بواجهة الـbackend.</p>
-          </Card>
-        </div>
-      ) : (
-        <>
-          <header className={styles.heading}>
-            <div className={styles.titleGroup}><span className={styles.icon}><Icon size={22} /></span><div><p className={styles.eyebrow}>الإدارة</p><h2>{current.title}</h2><p>{current.description}</p></div></div>
-            <button type="button" className={styles.primaryButton} onClick={() => { setShowForm((visible) => !visible); setFormError(''); }}>
-              {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : 'إضافة سجل'}
-            </button>
-          </header>
-          {showForm && (
-            <Card title={'إضافة ' + (section === 'students' ? 'طالب' : section === 'teachers' ? 'معلم' : 'حلقة')}>
-              <form className={styles.form} onSubmit={submit}>
-                {current.fields.map((field) => (
-                  <label className={styles.field} key={field.name}>
-                    <span>{field.label}{field.required && <b aria-hidden="true"> *</b>}</span>
-                    <input value={formValues[field.name]} required={field.required} onChange={(event) => setFormValues((previous) => ({ ...previous, [field.name]: event.target.value }))} aria-label={field.label} />
-                  </label>
-                ))}
-                {formError && <p className={styles.formError} role="alert">{formError}</p>}
-                <div className={styles.formActions}><button type="button" className={styles.secondaryButton} onClick={() => setShowForm(false)}>إلغاء</button><button type="submit" className={styles.primaryButton}>إضافة للمعاينة</button></div>
-              </form>
-            </Card>
-          )}
-          <Card>
-            <div className={styles.filters}>
-              <label className={styles.search}><Search size={18} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث بالاسم أو الحلقة أو المعلم" aria-label="البحث في السجلات" /></label>
-              <label className={styles.statusFilter}><span>الحالة</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">كل الحالات</option><option value="active">نشط</option><option value="inactive">متوقف</option></select></label>
-            </div>
-            <div className={styles.tableWrap}>
-              {filtered.length ? (
-                <table>
-                  <thead><tr>{current.columns.map((column) => <th key={column}>{column}</th>)}<th><span className="srOnly">تفاصيل</span></th></tr></thead>
-                  <tbody>{filtered.map((record) => (
-                    <tr key={record.id}>
-                      <td><strong>{record.name}</strong><small>{record.extra}</small></td><td>{record.detail || '—'}</td><td>{record.secondary || '—'}</td><td><Badge tone={record.statusKey === 'active' ? 'success' : 'neutral'}>{record.status}</Badge></td>
-                      <td><Link className={styles.viewLink} to={'/dashboard/admin/' + section + '/' + record.id}><Eye size={16} />عرض</Link></td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              ) : <EmptyState icon={Icon}>{query ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد سجلات في هذه القائمة.'}</EmptyState>}
-            </div>
-            <p className={styles.count}>عدد النتائج: {filtered.length}</p>
-          </Card>
-        </>
-      )}
-    </div>
+    <FormFields
+      fields={fields}
+      submitLabel="إضافة الطالب"
+      onCancel={onCancel}
+      onSubmit={async (values) => {
+        const result = await createStudent({ ...values, age: Number(values.age), halaqa: values.halaqa || null });
+        onCreated(result.parentCredentials);
+      }}
+    />
   );
 }
 
+function CreateTeacherForm({ onCreated, onCancel }) {
+  const fields = [
+    { name: 'name', label: 'اسم المعلم', required: true },
+    { name: 'phone', label: 'رقم الهاتف (رقم الدخول)', required: true, dir: 'ltr', inputMode: 'tel' },
+    { name: 'gender', label: 'النوع', type: 'select', required: true, options: GENDER_OPTIONS },
+    { name: 'password', label: 'كلمة السر', type: 'password', hint: 'اتركها فارغة لإنشاء كلمة سر مؤقتة تلقائيًا.' },
+  ];
+  return (
+    <FormFields
+      fields={fields}
+      submitLabel="إضافة المعلم"
+      onCancel={onCancel}
+      onSubmit={async (values) => {
+        const result = await createUser({ ...values, role: 'teacher', password: values.password || undefined });
+        onCreated(result.credentials);
+      }}
+    />
+  );
+}
 
+function CreateCircleForm({ onCreated, onCancel }) {
+  const teachers = useLoader(() => listUsers({ role: 'teacher', active: 'true' }), []);
+  const fields = [
+    { name: 'name', label: 'اسم الحلقة', required: true },
+    { name: 'teacher', label: 'المعلم المسؤول', type: 'select', required: true, options: (teachers.data ?? []).map((t) => [t._id, t.name]) },
+    { name: 'schedule', label: 'المواعيد', placeholder: 'مثال: الأحد 9 ص، الثلاثاء 9 ص', hint: 'افصل بين المواعيد بفاصلة.' },
+    { name: 'location', label: 'المكان' },
+  ];
+  if (teachers.data && !teachers.data.length) {
+    return <EmptyState icon={GraduationCap}>أضف معلمًا أولاً من صفحة إدارة المعلمين قبل إنشاء حلقة.</EmptyState>;
+  }
+  return (
+    <FormFields
+      fields={fields}
+      submitLabel="إضافة الحلقة"
+      onCancel={onCancel}
+      onSubmit={async (values) => {
+        await createHalaqa(values);
+        onCreated(null);
+      }}
+    />
+  );
+}
+
+const CREATE_FORMS = { students: CreateStudentForm, teachers: CreateTeacherForm, circles: CreateCircleForm };
+const DETAILS = { students: StudentDetail, teachers: TeacherDetail, circles: CircleDetail };
+
+function DirectoryList({ section }) {
+  const current = SECTIONS[section];
+  const [query, setQuery] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [showForm, setShowForm] = useState(false);
+  const [credentials, setCredentials] = useState(null);
+
+  // تأخير بسيط للبحث علشان ما نبعتش طلب مع كل حرف
+  useEffect(() => {
+    const timer = setTimeout(() => setKeyword(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const params = useMemo(() => ({
+    keyword,
+    active: statusFilter === 'all' ? undefined : String(statusFilter === 'active'),
+  }), [keyword, statusFilter]);
+  const { data, loading, error, reload } = useLoader(() => current.load(params), [section, params]);
+  const records = data ?? [];
+  const Icon = current.icon;
+  const CreateForm = CREATE_FORMS[section];
+
+  return (
+    <>
+      <header className={styles.heading}>
+        <div className={styles.titleGroup}>
+          <span className={styles.icon}><Icon size={22} /></span>
+          <div><p className={styles.eyebrow}>الإدارة</p><h2>{current.title}</h2><p>{current.description}</p></div>
+        </div>
+        <button type="button" className={styles.primaryButton} onClick={() => setShowForm((visible) => !visible)}>
+          {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : `إضافة ${current.singular}`}
+        </button>
+      </header>
+
+      <CredentialsNotice credentials={credentials} onDismiss={() => setCredentials(null)} />
+
+      {showForm && (
+        <Card title={`إضافة ${current.singular}`}>
+          <CreateForm
+            onCancel={() => setShowForm(false)}
+            onCreated={(newCredentials) => {
+              setShowForm(false);
+              setCredentials(newCredentials);
+              reload();
+            }}
+          />
+        </Card>
+      )}
+
+      <Card>
+        <div className={styles.filters}>
+          <label className={styles.search}>
+            <Search size={18} aria-hidden="true" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={current.searchPlaceholder} aria-label="البحث في السجلات" />
+          </label>
+          <label className={styles.statusFilter}>
+            <span>الحالة</span>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="all">كل الحالات</option>
+              <option value="active">نشط</option>
+              <option value="inactive">متوقف</option>
+            </select>
+          </label>
+        </div>
+
+        {error ? (
+          <div className={styles.loadError} role="alert">
+            <span>{error}</span>
+            <button type="button" className={styles.secondaryButton} onClick={reload}><RefreshCw size={16} />إعادة المحاولة</button>
+          </div>
+        ) : (
+          <div className={styles.tableWrap}>
+            {loading && !data ? (
+              <EmptyState>جاري التحميل...</EmptyState>
+            ) : records.length ? (
+              <table>
+                <thead>
+                  <tr>{current.columns.map((column) => <th key={column}>{column}</th>)}<th><span className="srOnly">تفاصيل</span></th></tr>
+                </thead>
+                <tbody>
+                  {records.map((record) => (
+                    <tr key={record._id}>
+                      {current.row(record).map((cell, index) => <td key={index}>{cell}</td>)}
+                      <td><Link className={styles.viewLink} to={`/dashboard/admin/${section}/${record._id}`}><Eye size={16} />عرض</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <EmptyState icon={Icon}>{keyword || statusFilter !== 'all' ? 'لا توجد نتائج مطابقة.' : 'لا توجد سجلات بعد.'}</EmptyState>
+            )}
+          </div>
+        )}
+        {!error && <p className={styles.count}>عدد النتائج: {records.length}</p>}
+      </Card>
+    </>
+  );
+}
+
+export default function AdminDirectoryPage() {
+  const { section, recordId } = useParams();
+  if (!SECTIONS[section]) {
+    return <Card title="إدارة المركز"><EmptyState>القسم المطلوب غير متاح.</EmptyState></Card>;
+  }
+  const Detail = DETAILS[section];
+  return (
+    <div className={styles.page}>
+      {recordId ? <Detail key={recordId} id={recordId} /> : <DirectoryList key={section} section={section} />}
+    </div>
+  );
+}

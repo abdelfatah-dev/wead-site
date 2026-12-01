@@ -1,8 +1,8 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
-import { NAV_ITEMS } from "../../config/navigation.js";
+import { navItemsFor } from "../../config/navigation.js";
 import styles from "./Sidebar.module.css";
-import { logout } from "../../services/api.js";
+import { getUserRole, logout } from "../../services/api.js";
 
 export default function Sidebar({
   collapsed,
@@ -11,19 +11,9 @@ export default function Sidebar({
   onCloseMobile,
 }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const role =
-    pathname.match(/\/dashboard\/workspaces\/([^/]+)/)?.[1] ??
-    (pathname.startsWith("/dashboard/admin/") ? "admin" : null);
-  const roleNames = {
-    admin: "إدارة المركز",
-    teacher: "بوابة المعلم",
-    supervisor: "بوابة المشرف",
-    student: "بوابة الطالب",
-  };
-  const brandSubtitle = role
-    ? (roleNames[role] ?? "معاينة دور")
-    : "بوابة وليّ الأمر";
+  // الدور من حساب المستخدم المسجّل، والصلاحيات الفعلية بيتحقق منها الـbackend
+  const role = getUserRole();
+  const brandSubtitle = role === "admin" ? "إدارة المركز" : "بوابة وليّ الأمر";
   const CollapseIcon = collapsed ? ChevronsLeft : ChevronsRight;
 
   const classes = [
@@ -64,7 +54,7 @@ export default function Sidebar({
 
       <nav aria-label="التنقل">
         <ul className={styles.list}>
-          {NAV_ITEMS.filter((item) => !item.adminOnly || role === "admin").map(
+          {navItemsFor(role).map(
             ({ key, label, to, icon: Icon, end }) => (
               <li key={key}>
                 <NavLink

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getParentDashboard } from '../services/portalService.js';
+import { getUserRole } from '../services/api.js';
 
 const ChildContext = createContext(null);
 const STORAGE_KEY = 'waed:selectedChild';
@@ -8,15 +9,18 @@ const EMPTY_LIST = [];
 export function ChildProvider({ children }) {
   const [dashboard, setDashboard] = useState(null);
   const [selectedId, setSelectedId] = useState(() => localStorage.getItem(STORAGE_KEY));
-  const [loading, setLoading] = useState(true);
+  // بيانات الأبناء تخص ولي الأمر بس؛ باقي الأدوار ما بتطلبش /parent/dashboard
+  const isParent = getUserRole() === 'parent';
+  const [loading, setLoading] = useState(isParent);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!isParent) return;
     getParentDashboard()
       .then(setDashboard)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [isParent]);
 
   const kids = useMemo(() => dashboard?.children ?? EMPTY_LIST, [dashboard]);
   const effectiveSelectedId = kids.some((kid) => kid.id === selectedId)

@@ -12,14 +12,23 @@ import ChildrenPage from './pages/dashboard/ChildrenPage.jsx';
 import ChildProfilePage from './pages/dashboard/ChildProfilePage.jsx';
 import WorkspacesPage from './pages/dashboard/WorkspacesPage.jsx';
 import AdminDirectoryPage from './pages/dashboard/AdminDirectoryPage.jsx';
+import AdminOverviewPage from './pages/dashboard/admin/AdminOverviewPage.jsx';
 
 import { NAV_ITEMS } from './config/navigation.js';
-import { hasSession } from './services/api.js';
+import { getUserRole, hasSession } from './services/api.js';
 
 function ProtectedRoute({ children }) {
   if (!hasSession()) return <Navigate to="/" replace />;
   return children;
 }
+
+// إخفاء الصفحات عن الأدوار الأخرى في الواجهة؛ الحماية الفعلية في الـbackend
+function RoleRoute({ roles, children }) {
+  if (!roles.includes(getUserRole())) return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
+const HomeByRole = () => (getUserRole() === 'admin' ? <AdminOverviewPage /> : <DashboardHome />);
 
 export default function App() {
   return (
@@ -44,13 +53,13 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<DashboardHome />} />
-          <Route path="children" element={<ChildrenPage />} />
-          <Route path="children/:childId" element={<ChildProfilePage />} />
-          <Route path="workspaces" element={<WorkspacesPage />} />
-          <Route path="workspaces/:role" element={<WorkspacesPage />} />
-          <Route path="admin/:section" element={<AdminDirectoryPage />} />
-          <Route path="admin/:section/:recordId" element={<AdminDirectoryPage />} />
+          <Route index element={<HomeByRole />} />
+          <Route path="children" element={<RoleRoute roles={['parent']}><ChildrenPage /></RoleRoute>} />
+          <Route path="children/:childId" element={<RoleRoute roles={['parent']}><ChildProfilePage /></RoleRoute>} />
+          <Route path="workspaces" element={<RoleRoute roles={['admin']}><WorkspacesPage /></RoleRoute>} />
+          <Route path="workspaces/:role" element={<RoleRoute roles={['admin']}><WorkspacesPage /></RoleRoute>} />
+          <Route path="admin/:section" element={<RoleRoute roles={['admin']}><AdminDirectoryPage /></RoleRoute>} />
+          <Route path="admin/:section/:recordId" element={<RoleRoute roles={['admin']}><AdminDirectoryPage /></RoleRoute>} />
 
           {NAV_ITEMS.filter((i) => !i.end && !i.ready).map((item) => (
             <Route
