@@ -79,7 +79,7 @@ export default function Sidebar({
       <div className={styles.footer}>
         <button
           type="button"
-          className={styles.link}
+          className={`${styles.link} ${styles.logout}`}
           data-tooltip="تسجيل الخروج"
           aria-label={collapsed ? "تسجيل الخروج" : undefined}
           onClick={async () => {

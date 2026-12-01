@@ -1,6 +1,7 @@
 import { useSelectedChild } from '../../context/ChildContext.jsx';
 import Card from '../../components/dashboard/Card.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
+import LoadState from '../../components/dashboard/LoadState.jsx';
 import WelcomeSection from '../../components/dashboard/home/WelcomeSection.jsx';
 import StatCards from '../../components/dashboard/home/StatCards.jsx';
 import ChildProfileCard from '../../components/dashboard/home/ChildProfileCard.jsx';
@@ -14,14 +15,10 @@ import PaymentCard from '../../components/dashboard/home/PaymentCard.jsx';
 import s from '../../components/dashboard/home/home.module.css';
 
 export default function DashboardHome() {
-  const { overview, loading, error } = useSelectedChild();
+  const { overview, loading, error, reload } = useSelectedChild();
 
-  if (loading) {
-    return <Card title="الرئيسية"><EmptyState>جاري تحميل بيانات الأبناء...</EmptyState></Card>;
-  }
-
-  if (error) {
-    return <Card title="الرئيسية"><EmptyState>{error}</EmptyState></Card>;
+  if (loading || error) {
+    return <LoadState title="الرئيسية" loading={loading} error={error} onRetry={reload} />;
   }
 
   if (!overview) {

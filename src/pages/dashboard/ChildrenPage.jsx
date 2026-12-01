@@ -3,11 +3,12 @@ import { BadgeCheck, Users } from "lucide-react";
 import { useSelectedChild } from "../../context/ChildContext.jsx";
 import Card from "../../components/dashboard/Card.jsx";
 import EmptyState from "../../components/dashboard/EmptyState.jsx";
+import LoadState from "../../components/dashboard/LoadState.jsx";
 import ChildCard from "../../components/dashboard/children/ChildCard.jsx";
 import s from "../../components/dashboard/children/children.module.css";
 
 export default function ChildrenPage() {
-  const { kids } = useSelectedChild();
+  const { kids, loading, error, reload } = useSelectedChild();
 
   const overviews = useMemo(
     () =>
@@ -20,6 +21,10 @@ export default function ChildrenPage() {
   const activeCount = overviews.filter(
     (o) => o.payments?.status === "active",
   ).length;
+
+  if (loading || error) {
+    return <LoadState title="أبنائي" loading={loading} error={error} onRetry={reload} />;
+  }
 
   return (
     <div className={s.page}>
