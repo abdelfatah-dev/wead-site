@@ -32,5 +32,5 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             npm ci
-            npm run build
+            VITE_API_URL=https://api.waed.site/api npm run build
             rsync -a --delete dist/ /var/www/waed/frontend/
