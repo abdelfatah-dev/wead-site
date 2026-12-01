@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+// في الإنتاج لو VITE_API_URL مش متحدد بنستخدم دومين الـAPI الحقيقي بدل localhost
+const API_URL = import.meta.env.VITE_API_URL
+  || (import.meta.env.PROD ? 'https://api.waed.site/api' : 'http://localhost:3000/api');
 
 export function getStoredUser() {
   try {
