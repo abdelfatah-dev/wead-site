@@ -9,7 +9,7 @@ import TopBar from '../components/layout/TopBar.jsx';
 import Footer from '../components/layout/Footer.jsx';
 import BrandPanel from '../components/layout/BrandPanel.jsx';
 import styles from './LoginPage.module.css';
-import { login, saveSession } from '../services/api.js';
+import { clearSession, login, saveSession } from '../services/api.js';
 
 function validate({ username, password }) {
   const errors = {};
@@ -45,8 +45,9 @@ export default function LoginPage() {
       setLoading(true);
       const data = await login(values.username.trim(), values.password);
       saveSession(data);
-      if (data.user.role !== 'parent') {
-        setNotice('لوحة ولي الأمر فقط هي المتاحة حاليًا.');
+      if (!['parent', 'admin'].includes(data.user.role)) {
+        clearSession();
+        setNotice('المتاح حاليًا لوحة ولي الأمر ولوحة إدارة المركز فقط.');
         return;
       }
       navigate(data.user.mustChangePassword ? '/change-password' : '/dashboard', { replace: true });

@@ -3,14 +3,14 @@ import {
   GraduationCap, ShieldCheck, Sparkles,
   Target, Users, Clock3, CircleAlert, FileText, CalendarDays,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
 import styles from './WorkspacesPage.module.css';
 
 const roles = [
-  { id: 'admin', title: 'إدارة المركز', description: 'نظرة تنفيذية على الطلاب والحلقات والعمليات', icon: ShieldCheck, color: 'teal' },
+  { id: 'admin', title: 'إدارة المركز', description: 'بيانات فعلية — الطلاب والحلقات والاشتراكات', icon: ShieldCheck, color: 'teal' },
   { id: 'teacher', title: 'المعلم', description: 'حصصي، الحضور، التسميع وخطة الطلاب', icon: BookOpenCheck, color: 'gold' },
   { id: 'supervisor', title: 'المشرف', description: 'متابعة الحلقات والتقارير والزيارات', icon: ClipboardList, color: 'blue' },
   { id: 'student', title: 'الطالب', description: 'رحلتي مع القرآن وخطتي وإنجازاتي', icon: GraduationCap, color: 'green' },
@@ -97,6 +97,8 @@ const DemoNotice = () => (
 
 export default function WorkspacesPage() {
   const { role } = useParams();
+  // لوحة الإدارة متربطة بالبيانات الفعلية على /dashboard
+  if (role === 'admin') return <Navigate to="/dashboard" replace />;
   const dashboard = role ? dashboards[role] : null;
 
   if (!dashboard) {
