@@ -9,3 +9,4 @@
 @media (max-width: 480px) {
   .fields { grid-template-columns: 1fr; }
 }
+.note { padding: 12px 14px; border-radius: 12px; background: var(--color-info-bg); color: var(--color-ink); font-size: 14px; line-height: 1.8; border-inline-start: 3px solid var(--color-teal); }

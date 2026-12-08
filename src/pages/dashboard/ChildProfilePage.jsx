@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, UserX } from 'lucide-react';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
@@ -13,6 +13,11 @@ import AttendanceCard from '../../components/dashboard/home/AttendanceCard.jsx';
 import ReportCard from '../../components/dashboard/home/ReportCard.jsx';
 import MemorizationSummaryCard from '../../components/dashboard/children/MemorizationSummaryCard.jsx';
 import SubscriptionSummaryCard from '../../components/dashboard/children/SubscriptionSummaryCard.jsx';
+import HomeworkCard from '../../components/dashboard/home/HomeworkCard.jsx';
+import { HistoryItem } from './teacher/StudentProfilePage.jsx';
+import { getStudentFollowUps } from '../../services/api.js';
+import { useLoader } from '../../hooks/useLoader.js';
+import teacherStyles from './teacher/teacher.module.css';
 import s from '../../components/dashboard/children/children.module.css';
 
 const BackLink = () => (
@@ -72,7 +77,7 @@ export default function ChildProfilePage() {
     );
   }
 
-  const { child, progress, attendance, lastReport, payments } = overview;
+  const { child, progress, attendance, lastReport, payments, homework } = overview;
 
   return (
     <div className={s.page}>
@@ -122,13 +127,39 @@ export default function ChildProfilePage() {
         <ReportCard
           className={s.span8}
           report={lastReport}
-          childName={child.name}
         />
+        <HomeworkCard className={s.span4} homework={homework} />
         <SubscriptionSummaryCard
           className={s.span4}
           payments={payments}
         />
+        <ChildHistory childId={child.id} className={s.span8} />
       </div>
     </div>
+  );
+}
+
+// سجل متابعة الابن (الجلسات المكتملة فقط — الحماية في الـbackend)
+function ChildHistory({ childId, className }) {
+  const [limit, setLimit] = useState(5);
+  const { data, loading, error } = useLoader(() => getStudentFollowUps(childId, { page: 1, limit }), [childId, limit]);
+  const items = data?.data ?? [];
+  return (
+    <Card title="سجل المتابعة" className={className}>
+      {loading && !data ? <EmptyState>جاري التحميل...</EmptyState>
+        : error ? <EmptyState>{error}</EmptyState>
+          : items.length ? (
+            <>
+              <ul className={teacherStyles.history}>
+                {items.map((item) => <HistoryItem key={item.id} item={item} showInternal={false} />)}
+              </ul>
+              {data.total > items.length && (
+                <button type="button" className={s.viewBtn} onClick={() => setLimit(limit + 10)} disabled={loading}>
+                  {loading ? 'جاري التحميل...' : 'عرض المزيد'}
+                </button>
+              )}
+            </>
+          ) : <EmptyState>لا توجد متابعات مسجلة بعد.</EmptyState>}
+    </Card>
   );
 }

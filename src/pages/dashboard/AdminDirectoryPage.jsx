@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BookOpenCheck, Eye, GraduationCap, Plus, RefreshCw, Search, Users, X } from 'lucide-react';
+import { BookOpenCheck, Eye, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, Users, X } from 'lucide-react';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
@@ -9,6 +9,7 @@ import {
   createHalaqa, createStudent, createUser, listHalaqas, listStudents, listUsers,
 } from '../../services/api.js';
 import { formatAge, formatJuz } from '../../utils/format.js';
+import { scheduleText } from '../../utils/education.js';
 import { CredentialsNotice, FormFields } from './admin/shared.jsx';
 import { GENDER_OPTIONS, useLoader } from './admin/helpers.js';
 import StudentDetail from './admin/StudentDetail.jsx';
@@ -53,6 +54,21 @@ const SECTIONS = {
       activeBadge(t.active),
     ],
   },
+  supervisors: {
+    title: 'إدارة المشرفين',
+    singular: 'مشرف',
+    description: 'المشرفون يتابعون حلقات محددة (عرض فقط، بدون تعديل السجلات).',
+    icon: ShieldCheck,
+    searchPlaceholder: 'ابحث بالاسم أو رقم الهاتف',
+    load: (params) => listUsers({ ...params, role: 'supervisor' }),
+    columns: ['اسم المشرف', 'الحلقات', 'الطلاب', 'الحالة'],
+    row: (t) => [
+      <><strong>{t.name}</strong><small dir="ltr">{t.phone}</small></>,
+      t.halaqas?.length ? t.halaqas.map((h) => h.name).join('، ') : 'لا توجد',
+      `${t.studentsCount ?? 0} طالب`,
+      activeBadge(t.active),
+    ],
+  },
   circles: {
     title: 'إدارة الحلقات',
     singular: 'حلقة',
@@ -64,7 +80,7 @@ const SECTIONS = {
     row: (h) => [
       <><strong>{h.name}</strong><small>{h.location || ''}</small></>,
       h.teacher?.name ?? '—',
-      h.schedule?.length ? h.schedule.join('، ') : '—',
+      scheduleText(h),
       `${h.studentsCount ?? 0} طالب`,
       activeBadge(h.active, true),
     ],
@@ -95,9 +111,9 @@ function CreateStudentForm({ onCreated, onCancel }) {
   );
 }
 
-function CreateTeacherForm({ onCreated, onCancel }) {
+function CreateTeacherForm({ onCreated, onCancel, role = 'teacher' }) {
   const fields = [
-    { name: 'name', label: 'اسم المعلم', required: true },
+    { name: 'name', label: role === 'supervisor' ? 'اسم المشرف' : 'اسم المعلم', required: true },
     { name: 'phone', label: 'رقم الهاتف (رقم الدخول)', required: true, dir: 'ltr', inputMode: 'tel' },
     { name: 'gender', label: 'النوع', type: 'select', required: true, options: GENDER_OPTIONS },
     { name: 'password', label: 'كلمة السر', type: 'password', hint: 'اتركها فارغة لإنشاء كلمة سر مؤقتة تلقائيًا.' },
@@ -105,10 +121,10 @@ function CreateTeacherForm({ onCreated, onCancel }) {
   return (
     <FormFields
       fields={fields}
-      submitLabel="إضافة المعلم"
+      submitLabel={role === 'supervisor' ? 'إضافة المشرف' : 'إضافة المعلم'}
       onCancel={onCancel}
       onSubmit={async (values) => {
-        const result = await createUser({ ...values, role: 'teacher', password: values.password || undefined });
+        const result = await createUser({ ...values, role, password: values.password || undefined });
         onCreated(result.credentials);
       }}
     />
@@ -117,10 +133,13 @@ function CreateTeacherForm({ onCreated, onCancel }) {
 
 function CreateCircleForm({ onCreated, onCancel }) {
   const teachers = useLoader(() => listUsers({ role: 'teacher', active: 'true' }), []);
+  const supervisors = useLoader(() => listUsers({ role: 'supervisor', active: 'true' }), []);
   const fields = [
     { name: 'name', label: 'اسم الحلقة', required: true },
     { name: 'teacher', label: 'المعلم المسؤول', type: 'select', required: true, options: (teachers.data ?? []).map((t) => [t._id, t.name]) },
-    { name: 'schedule', label: 'المواعيد', placeholder: 'مثال: الأحد 9 ص، الثلاثاء 9 ص', hint: 'افصل بين المواعيد بفاصلة.' },
+    { name: 'days', label: 'أيام الحلقة', type: 'days', full: true, hint: 'تُستخدم لمعرفة جلسات اليوم والجلسات الناقصة.' },
+    { name: 'startTime', label: 'وقت البداية', type: 'time' },
+    { name: 'supervisor', label: 'المشرف (اختياري)', type: 'select', placeholder: 'بدون مشرف', options: (supervisors.data ?? []).map((t) => [t._id, t.name]) },
     { name: 'location', label: 'المكان' },
   ];
   if (teachers.data && !teachers.data.length) {
@@ -132,15 +151,17 @@ function CreateCircleForm({ onCreated, onCancel }) {
       submitLabel="إضافة الحلقة"
       onCancel={onCancel}
       onSubmit={async (values) => {
-        await createHalaqa(values);
+        await createHalaqa({ ...values, days: values.days || [], supervisor: values.supervisor || null, startTime: values.startTime || null });
         onCreated(null);
       }}
     />
   );
 }
 
-const CREATE_FORMS = { students: CreateStudentForm, teachers: CreateTeacherForm, circles: CreateCircleForm };
-const DETAILS = { students: StudentDetail, teachers: TeacherDetail, circles: CircleDetail };
+const CreateSupervisorForm = (props) => <CreateTeacherForm {...props} role="supervisor" />;
+const SupervisorDetail = (props) => <TeacherDetail {...props} role="supervisor" />;
+const CREATE_FORMS = { students: CreateStudentForm, teachers: CreateTeacherForm, supervisors: CreateSupervisorForm, circles: CreateCircleForm };
+const DETAILS = { students: StudentDetail, teachers: TeacherDetail, supervisors: SupervisorDetail, circles: CircleDetail };
 
 function DirectoryList({ section }) {
   const current = SECTIONS[section];

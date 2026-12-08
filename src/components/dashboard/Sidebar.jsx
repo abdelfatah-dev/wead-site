@@ -13,7 +13,7 @@ export default function Sidebar({
   const navigate = useNavigate();
   // الدور من حساب المستخدم المسجّل، والصلاحيات الفعلية بيتحقق منها الـbackend
   const role = getUserRole();
-  const brandSubtitle = role === "admin" ? "إدارة المركز" : "بوابة وليّ الأمر";
+  const brandSubtitle = { admin: "إدارة المركز", teacher: "بوابة المعلم", supervisor: "بوابة المشرف" }[role] ?? "بوابة وليّ الأمر";
   const CollapseIcon = collapsed ? ChevronsLeft : ChevronsRight;
 
   const classes = [

@@ -206,3 +206,18 @@ export const listHalaqas = (params) => request(`/halaqas${toQuery(params)}`);
 export const getHalaqa = (id) => request(`/halaqas/${id}`);
 export const createHalaqa = (body) => request('/halaqas', withBody('POST', body));
 export const updateHalaqa = (id, body) => request(`/halaqas/${id}`, withBody('PATCH', body));
+
+// ===== التعليم (المعلم والمشرف) =====
+export const getTeacherOverview = () => request('/teacher/overview');
+export const listSessions = (params) => requestRaw(`/sessions${toQuery(params)}`);
+export const openSession = (halaqa, date) => requestRaw('/sessions', withBody('POST', { halaqa, ...(date ? { date } : {}) }));
+export const getSession = (id) => request(`/sessions/${id}`);
+export const updateSession = (id, body) => request(`/sessions/${id}`, withBody('PATCH', body));
+export const saveAttendance = (id, records) => request(`/sessions/${id}/attendance`, withBody('PUT', { records }));
+export const saveStudentRecord = (id, studentId, body) => request(`/sessions/${id}/students/${studentId}`, withBody('PUT', body));
+export const assignBulkHomework = (id, body) => requestRaw(`/sessions/${id}/homework`, withBody('POST', body));
+export const checkHomework = (id, body) => request(`/homework/${id}`, withBody('PATCH', body));
+export const getStudentEducation = (id, params) => request(`/students/${id}/education${toQuery(params)}`);
+export const getStudentFollowUps = (id, params) => requestRaw(`/students/${id}/follow-ups${toQuery(params)}`);
+export const getHalaqaReport = (id, params) => request(`/analytics/halaqas/${id}${toQuery(params)}`);
+export const getStudentReport = (id, params) => request(`/analytics/students/${id}${toQuery(params)}`);

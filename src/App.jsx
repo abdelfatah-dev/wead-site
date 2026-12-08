@@ -12,6 +12,13 @@ import ChildProfilePage from './pages/dashboard/ChildProfilePage.jsx';
 import AdminDirectoryPage from './pages/dashboard/AdminDirectoryPage.jsx';
 import AdminOverviewPage from './pages/dashboard/admin/AdminOverviewPage.jsx';
 import SystemStatusPage from './pages/dashboard/admin/SystemStatusPage.jsx';
+import TeacherHome from './pages/dashboard/teacher/TeacherHome.jsx';
+import HalaqasPage from './pages/dashboard/teacher/HalaqasPage.jsx';
+import HalaqaPage from './pages/dashboard/teacher/HalaqaPage.jsx';
+import StudentsPage from './pages/dashboard/teacher/StudentsPage.jsx';
+import StudentProfilePage from './pages/dashboard/teacher/StudentProfilePage.jsx';
+import SessionPage from './pages/dashboard/teacher/SessionPage.jsx';
+import ReportsPage from './pages/dashboard/teacher/ReportsPage.jsx';
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
@@ -35,7 +42,15 @@ function RoleRoute({ roles, children }) {
   return children;
 }
 
-const HomeByRole = () => (getUserRole() === 'admin' ? <AdminOverviewPage /> : <DashboardHome />);
+const EDUCATORS = ['teacher', 'supervisor'];
+const STAFF = ['admin', 'teacher', 'supervisor'];
+
+function HomeByRole() {
+  const role = getUserRole();
+  if (role === 'admin') return <AdminOverviewPage />;
+  if (EDUCATORS.includes(role)) return <TeacherHome />;
+  return <DashboardHome />;
+}
 
 // انتهاء الجلسة أو طلب تغيير كلمة المرور من أي صفحة → توجيه واحد واضح بدون حلقات
 function SessionEvents() {
@@ -88,6 +103,13 @@ export default function App() {
           <Route path="children" element={<RoleRoute roles={['parent']}><ChildrenPage /></RoleRoute>} />
           <Route path="children/:childId" element={<RoleRoute roles={['parent']}><ChildProfilePage /></RoleRoute>} />
           <Route path="system" element={<RoleRoute roles={['admin']}><SystemStatusPage /></RoleRoute>} />
+          {/* المعلم والمشرف (والإدارة للصفحات التفصيلية والتقارير) — الصلاحيات الفعلية في الـbackend */}
+          <Route path="halaqas" element={<RoleRoute roles={EDUCATORS}><HalaqasPage /></RoleRoute>} />
+          <Route path="halaqas/:halaqaId" element={<RoleRoute roles={STAFF}><HalaqaPage /></RoleRoute>} />
+          <Route path="students" element={<RoleRoute roles={EDUCATORS}><StudentsPage /></RoleRoute>} />
+          <Route path="students/:studentId" element={<RoleRoute roles={STAFF}><StudentProfilePage /></RoleRoute>} />
+          <Route path="sessions/:sessionId" element={<RoleRoute roles={STAFF}><SessionPage /></RoleRoute>} />
+          <Route path="reports" element={<RoleRoute roles={STAFF}><ReportsPage /></RoleRoute>} />
           <Route path="admin/:section" element={<RoleRoute roles={['admin']}><AdminDirectoryPage /></RoleRoute>} />
           <Route path="admin/:section/:recordId" element={<RoleRoute roles={['admin']}><AdminDirectoryPage /></RoleRoute>} />
           {/* الصفحات غير المكتملة ومعاينات البيانات الوهمية غير متاحة في التشغيل الفعلي */}

@@ -1,0 +1,112 @@
+/* مكونات الإدخال التعليمي — Mobile-first، أهداف لمس ≥ 44px */
+
+/* مجموعة اختيارات (حضور / تقييم) */
+.choices { display: grid; grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr)); gap: 6px; }
+.choice {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.choice:hover { border-color: var(--color-teal-light); }
+.choice:disabled { cursor: default; opacity: 0.7; }
+.choice[aria-pressed="true"].success { background: var(--color-success-bg); border-color: var(--color-success); color: var(--color-success); }
+.choice[aria-pressed="true"].warning { background: var(--color-warning-bg); border-color: var(--color-warning); color: var(--color-warning); }
+.choice[aria-pressed="true"].danger { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger); }
+.choice[aria-pressed="true"].neutral { background: var(--color-field-bg); border-color: var(--color-text-muted); color: var(--color-ink); }
+.choice[aria-pressed="true"].info { background: var(--color-info-bg); border-color: var(--color-teal); color: var(--color-teal); }
+.compact .choice { min-height: 40px; font-size: 12.5px; }
+
+/* مقطع قرآني: سورة + من + إلى */
+.portion { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.portion label { display: grid; gap: 4px; font-size: 11.5px; color: var(--color-text-muted); }
+.portion select, .portion input, .input, .select, .textarea {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+}
+.textarea { min-height: 72px; resize: vertical; line-height: 1.7; }
+.portion input { text-align: center; }
+
+/* عداد الأخطاء */
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button {
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  border: 1px solid var(--color-border); border-radius: 10px;
+  background: var(--color-surface); color: var(--color-ink); cursor: pointer;
+}
+.stepper output { min-width: 34px; text-align: center; font-weight: 700; font-size: 15px; }
+
+/* أقسام داخل محرر الطالب */
+.section { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.sectionHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--color-ink); }
+.sectionHead small { font-weight: 500; color: var(--color-text-muted); font-size: 12px; }
+.fieldLabel { display: grid; gap: 6px; font-size: 12.5px; color: var(--color-text-muted); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.inlineHint { font-size: 12px; color: var(--color-text-muted); }
+.internal { border-style: dashed; background: var(--color-field-bg); }
+
+/* شريط الحفظ الثابت أسفل الشاشة */
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-inline: -4px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 -8px 24px -16px rgba(23, 50, 58, 0.35);
+}
+.saveState { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--color-text-muted); }
+.saveState.dirty { color: var(--color-warning); }
+.saveState.saved { color: var(--color-success); }
+.saveState.error { color: var(--color-danger); }
+
+/* إحصاءات مختصرة */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stat { display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: var(--color-field-bg); min-width: 0; }
+.stat small { color: var(--color-text-muted); font-size: 11.5px; }
+.stat strong { font-size: 18px; color: var(--color-ink); }
+.stat span { font-size: 11px; color: var(--color-text-faint); }
+
+/* قوائم */
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 56px; padding: 12px 14px;
+  border: 1px solid var(--color-border); border-radius: 14px;
+  background: var(--color-surface); color: inherit; text-align: start;
+}
+a.item:hover, button.item:hover { border-color: var(--color-teal-light); }
+button.item { width: 100%; font: inherit; cursor: pointer; }
+.itemMain { display: grid; gap: 3px; min-width: 0; }
+.itemMain strong { font-size: 14.5px; font-weight: 600; color: var(--color-ink); }
+.itemMain small { font-size: 12px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.itemSide { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+@media (max-width: 600px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portion { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .portion label:first-child { grid-column: 1 / -1; }
+}

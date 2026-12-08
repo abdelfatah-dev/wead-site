@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, BookOpenCheck, CalendarCheck, CalendarDays,
-  CreditCard, FileText, MessageCircle, Megaphone, Settings, GraduationCap, Activity,
+  CreditCard, FileText, MessageCircle, Megaphone, Settings, GraduationCap, Activity, BarChart3, ShieldCheck,
 } from 'lucide-react';
 
 /**
@@ -11,13 +11,19 @@ import {
  */
 export const PARENT = ['parent'];
 export const ADMIN = ['admin'];
+export const EDUCATORS = ['teacher', 'supervisor'];
 
 export const NAV_ITEMS = [
   { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
+  // المعلم والمشرف (labels: تسمية مختلفة حسب الدور)
+  { key: 'edu-halaqas', label: 'حلقاتي', labels: { supervisor: 'الحلقات' }, to: '/dashboard/halaqas', icon: BookOpenCheck, ready: true, roles: EDUCATORS },
+  { key: 'edu-students', label: 'طلابي', labels: { supervisor: 'الطلاب' }, to: '/dashboard/students', icon: Users, ready: true, roles: EDUCATORS },
+  { key: 'edu-reports', label: 'التقارير', to: '/dashboard/reports', icon: BarChart3, ready: true, roles: [...EDUCATORS, 'admin'] },
   { key: 'admin-students', label: 'إدارة الطلاب', to: '/dashboard/admin/students', icon: Users, roles: ADMIN, ready: true },
   { key: 'admin-teachers', label: 'إدارة المعلمين', to: '/dashboard/admin/teachers', icon: GraduationCap, roles: ADMIN, ready: true },
   { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
+  { key: 'admin-supervisors', label: 'إدارة المشرفين', to: '/dashboard/admin/supervisors', icon: ShieldCheck, roles: ADMIN, ready: true },
   { key: 'system', label: 'حالة النظام', to: '/dashboard/system', icon: Activity, roles: ADMIN, ready: true },
   { key: 'journey', label: 'رحلة الحفظ', to: '/dashboard/memorization', icon: BookOpenCheck, phase: 2, roles: PARENT },
   { key: 'attendance', label: 'الحضور والغياب', to: '/dashboard/attendance', icon: CalendarCheck, phase: 3, roles: PARENT },
@@ -29,12 +35,20 @@ export const NAV_ITEMS = [
   { key: 'settings', label: 'إعدادات الحساب', to: '/dashboard/settings', icon: Settings, phase: 4 },
 ];
 
-export const navItemsFor = (role) => NAV_ITEMS.filter(
-  (item) => item.ready && (!item.roles || item.roles.includes(role)),
-);
+export const navItemsFor = (role) => NAV_ITEMS
+  .filter((item) => item.ready && (!item.roles || item.roles.includes(role)))
+  .map((item) => ({ ...item, label: item.labels?.[role] ?? item.label }));
+
+// عناوين الصفحات غير الموجودة في القائمة (للهيدر)
+export const PAGE_TITLES = [
+  ['/dashboard/sessions/', 'الجلسة'],
+  ['/dashboard/students/', 'الملف التعليمي'],
+  ['/dashboard/halaqas/', 'الحلقة'],
+];
 
 export const ROLE_LABELS = {
   admin: 'إدارة المركز',
+  supervisor: 'مشرف',
   teacher: 'معلم',
   parent: 'ولي أمر',
   student: 'طالب',

@@ -9,7 +9,10 @@ import { CredentialsNotice, FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, GENDER_LABELS, GENDER_OPTIONS, useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
 
-export default function TeacherDetail({ id }) {
+// ملف المعلم أو المشرف (role)
+export default function TeacherDetail({ id, role = 'teacher' }) {
+  const isSupervisor = role === 'supervisor';
+  const section = isSupervisor ? 'supervisors' : 'teachers';
   const navigate = useNavigate();
   const { data: teacher, loading, error, setData, reload } = useLoader(() => getUser(id), [id]);
   const [editing, setEditing] = useState(false);
@@ -17,14 +20,14 @@ export default function TeacherDetail({ id }) {
   const [actionError, setActionError] = useState('');
 
   const back = (
-    <button type="button" className={styles.backButton} onClick={() => navigate('/dashboard/admin/teachers')}>
-      <ArrowRight size={17} />العودة إلى إدارة المعلمين
+    <button type="button" className={styles.backButton} onClick={() => navigate(`/dashboard/admin/${section}`)}>
+      <ArrowRight size={17} />{isSupervisor ? 'العودة إلى إدارة المشرفين' : 'العودة إلى إدارة المعلمين'}
     </button>
   );
 
   if (loading && !teacher) return <div className={styles.detailPage}>{back}<Card><EmptyState>جاري التحميل...</EmptyState></Card></div>;
-  if (error || !teacher || teacher.role !== 'teacher') {
-    return <div className={styles.detailPage}>{back}<Card><EmptyState icon={GraduationCap}>{error || 'المعلم غير موجود.'}</EmptyState></Card></div>;
+  if (error || !teacher || teacher.role !== role) {
+    return <div className={styles.detailPage}>{back}<Card><EmptyState icon={GraduationCap}>{error || (isSupervisor ? 'المشرف غير موجود.' : 'المعلم غير موجود.')}</EmptyState></Card></div>;
   }
 
   const resetPassword = async () => {
@@ -45,7 +48,7 @@ export default function TeacherDetail({ id }) {
       <Card>
         <div className={styles.detailHead}>
           <span className={styles.icon}><GraduationCap size={23} /></span>
-          <div><p className={styles.eyebrow}>ملف المعلم</p><h2>{teacher.name}</h2></div>
+          <div><p className={styles.eyebrow}>{isSupervisor ? 'ملف المشرف' : 'ملف المعلم'}</p><h2>{teacher.name}</h2></div>
           <Badge tone={teacher.active ? 'success' : 'neutral'}>{teacher.active ? 'نشط' : 'متوقف'}</Badge>
         </div>
 
@@ -79,7 +82,7 @@ export default function TeacherDetail({ id }) {
               <div><dt>عدد الطلاب</dt><dd>{teacher.studentsCount ?? 0} طالب</dd></div>
               <div><dt>كلمة السر</dt><dd>{teacher.mustChangePassword ? 'مؤقتة (لم تُغيّر بعد)' : 'تم تغييرها'}</dd></div>
               <div className={styles.full}>
-                <dt>الحلقات المسندة</dt>
+                <dt>{isSupervisor ? 'الحلقات التي يشرف عليها' : 'الحلقات المسندة'}</dt>
                 <dd>
                   {teacher.halaqas?.length ? (
                     <span className={styles.chips}>

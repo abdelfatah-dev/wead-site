@@ -9,6 +9,7 @@ import ProgressCard from '../../components/dashboard/home/ProgressCard.jsx';
 import ReportCard from '../../components/dashboard/home/ReportCard.jsx';
 import AttendanceCard from '../../components/dashboard/home/AttendanceCard.jsx';
 import PaymentCard from '../../components/dashboard/home/PaymentCard.jsx';
+import HomeworkCard from '../../components/dashboard/home/HomeworkCard.jsx';
 import s from '../../components/dashboard/home/home.module.css';
 
 export default function DashboardHome() {
@@ -26,7 +27,7 @@ export default function DashboardHome() {
     );
   }
 
-  const { child, progress, attendance, lastReport, payments } = overview;
+  const { child, progress, attendance, lastReport, payments, homework, month } = overview;
 
   return (
     <div className={s.page}>
@@ -35,12 +36,14 @@ export default function DashboardHome() {
 
       {/* بطاقات الإنجازات والمواعيد والإعلانات مخفية لعدم وجود مصدر بيانات حقيقي لها بعد */}
       <div className={s.grid}>
-        <ChildProfileCard className={s.span4} child={child} />
-        <ProgressCard className={s.span4} progress={progress} />
-        <AttendanceCard className={s.span4} attendance={attendance} />
+        <ReportCard className={s.span8} report={lastReport} />
+        <HomeworkCard className={s.span4} homework={homework} />
 
-        <ReportCard className={s.span8} report={lastReport} childName={child.name} />
+        <ProgressCard className={s.span4} month={month} progress={progress} />
+        <AttendanceCard className={s.span4} attendance={attendance} />
         <PaymentCard className={s.span4} payments={payments} childName={child.name} />
+
+        <ChildProfileCard className={s.span4} child={child} />
       </div>
     </div>
   );

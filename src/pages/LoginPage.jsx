@@ -49,9 +49,10 @@ export default function LoginPage() {
       setLoading(true);
       const data = await login(values.username.trim(), values.password);
       saveSession(data);
-      if (!['parent', 'admin'].includes(data.user.role)) {
+      // حساب الطالب ليس له بوابة بعد
+      if (!['parent', 'admin', 'teacher', 'supervisor'].includes(data.user.role)) {
         clearSession();
-        setNotice('لوحة المعلم قيد التجهيز وستتاح قريبًا. المتاح حاليًا: لوحة ولي الأمر ولوحة الإدارة.');
+        setNotice('بوابة الطالب غير متاحة حاليًا. تابع مع ولي الأمر أو إدارة المركز.');
         return;
       }
       navigate(data.user.passwordChangeRequired ? '/change-password' : '/dashboard', { replace: true });

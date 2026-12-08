@@ -6,31 +6,44 @@ import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getHalaqa, listUsers, updateHalaqa } from '../../../services/api.js';
 import { formatAge, formatDate, formatJuz } from '../../../utils/format.js';
+import { scheduleText } from '../../../utils/education.js';
 import { FormFields } from './shared.jsx';
 import { useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
 
 function EditCircleForm({ halaqa, onSaved, onCancel }) {
   const teachers = useLoader(() => listUsers({ role: 'teacher' }), []);
+  const supervisors = useLoader(() => listUsers({ role: 'supervisor' }), []);
   return (
     <FormFields
       fields={[
         { name: 'name', label: 'اسم الحلقة', required: true },
         { name: 'teacher', label: 'المعلم المسؤول', type: 'select', required: true, options: (teachers.data ?? []).map((t) => [t._id, t.active ? t.name : `${t.name} (متوقف)`]) },
-        { name: 'schedule', label: 'المواعيد', hint: 'افصل بين المواعيد بفاصلة.' },
+        { name: 'days', label: 'أيام الحلقة', type: 'days', full: true },
+        { name: 'startTime', label: 'وقت البداية', type: 'time' },
+        { name: 'supervisor', label: 'المشرف', type: 'select', placeholder: 'بدون مشرف', options: (supervisors.data ?? []).map((t) => [t._id, t.active ? t.name : `${t.name} (متوقف)`]) },
         { name: 'location', label: 'المكان' },
         { name: 'active', label: 'الحالة', type: 'select', required: true, options: [['true', 'نشطة'], ['false', 'متوقفة']] },
       ]}
       initialValues={{
         name: halaqa.name,
         teacher: halaqa.teacher?._id ?? '',
-        schedule: (halaqa.schedule ?? []).join('، '),
+        // الأيام المستنتجة من نص المواعيد القديم تظهر مختارة لتأكيدها
+        days: halaqa.effectiveDays ?? [],
+        startTime: halaqa.startTime ?? '',
+        supervisor: halaqa.supervisor?._id ?? '',
         location: halaqa.location ?? '',
         active: String(halaqa.active),
       }}
       onCancel={onCancel}
       onSubmit={async (values) => {
-        await updateHalaqa(halaqa._id, { ...values, active: values.active === 'true' });
+        await updateHalaqa(halaqa._id, {
+          ...values,
+          days: values.days || [],
+          startTime: values.startTime || null,
+          supervisor: values.supervisor || null,
+          active: values.active === 'true',
+        });
         onSaved();
       }}
     />
@@ -72,7 +85,8 @@ export default function CircleDetail({ id }) {
                 <dt>المعلم المسؤول</dt>
                 <dd>{halaqa.teacher ? <Link to={`/dashboard/admin/teachers/${halaqa.teacher._id}`}>{halaqa.teacher.name}</Link> : '—'}</dd>
               </div>
-              <div><dt>المواعيد</dt><dd>{halaqa.schedule?.length ? halaqa.schedule.join('، ') : 'غير محددة'}</dd></div>
+              <div><dt>المواعيد</dt><dd>{scheduleText(halaqa)}</dd></div>
+              <div><dt>المشرف</dt><dd>{halaqa.supervisor?.name ?? 'بدون مشرف'}</dd></div>
               <div><dt>المكان</dt><dd>{halaqa.location || 'غير محدد'}</dd></div>
               <div><dt>آخر تقرير</dt><dd>{halaqa.lastReportDate ? formatDate(halaqa.lastReportDate) : 'لا يوجد'}</dd></div>
             </dl>

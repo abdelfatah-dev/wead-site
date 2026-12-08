@@ -3,7 +3,7 @@ import Card from '../Card.jsx';
 import EmptyState from '../EmptyState.jsx';
 import ReportDetails from '../ReportDetails.jsx';
 
-// آخر حصة مسجلة للابن بالبيانات التي سجلها المعلم فعلًا
+// آخر حصة مكتملة للابن بالبيانات التي سجلها المعلم فعلًا
 export default function ReportCard({ report, className }) {
   return (
     <Card title="آخر متابعة من الحلقة" className={className}>

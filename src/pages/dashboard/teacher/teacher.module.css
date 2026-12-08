@@ -1,0 +1,76 @@
+.page { display: grid; gap: 16px; }
+.hello { display: grid; gap: 4px; }
+.hello h2 { font-size: 22px; color: var(--color-ink); }
+.hello p { font-size: 13px; color: var(--color-text-muted); }
+.summaryLine { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--color-text-muted); }
+.summaryLine strong { color: var(--color-ink); }
+
+.todayList { display: grid; gap: 10px; }
+.todayItem { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
+.todayHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.todayHead strong { display: block; font-size: 15.5px; color: var(--color-ink); }
+.todayHead small { display: block; margin-top: 3px; font-size: 12px; color: var(--color-text-muted); }
+.todayActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.progressText { font-size: 12.5px; color: var(--color-text-muted); }
+.bigButton { min-height: 48px !important; padding: 0 20px !important; font-size: 14px !important; }
+
+.actionItem { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+.actionItem:last-child { border-bottom: 0; }
+.actionItem span { display: grid; gap: 2px; font-size: 13.5px; color: var(--color-ink); }
+.actionItem small { color: var(--color-text-muted); font-size: 12px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.halaqaCard { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); color: inherit; }
+.halaqaCard:hover { border-color: var(--color-teal-light); }
+.halaqaCard strong { font-size: 15.5px; color: var(--color-ink); }
+.halaqaCard small { font-size: 12.5px; color: var(--color-text-muted); }
+.cardFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.banner { display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; line-height: 1.7; }
+.bannerInfo { background: var(--color-info-bg); color: var(--color-teal); }
+.muted { color: var(--color-text-muted); font-size: 12.5px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: var(--color-field-bg); }
+.tab { min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--color-text-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--color-surface); color: var(--color-teal); box-shadow: 0 1px 3px rgba(23, 50, 58, 0.12); }
+
+/* صف طالب في الحضور */
+.attRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.attRow:last-child { border-bottom: 0; }
+.attName { display: grid; gap: 2px; min-width: 0; }
+.attName strong { font-size: 14px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+.attName small { font-size: 11.5px; color: var(--color-text-muted); }
+
+/* صف طالب في التسميع */
+.recRow { border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); overflow: hidden; }
+.recRow[data-open="true"] { border-color: var(--color-teal-light); }
+.recHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 60px; padding: 12px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.recHead > span:first-child { display: grid; gap: 3px; min-width: 0; }
+.recHead > span:first-child strong { font-size: 14.5px; color: var(--color-ink); }
+.recHead > span:first-child small { font-size: 12px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.footerBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
+.recBody { display: grid; gap: 12px; padding: 0 12px 14px; }
+.doneDot { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-success-bg); color: var(--color-success); flex-shrink: 0; }
+.todoDot { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px dashed var(--color-border); flex-shrink: 0; }
+.editorActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.toggleLink { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; border: 0; background: none; color: var(--color-teal); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.hwCheck { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--color-field-bg); }
+.hwCheck p { font-size: 13px; color: var(--color-ink); }
+.hwCheck small { color: var(--color-text-muted); }
+
+.history { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.historyItem { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.historyHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.historyHead strong { font-size: 13.5px; color: var(--color-ink); }
+.historyItem p { font-size: 13px; color: var(--color-ink); line-height: 1.8; }
+.historyItem .label { color: var(--color-text-muted); }
+.internalNote { padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--color-border); background: var(--color-field-bg); font-size: 12.5px; color: var(--color-text-muted); }
+
+.periodRow { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.periodRow label { display: grid; gap: 4px; font-size: 12px; color: var(--color-text-muted); }
+.periodRow select, .periodRow input { min-height: 42px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-ink); font: inherit; }
+
+@media (max-width: 600px) {
+  .attRow { grid-template-columns: 1fr; gap: 8px; }
+  .hello h2 { font-size: 19px; }
+}
