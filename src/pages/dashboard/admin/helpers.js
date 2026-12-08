@@ -12,3 +12,11 @@ export function toInputDate(value) {
 
 // useLoader انتقل إلى hooks/useLoader.js ليُستخدم في كل الصفحات
 export { useLoader } from '../../../hooks/useLoader.js';
+
+// العمليات الجماعية على الطلاب
+export const BULK_LABELS = {
+  assign: 'توزيع على حلقة',
+  unassign: 'إلغاء الإسناد من الحلقة',
+  deactivate: 'إيقاف الطلاب',
+  activate: 'إعادة تفعيل الطلاب',
+};

@@ -5,7 +5,9 @@ import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import Stats from '../../../components/edu/Stats.jsx';
-import { getHalaqaReport, getStudentReport, listHalaqas, listStudents } from '../../../services/api.js';
+import {
+  getAdminReport, getHalaqaReport, getStudentReport, getUserRole, listHalaqas, listStudents, listUsers,
+} from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
 import {
   ATTENDANCE_OPTIONS, ATTENDANCE_TONES, addDays, ayahsText, formatDay, percentText, portionSummary, relativeDay, todayDay, GRADE_LABELS,
@@ -45,7 +47,9 @@ function SummaryStats({ summary, homework }) {
 // التقارير التعليمية: تقرير الحلقة (والجلسات) وتقرير الطالب لفترة زمنية
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams();
-  const [kind, setKind] = useState(params.get('student') ? 'student' : 'halaqa');
+  const isAdmin = getUserRole() === 'admin';
+  const [kind, setKind] = useState(params.get('kind') === 'admin' || (isAdmin && !params.get('halaqa') && !params.get('student'))
+    ? 'admin' : params.get('student') ? 'student' : 'halaqa');
   const [preset, setPreset] = useState('30');
   const [custom, setCustom] = useState({ from: addDays(todayDay(), -29), to: todayDay() });
   const halaqas = useLoader(() => listHalaqas(), []);
@@ -70,11 +74,14 @@ export default function ReportsPage() {
         </div>
       </header>
 
-      <div className={s.tabs} role="tablist" aria-label="نوع التقرير">
+      <div className={s.tabs} role="tablist" aria-label="نوع التقرير" style={isAdmin ? { gridTemplateColumns: '1fr 1fr 1fr' } : undefined}>
+        {isAdmin && <button type="button" role="tab" className={s.tab} aria-selected={kind === 'admin'} onClick={() => setKind('admin')}>تقرير المركز</button>}
         <button type="button" role="tab" className={s.tab} aria-selected={kind === 'halaqa'} onClick={() => setKind('halaqa')}>تقرير الحلقة</button>
         <button type="button" role="tab" className={s.tab} aria-selected={kind === 'student'} onClick={() => setKind('student')}>تقرير الطالب</button>
       </div>
 
+      {kind === 'admin' ? <AdminReport params={params} select={select} period={period} preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} halaqas={halaqas.data ?? []} /> : (
+      <>
       <Card>
         <div className={s.periodRow}>
           <label>
@@ -104,6 +111,8 @@ export default function ReportsPage() {
           : kind === 'halaqa' ? <HalaqaReport halaqaId={halaqaId} period={period} />
             : studentId ? <StudentReport studentId={studentId} period={period} />
               : <Card><EmptyState>اختر الطالب.</EmptyState></Card>}
+      </>
+      )}
     </div>
   );
 }
@@ -226,6 +235,154 @@ function StudentReport({ studentId, period }) {
           </table>
         </div>
       </Card>
+    </>
+  );
+}
+
+function PeriodFields({ preset, setPreset, custom, setCustom }) {
+  return (
+    <>
+      <label>
+        الفترة
+        <select value={preset} onChange={(event) => setPreset(event.target.value)}>
+          {PRESETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+      {preset === 'custom' && (
+        <>
+          <label>من<input type="date" value={custom.from} max={custom.to} onChange={(event) => setCustom({ ...custom, from: event.target.value })} /></label>
+          <label>إلى<input type="date" value={custom.to} min={custom.from} max={todayDay()} onChange={(event) => setCustom({ ...custom, to: event.target.value })} /></label>
+        </>
+      )}
+    </>
+  );
+}
+
+// تقرير المركز (الإدارة): التوزيع، عبء المعلمين، نشاط الحلقات، الحضور، متكررو الغياب، الحفظ والمراجعة
+function AdminReport({ params, select, period, preset, setPreset, custom, setCustom, halaqas }) {
+  const teachers = useLoader(() => listUsers({ role: 'teacher' }), []);
+  const supervisors = useLoader(() => listUsers({ role: 'supervisor' }), []);
+  const filters = {
+    halaqa: params.get('halaqa') || undefined,
+    teacher: params.get('teacher') || undefined,
+    supervisor: params.get('supervisor') || undefined,
+    status: params.get('status') || 'active',
+  };
+  const { data, loading, error, reload } = useLoader(() => getAdminReport({ ...period, ...filters }), [period, filters]);
+  const periodText = data ? `${formatDay(data.period.from, { weekday: false })} – ${formatDay(data.period.to, { weekday: false })}` : '';
+
+  return (
+    <>
+      <Card>
+        <div className={s.periodRow}>
+          <PeriodFields preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} />
+          <label>الحلقة
+            <select value={filters.halaqa ?? ''} onChange={(event) => select({ halaqa: event.target.value })}>
+              <option value="">كل الحلقات النشطة</option>
+              {halaqas.map((h) => <option key={h._id} value={h._id}>{h.name}</option>)}
+            </select>
+          </label>
+          <label>المعلم
+            <select value={filters.teacher ?? ''} onChange={(event) => select({ teacher: event.target.value })}>
+              <option value="">الكل</option>
+              {(teachers.data ?? []).map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
+            </select>
+          </label>
+          <label>المشرف
+            <select value={filters.supervisor ?? ''} onChange={(event) => select({ supervisor: event.target.value })}>
+              <option value="">الكل</option>
+              {(supervisors.data ?? []).map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
+            </select>
+          </label>
+          <label>حالة الطالب
+            <select value={filters.status} onChange={(event) => select({ status: event.target.value === 'active' ? '' : event.target.value })}>
+              <option value="active">نشط</option>
+              <option value="inactive">متوقف</option>
+              <option value="all">الكل</option>
+            </select>
+          </label>
+        </div>
+      </Card>
+      {loading && !data ? <Card><EmptyState>جاري إعداد التقرير...</EmptyState></Card> : error ? <LoadError error={error} reload={reload} /> : (
+        <>
+          <Card title={`توزيع الطلاب · ${periodText}`}>
+            <Stats items={[
+              ['الحلقات', data.distribution.halaqas, null],
+              ['طلاب موزعون', data.distribution.students, null],
+              ['غير موزعين', data.distribution.unassigned ?? '—', data.distribution.unassigned ? 'يحتاجون توزيع' : null],
+              ['الجلسات', data.insufficient ? '—' : `${data.sessions.completed} / ${data.sessions.total}`, data.insufficient ? 'لا جلسات في الفترة' : `مكتملة · ناقصة ${data.sessions.missing}`],
+            ]} />
+            {data.distribution.unassigned > 0 && (
+              <Link className={admin.viewLink} to="/dashboard/admin/students?halaqa=none&active=true">توزيع الطلاب غير الموزعين</Link>
+            )}
+          </Card>
+          {data.insufficient ? (
+            <Card title="النشاط التعليمي"><EmptyState>لا توجد بيانات كافية لهذه الفترة.</EmptyState></Card>
+          ) : (
+            <Card title="النشاط التعليمي">
+              <Stats items={[
+                ['الحضور', percentText(data.attendance.percent), `${data.attendance.recorded} تسجيل`],
+                ['غياب بدون عذر', data.attendance.absent, `${data.attendance.excused} بعذر`],
+                ['الحفظ الجديد', ayahsText(data.memorization.ayahs), `${data.memorization.sessions} تسميع`],
+                ['المراجعة', ayahsText(data.review.ayahs), `${data.review.sessions} تسميع`],
+              ]} />
+            </Card>
+          )}
+          <Card title="الحلقات">
+            {data.halaqas.length ? (
+              <div className={`${admin.tableWrap} ${admin.responsive}`}>
+                <table>
+                  <thead><tr><th>الحلقة</th><th>المعلم</th><th>المشرف</th><th>الطلاب</th><th>الجلسات</th><th>ناقصة</th><th>الحضور</th><th>الحفظ</th></tr></thead>
+                  <tbody>
+                    {data.halaqas.map((row) => (
+                      <tr key={row._id}>
+                        <td data-label="الحلقة"><Link to={`/dashboard/admin/circles/${row._id}`}><strong>{row.name}</strong></Link></td>
+                        <td data-label="المعلم">{row.teacher?.name ?? '—'}{row.teacher && !row.teacher.active ? ' (متوقف)' : ''}</td>
+                        <td data-label="المشرف">{row.supervisor?.name ?? '—'}</td>
+                        <td data-label="الطلاب">{row.students}</td>
+                        <td data-label="الجلسات">{row.sessions.total ? `${row.sessions.completed} مكتملة${row.sessions.open ? ` · ${row.sessions.open} جارية` : ''}` : 'لا جلسات'}</td>
+                        <td data-label="ناقصة">{row.missingSessions ?? '—'}</td>
+                        <td data-label="الحضور">{percentText(row.attendancePercent)}</td>
+                        <td data-label="الحفظ">{row.sessions.total ? ayahsText(row.memorizationAyahs) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <EmptyState>لا توجد حلقات مطابقة.</EmptyState>}
+          </Card>
+          <Card title="عبء المعلمين">
+            {data.teachers.length ? (
+              <ul className={s.history}>
+                {data.teachers.map((t) => (
+                  <li key={t._id} className={s.historyItem}>
+                    <div className={s.historyHead}>
+                      <Link to={`/dashboard/admin/teachers/${t._id}`}><strong>{t.name}</strong></Link>
+                      {!t.active && <Badge tone="danger">متوقف</Badge>}
+                    </div>
+                    <p className={s.muted}>{t.halaqas} حلقة · {t.students} طالب · {t.sessions} جلسة في الفترة</p>
+                  </li>
+                ))}
+              </ul>
+            ) : <EmptyState>لا يوجد معلمون مطابقون.</EmptyState>}
+          </Card>
+          <Card title="الطلاب متكررو الغياب">
+            <p className={s.muted}>{data.definitions.frequentAbsence}.</p>
+            {data.frequentAbsentees.length ? (
+              <ul className={s.history}>
+                {data.frequentAbsentees.map((row) => (
+                  <li key={row.student._id}>
+                    <Link className={s.historyItem} to={`/dashboard/admin/students/${row.student._id}`}>
+                      <div className={s.historyHead}><strong>{row.student.fullName}</strong><Badge tone="danger">{row.absences} غياب</Badge></div>
+                      <p className={s.muted}>{row.halaqa?.name ?? 'بدون حلقة'}</p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <EmptyState>{data.insufficient ? 'لا توجد بيانات كافية لهذه الفترة.' : 'لا يوجد طلاب متكررو الغياب في الفترة.'}</EmptyState>}
+          </Card>
+        </>
+      )}
     </>
   );
 }

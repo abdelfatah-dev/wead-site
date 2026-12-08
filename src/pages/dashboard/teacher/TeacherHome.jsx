@@ -50,7 +50,8 @@ export default function TeacherHome() {
   }
 
   const { totals, todayHalaqas, needsAction } = data;
-  const actionsCount = needsAction.missingSessions.length + needsAction.unfinishedSessions.length + needsAction.overdueHomework.length;
+  const actionsCount = needsAction.missingSessions.length + needsAction.unfinishedSessions.length + needsAction.overdueHomework.length
+    + (needsAction.incompleteAttendance?.length ?? 0) + (needsAction.frequentAbsences?.length ? 1 : 0);
 
   return (
     <div className={s.page}>
@@ -138,6 +139,12 @@ export default function TeacherHome() {
                 عرض {needsAction.missingSessions.length - 3} أيام أخرى بدون جلسة
               </button>
             )}
+            {(needsAction.incompleteAttendance ?? []).map((item) => (
+              <div key={`att-${item.sessionId}`} className={s.actionItem}>
+                <span>حضور ناقص في جلسة<small>{item.halaqa.name} · {relativeDay(item.day)} · سُجّل {item.recorded} من {item.expected}</small></span>
+                <Link className={admin.secondaryButton} to={`/dashboard/sessions/${item.sessionId}`}>{isTeacher ? 'أكمل' : 'عرض'}</Link>
+              </div>
+            ))}
             {needsAction.overdueHomework.map((item) => (
               <div key={item.halaqa._id} className={s.actionItem}>
                 <span>واجبات فات موعدها ولم تُتابع<small>{item.halaqa.name} · {item.count} واجب</small></span>
@@ -149,6 +156,50 @@ export default function TeacherHome() {
       )}
 
       {actionsCount === 0 && todayHalaqas.length > 0 && <p className={s.muted}>لا توجد مهام متأخرة.</p>}
+
+      {needsAction.frequentAbsences?.length > 0 && (
+        <Card title="طلاب يتكرر غيابهم">
+          <p className={s.muted}>{data.definitions?.frequentAbsence}.</p>
+          <ul className={s.history}>
+            {needsAction.frequentAbsences.slice(0, 8).map((row) => (
+              <li key={row.student._id}>
+                <Link className={s.historyItem} to={`/dashboard/students/${row.student._id}`}>
+                  <div className={s.historyHead}><strong>{row.student.fullName}</strong><Badge tone="danger">{row.absences} غياب</Badge></div>
+                  <p className={s.muted}>{row.halaqa?.name ?? ''}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {!isTeacher && data.teachers?.length > 0 && (
+        <Card title="المعلمون في نطاق إشرافك">
+          <ul className={s.history}>
+            {data.teachers.map((t) => (
+              <li key={t._id} className={s.historyItem}>
+                <div className={s.historyHead}><strong>{t.name}</strong><span className={s.muted}>{t.students} طالب</span></div>
+                <p className={s.muted}>{t.halaqas.join('، ')} · {t.lastSessionDay ? `آخر جلسة ${relativeDay(t.lastSessionDay)}` : 'لا جلسات خلال آخر 7 أيام'}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {!isTeacher && needsAction.recentInternalNotes?.length > 0 && (
+        <Card title="ملاحظات داخلية حديثة للمراجعة">
+          <ul className={s.history}>
+            {needsAction.recentInternalNotes.map((note) => (
+              <li key={`${note.sessionId}-${note.at}`}>
+                <Link className={s.historyItem} to={`/dashboard/sessions/${note.sessionId}`}>
+                  <div className={s.historyHead}><strong>{note.student ?? '—'}</strong><span className={s.muted}>{note.day ? relativeDay(note.day) : ''}</span></div>
+                  <p className={s.internalNote}>{note.note}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {data.halaqas.length > todayHalaqas.length && (
         <Card title={isTeacher ? 'حلقاتي' : 'الحلقات'} action={<Link className={admin.viewLink} to="/dashboard/halaqas">عرض الكل</Link>}>

@@ -1,44 +1,41 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity, ArrowLeft, BookOpenCheck, CalendarCheck, CircleAlert, Clock3, CreditCard,
-  GraduationCap, RefreshCw, Users,
+  ArrowLeft, BarChart3, BookOpenCheck, CalendarCheck, CircleAlert, Clock3, GraduationCap, RefreshCw, ShieldCheck, UserPlus, Users,
 } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getAdminOverview } from '../../../services/api.js';
-import { formatCurrency, formatDate, formatNumber } from '../../../utils/format.js';
+import { formatDate, formatNumber } from '../../../utils/format.js';
 import styles from './AdminOverviewPage.module.css';
 
-function buildAttention(data) {
+// بنود الاشتراكات (من لوحة الإدارة السابقة) — باقي البنود من الـbackend (operations.attention)
+function subscriptionAttention(data) {
   const items = [];
-  const { attention, subscriptions } = data;
+  const { attention } = data;
   if (attention.overdueSubscriptions) {
-    items.push(['اشتراكات متأخرة', `${attention.overdueSubscriptions} اشتراك تجاوز موعد التجديد بأكثر من أسبوع`, 'danger', '/dashboard/admin/students']);
+    items.push({ key: 'overdue', title: 'اشتراكات متأخرة', text: `${attention.overdueSubscriptions} اشتراك تجاوز موعد التجديد بأكثر من أسبوع`, tone: 'danger', path: '/dashboard/admin/students' });
   }
   if (attention.dueSubscriptions) {
-    items.push(['اشتراكات مستحقة', `${attention.dueSubscriptions} اشتراك مستحق الآن أو خلال 3 أيام`, 'warning', '/dashboard/admin/students']);
-  }
-  if (attention.staleHalaqas.length) {
-    const names = attention.staleHalaqas.slice(0, 3).map((item) => item.name).join('، ');
-    items.push(['حلقات بدون تقرير حديث', `${attention.staleHalaqas.length} حلقة لم ترفع تقريرًا منذ أسبوع: ${names}`, 'warning', '/dashboard/admin/circles']);
-  }
-  if (attention.studentsWithoutHalaqa) {
-    items.push(['طلاب بدون حلقة', `${attention.studentsWithoutHalaqa} طالب لم يُسند إلى حلقة بعد`, 'info', '/dashboard/admin/students']);
-  }
-  if (subscriptions.withoutSubscription) {
-    items.push(['طلاب بدون اشتراك', `${subscriptions.withoutSubscription} طالب لم يُسجّل له اشتراك`, 'info', '/dashboard/admin/students']);
+    items.push({ key: 'due', title: 'اشتراكات مستحقة', text: `${attention.dueSubscriptions} اشتراك مستحق الآن أو خلال 3 أيام`, tone: 'warning', path: '/dashboard/admin/students' });
   }
   return items;
 }
 
-const SHORTCUTS = [
-  ['إدارة الطلاب', Users, '/dashboard/admin/students'],
-  ['إدارة المعلمين', GraduationCap, '/dashboard/admin/teachers'],
-  ['إدارة الحلقات', BookOpenCheck, '/dashboard/admin/circles'],
-  ['حالة النظام', Activity, '/dashboard/system'],
+const QUICK_ACTIONS = [
+  ['إضافة طالب', UserPlus, '/dashboard/admin/students?new=1'],
+  ['إضافة معلم', GraduationCap, '/dashboard/admin/teachers?new=1'],
+  ['إنشاء حلقة', BookOpenCheck, '/dashboard/admin/circles?new=1'],
+  ['توزيع الطلاب', Users, '/dashboard/admin/students?halaqa=none&active=true'],
+  ['تعيين مشرف', ShieldCheck, '/dashboard/admin/supervisors'],
+  ['التقارير', BarChart3, '/dashboard/reports?kind=admin'],
 ];
+const TODAY_STATUS = {
+  completed: ['مكتملة', 'success'],
+  open: ['جارية', 'warning'],
+  not_started: ['لم تبدأ', 'neutral'],
+};
 
 export default function AdminOverviewPage() {
   const [data, setData] = useState(null);
@@ -60,17 +57,16 @@ export default function AdminOverviewPage() {
     return <Card title="لوحة إدارة المركز"><EmptyState>جاري تحميل بيانات المركز...</EmptyState></Card>;
   }
 
-  const { metrics, subscriptions } = data;
-  const needsAttention = subscriptions.due + subscriptions.overdue;
+  const { metrics, subscriptions, operations } = data;
+  const today = operations.today;
+  const attention = [...operations.attention, ...subscriptionAttention(data)];
   const cards = [
-    ['إجمالي الطلاب', formatNumber(metrics.totalStudents), Users, `${formatNumber(metrics.newStudentsThisMonth)} طالب جديد هذا الشهر`],
-    ['الحلقات النشطة', formatNumber(metrics.activeHalaqas), BookOpenCheck, `${formatNumber(metrics.teachersCount)} معلم نشط`],
-    ['متوسط الحضور', metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`, CalendarCheck,
-      metrics.attendanceRecorded ? `آخر 30 يومًا · ${formatNumber(metrics.attendanceRecorded)} سجل` : 'لا توجد سجلات حضور آخر 30 يومًا'],
-    ['اشتراكات تحتاج متابعة', formatNumber(needsAttention), CreditCard,
-      subscriptions.totalDue ? `إجمالي المستحق ${formatCurrency(subscriptions.totalDue)}` : 'لا توجد مبالغ مستحقة'],
+    ['الطلاب النشطون', formatNumber(metrics.totalStudents), Users, metrics.studentsWithoutHalaqa ? `${formatNumber(metrics.studentsWithoutHalaqa)} بدون حلقة` : 'كلهم موزعون على حلقات'],
+    ['المعلمون النشطون', formatNumber(metrics.teachersCount), GraduationCap, `${formatNumber(metrics.activeHalaqas)} حلقة نشطة`],
+    ['جلسات اليوم', today.planned ? `${formatNumber(today.completed)} / ${formatNumber(today.planned)}` : '—', CalendarCheck,
+      today.planned ? `مكتملة · ${today.open} جارية · ${today.notStarted} لم تبدأ` : 'لا توجد حلقات مجدولة اليوم'],
+    ['تحتاج متابعة', formatNumber(attention.length), CircleAlert, attention.length ? 'بند يحتاج إجراء' : 'لا شيء الآن'],
   ];
-  const attention = buildAttention(data);
 
   return (
     <div className={styles.page}>
@@ -78,7 +74,7 @@ export default function AdminOverviewPage() {
         <div>
           <p className={styles.eyebrow}>مركز واعد</p>
           <h2>لوحة إدارة المركز</h2>
-          <p>متابعة الصورة العامة للطلاب والحلقات والاشتراكات.</p>
+          <p>حالة المركز اليوم وما يحتاج إلى تدخل.</p>
         </div>
         <button type="button" className={styles.updated} onClick={() => setReloadKey((key) => key + 1)} style={{ background: 'none', border: 0, cursor: 'pointer' }}>
           <Clock3 size={15} aria-hidden="true" />
@@ -101,13 +97,13 @@ export default function AdminOverviewPage() {
       </section>
 
       <div className={styles.contentGrid}>
-        <Card title="يحتاج إلى انتباهك" className={styles.attentionCard}>
+        <Card title="يحتاج إلى متابعة" className={styles.attentionCard}>
           {attention.length ? (
             <div className={styles.attentionList}>
-              {attention.map(([title, text, tone, to]) => (
-                <Link className={styles.attentionItem} key={title} to={to}>
-                  <span className={`${styles.alertIcon} ${styles[tone]}`}><CircleAlert size={17} aria-hidden="true" /></span>
-                  <span><strong>{title}</strong><small>{text}</small></span>
+              {attention.map((item) => (
+                <Link className={styles.attentionItem} key={item.key} to={item.path}>
+                  <span className={`${styles.alertIcon} ${styles[item.tone === 'info' ? 'info' : item.tone]}`}><CircleAlert size={17} aria-hidden="true" /></span>
+                  <span><strong>{item.title}</strong><small>{item.text}</small></span>
                   <ArrowLeft size={16} className={styles.arrow} aria-hidden="true" />
                 </Link>
               ))}
@@ -117,9 +113,9 @@ export default function AdminOverviewPage() {
           )}
         </Card>
 
-        <Card title="وحدات العمل">
+        <Card title="إجراءات سريعة">
           <div className={styles.shortcutGrid}>
-            {SHORTCUTS.map(([label, Icon, to]) => (
+            {QUICK_ACTIONS.map(([label, Icon, to]) => (
               <Link className={styles.shortcut} key={label} to={to}>
                 <Icon size={19} aria-hidden="true" /><span>{label}</span>
               </Link>
@@ -127,32 +123,21 @@ export default function AdminOverviewPage() {
           </div>
         </Card>
 
-        <Card title="الحلقات" className={styles.tableCard}>
-          {data.halaqas.length ? (
-            <div className={styles.tableWrap}>
-              <table>
-                <thead>
-                  <tr><th>الحلقة</th><th>المعلم</th><th>الطلاب</th><th>آخر تقرير</th><th>الحالة</th></tr>
-                </thead>
-                <tbody>
-                  {data.halaqas.map((row) => (
-                    <tr key={row.id}>
-                      <td><Link to={`/dashboard/admin/circles/${row.id}`}>{row.name}</Link></td>
-                      <td>{row.teacher}</td>
-                      <td>{formatNumber(row.studentsCount)}</td>
-                      <td>{row.lastReportDate ? formatDate(row.lastReportDate) : 'لا يوجد'}</td>
-                      <td>
-                        <Badge tone={row.needsFollowUp ? 'warning' : 'success'}>
-                          {row.needsFollowUp ? 'تحتاج متابعة' : 'منتظمة'}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <Card title="جلسات اليوم" className={styles.tableCard}>
+          {today.halaqas.length ? (
+            <div className={styles.attentionList}>
+              {today.halaqas.map((row) => {
+                const [label, tone] = TODAY_STATUS[row.status];
+                return (
+                  <Link className={styles.attentionItem} key={row._id} to={row.sessionId ? `/dashboard/sessions/${row.sessionId}` : `/dashboard/admin/circles/${row._id}`}>
+                    <span><strong>{row.name}</strong><small>{row.teacher ?? '—'} · {formatNumber(row.students)} طالب</small></span>
+                    <Badge tone={tone}>{label}</Badge>
+                  </Link>
+                );
+              })}
             </div>
           ) : (
-            <EmptyState icon={BookOpenCheck}>لا توجد حلقات نشطة بعد.</EmptyState>
+            <EmptyState icon={BookOpenCheck}>لا توجد حلقات مجدولة اليوم.</EmptyState>
           )}
         </Card>
 

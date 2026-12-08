@@ -221,3 +221,15 @@ export const getStudentEducation = (id, params) => request(`/students/${id}/educ
 export const getStudentFollowUps = (id, params) => requestRaw(`/students/${id}/follow-ups${toQuery(params)}`);
 export const getHalaqaReport = (id, params) => request(`/analytics/halaqas/${id}${toQuery(params)}`);
 export const getStudentReport = (id, params) => request(`/analytics/students/${id}${toQuery(params)}`);
+
+// ===== الإدارة (Phase 02) =====
+// نسخ مقسمة لصفحات ترجع { data, total, page, pages }
+export const listStudentsPage = (params) => requestRaw(`/students${toQuery({ page: 1, ...params })}`);
+export const listStudentIds = (params) => request(`/students${toQuery({ ...params, idsOnly: 'true' })}`);
+export const listUsersPage = (params) => requestRaw(`/users${toQuery({ page: 1, ...params })}`);
+export const updateStudentRaw = (id, body) => requestRaw(`/students/${id}`, withBody('PATCH', body));
+export const bulkStudents = (body) => requestRaw('/students/bulk', withBody('POST', body));
+export const transferHalaqas = (teacherId, body) => requestRaw(`/users/${teacherId}/transfer-halaqas`, withBody('POST', body));
+export const setSupervisedHalaqas = (supervisorId, body) => requestRaw(`/users/${supervisorId}/halaqas`, withBody('PUT', body));
+export const getAdminReport = (params) => request(`/admin/reports${toQuery(params)}`);
+export const getAuditLog = (params) => requestRaw(`/admin/audit${toQuery(params)}`);

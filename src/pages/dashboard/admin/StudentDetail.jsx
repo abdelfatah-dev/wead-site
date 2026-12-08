@@ -6,7 +6,7 @@ import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getStudent, listHalaqas, updateStudent } from '../../../services/api.js';
 import { formatAge, formatJuz } from '../../../utils/format.js';
-import { FormFields } from './shared.jsx';
+import { CredentialsNotice, FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, GENDER_LABELS, GENDER_OPTIONS, useLoader } from './helpers.js';
 import SubscriptionPanel from './SubscriptionPanel.jsx';
 import ParentPanel from './ParentPanel.jsx';
@@ -52,6 +52,7 @@ function EditStudentForm({ student, onSaved, onCancel }) {
 export default function StudentDetail({ id }) {
   const navigate = useNavigate();
   const { data: student, loading, error, setData } = useLoader(() => getStudent(id), [id]);
+  const [parentCredentials, setParentCredentials] = useState(null);
   const [editing, setEditing] = useState(false);
 
   const back = (
@@ -97,7 +98,11 @@ export default function StudentDetail({ id }) {
         )}
       </Card>
 
-      {student.parent?._id && <ParentPanel parentId={student.parent._id} currentStudentId={student._id} />}
+      <CredentialsNotice credentials={parentCredentials} onDismiss={() => setParentCredentials(null)} />
+      {student.parent?._id && (
+        <ParentPanel key={student.parent._id} parentId={student.parent._id} currentStudentId={student._id}
+          onParentChanged={(updated, credentials) => { setData(updated); setParentCredentials(credentials); }} />
+      )}
       <SubscriptionPanel studentId={student._id} />
     </div>
   );

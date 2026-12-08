@@ -19,6 +19,7 @@ import StudentsPage from './pages/dashboard/teacher/StudentsPage.jsx';
 import StudentProfilePage from './pages/dashboard/teacher/StudentProfilePage.jsx';
 import SessionPage from './pages/dashboard/teacher/SessionPage.jsx';
 import ReportsPage from './pages/dashboard/teacher/ReportsPage.jsx';
+import AuditPage from './pages/dashboard/admin/AuditPage.jsx';
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
@@ -103,6 +104,7 @@ export default function App() {
           <Route path="children" element={<RoleRoute roles={['parent']}><ChildrenPage /></RoleRoute>} />
           <Route path="children/:childId" element={<RoleRoute roles={['parent']}><ChildProfilePage /></RoleRoute>} />
           <Route path="system" element={<RoleRoute roles={['admin']}><SystemStatusPage /></RoleRoute>} />
+          <Route path="audit" element={<RoleRoute roles={['admin']}><AuditPage /></RoleRoute>} />
           {/* المعلم والمشرف (والإدارة للصفحات التفصيلية والتقارير) — الصلاحيات الفعلية في الـbackend */}
           <Route path="halaqas" element={<RoleRoute roles={EDUCATORS}><HalaqasPage /></RoleRoute>} />
           <Route path="halaqas/:halaqaId" element={<RoleRoute roles={STAFF}><HalaqaPage /></RoleRoute>} />
