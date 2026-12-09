@@ -172,6 +172,7 @@ export default function SessionPage() {
           <div>
             <strong style={{ fontSize: 18 }}>{session.halaqa.name}</strong>
             <small>{formatDay(session.day)}{session.generalTopic ? ` · ${session.generalTopic}` : ''}</small>
+            {session.meetingLink && <small><a href={session.meetingLink} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-teal)', fontWeight: 600 }}>رابط الاجتماع</a> — سجّل الحضور هنا يدويًا</small>}
           </div>
           <Badge tone={done ? 'success' : 'warning'}>{done ? 'مكتملة' : 'جارية'}</Badge>
         </div>

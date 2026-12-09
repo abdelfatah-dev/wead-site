@@ -58,6 +58,8 @@ export default function HalaqaPage() {
             <strong style={{ fontSize: 19 }}>{h.name}</strong>
             <small>{scheduleText(h)}{h.location ? ` · ${h.location}` : ''}</small>
             <small>المعلم: {h.teacher?.name ?? '—'}{h.supervisor ? ` · المشرف: ${h.supervisor.name}` : ''}</small>
+            {h.program && <small>مجموعة في برنامج: {h.program.name}{h.deliveryMode && h.deliveryMode !== 'in_person' ? ` · ${h.deliveryMode === 'online' ? 'أونلاين' : 'مختلط'}` : ''}</small>}
+            {h.meetingLink && <small><a href={h.meetingLink} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-teal)', fontWeight: 600 }}>فتح رابط الاجتماع</a> — فتح الرابط لا يسجّل الحضور</small>}
           </div>
           {!h.active && <Badge tone="neutral">متوقفة</Badge>}
         </div>
