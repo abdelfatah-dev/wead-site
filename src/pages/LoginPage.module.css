@@ -14,7 +14,8 @@
 .card {
   display: grid;
   /* في RTL: العمود الأول (النموذج) يمين، والثاني (الهوية) يسار */
-  grid-template-columns: 58fr 42fr;
+  /* minmax(0, …) يمنع المحتوى من توسيع العمود أكبر من الشاشة (كان بيتقص على الموبايل) */
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   width: min(985px, 100%);
   min-height: 615px;
   overflow: hidden;
@@ -24,6 +25,7 @@
 }
 
 .formSide {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   padding: 48px 54px 42px;
@@ -126,7 +128,7 @@
 /* الموبايل: الهوية تتحول لشريط علوي والنموذج تحتها */
 @media (max-width: 860px) {
   .card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
 
@@ -151,4 +153,30 @@
     justify-content: center;
     text-align: center;
   }
+}
+
+.forgot {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-teal-light);
+}
+
+.recovery {
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--color-ink);
+  background: var(--color-field-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.recovery p {
+  margin-top: 4px;
+  color: var(--color-text-muted);
 }

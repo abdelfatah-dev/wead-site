@@ -1,0 +1,440 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Lock, RefreshCw, Users } from 'lucide-react';
+import Card from '../../../components/dashboard/Card.jsx';
+import Badge from '../../../components/dashboard/Badge.jsx';
+import EmptyState from '../../../components/dashboard/EmptyState.jsx';
+import Modal from '../../../components/dashboard/Modal.jsx';
+import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
+import PortionInput from '../../../components/edu/PortionInput.jsx';
+import {
+  assignBulkHomework, getSession, saveAttendance, saveStudentRecord, updateSession,
+} from '../../../services/api.js';
+import { useLoader } from '../../../hooks/useLoader.js';
+import { portionError } from '../../../utils/quran.js';
+import {
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, formatDay, portionSummary,
+} from '../../../utils/education.js';
+import StudentEditor from './StudentEditor.jsx';
+import edu from '../../../components/edu/edu.module.css';
+import admin from '../AdminDirectoryPage.module.css';
+import s from './teacher.module.css';
+
+const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
+
+function recordSummary(record) {
+  if (!record) return 'لم يُسجّل بعد';
+  const parts = [];
+  if (record.memorization?.surah) parts.push(`حفظ: ${portionSummary(record.memorization)}`);
+  if (record.review?.surah) parts.push(`مراجعة: ${portionSummary(record.review)}`);
+  if (!parts.length && ATTENDED.includes(record.attendance)) parts.push('لم يُسجّل تسميع');
+  if (record.overallGrade) parts.push(`التقييم: ${GRADE_LABELS[record.overallGrade]}`);
+  return parts.join(' · ') || ATT_LABEL[record.attendance];
+}
+
+// جلسة الحلقة: الحضور الجماعي ثم التسميع والتقييم لكل طالب ثم إنهاء الجلسة
+export default function SessionPage() {
+  const { sessionId } = useParams();
+  const { data, loading, error, reload, setData } = useLoader(() => getSession(sessionId), [sessionId]);
+  const [tab, setTab] = useState(null);
+  const [attendance, setAttendance] = useState({});
+  const [attState, setAttState] = useState({ status: 'idle', message: '' });
+  const [openId, setOpenId] = useState(null);
+  const [savingStudent, setSavingStudent] = useState(false);
+  const [flash, setFlash] = useState('');
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+
+  // الحضور المحفوظ من الخادم هو نقطة البداية
+  const savedAttendance = useMemo(() => Object.fromEntries(
+    (data?.students ?? []).filter((row) => row.record).map((row) => [row.student._id, row.record.attendance]),
+  ), [data]);
+  const effective = { ...savedAttendance, ...attendance };
+  const attDirty = Object.entries(attendance).some(([id, value]) => savedAttendance[id] !== value);
+
+  // تحذير قبل مغادرة الصفحة مع وجود تعديلات غير محفوظة
+  useEffect(() => {
+    if (!attDirty && !openId) return undefined;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [attDirty, openId]);
+
+  if (loading && !data) return <Card><EmptyState>جاري تحميل الجلسة...</EmptyState></Card>;
+  if (error || !data) {
+    return (
+      <Card>
+        <div className={admin.loadError} role="alert">
+          <span>{error || 'تعذر تحميل الجلسة.'}</span>
+          <button type="button" className={admin.secondaryButton} onClick={reload}><RefreshCw size={16} />إعادة المحاولة</button>
+        </div>
+      </Card>
+    );
+  }
+
+  const { session, students, canEdit, readOnlyReason, defaultDueDay } = data;
+  const current = students.filter((row) => row.student.inHalaqa || row.record);
+  const unrecorded = current.filter((row) => !effective[row.student._id]);
+  const attendedRows = current.filter((row) => ATTENDED.includes(effective[row.student._id]));
+  const absentRows = current.filter((row) => effective[row.student._id] && !ATTENDED.includes(effective[row.student._id]));
+  // التبويب الافتراضي من الحضور المحفوظ فقط (مش المسودة) حتى لا تتغير الشاشة أثناء التسجيل
+  const savedMissing = current.some((row) => !savedAttendance[row.student._id]);
+  const activeTab = tab ?? (savedMissing && canEdit ? 'attendance' : 'recitation');
+
+  const updateRow = (studentId, patch) => setData({
+    ...data,
+    students: data.students.map((row) => (row.student._id === studentId ? { ...row, ...patch } : row)),
+  });
+
+  // أول تعديل في الحضور يثبّت التبويب (حتى لا ينتقل تلقائيًا بعد الحفظ)
+  const pinAttendance = () => { if (!tab) setTab('attendance'); };
+
+  const setAll = (value) => {
+    pinAttendance();
+    const next = { ...attendance };
+    current.forEach((row) => { if (!effective[row.student._id]) next[row.student._id] = value; });
+    setAttendance(next);
+  };
+
+  const saveAll = async () => {
+    const records = current
+      .filter((row) => effective[row.student._id])
+      .map((row) => ({ student: row.student._id, attendance: effective[row.student._id] }));
+    if (!records.length) {
+      setAttState({ status: 'error', message: 'اختر حالة الحضور لطالب واحد على الأقل.' });
+      return;
+    }
+    try {
+      setAttState({ status: 'saving', message: '' });
+      const result = await saveAttendance(session._id, records);
+      const map = Object.fromEntries(records.map((item) => [item.student, item.attendance]));
+      setData({
+        ...data,
+        session: { ...data.session, counts: result.counts },
+        students: data.students.map((row) => (map[row.student._id]
+          ? { ...row, record: { ...(row.record || {}), attendance: map[row.student._id] } }
+          : row)),
+      });
+      setAttendance({});
+      setAttState({ status: 'saved', message: `تم حفظ حضور ${records.length} طالب` });
+    } catch (err) {
+      setAttState({ status: 'error', message: err.message });
+    }
+  };
+
+  const saveStudent = async (row, body, next) => {
+    setSavingStudent(true);
+    try {
+      const result = await saveStudentRecord(session._id, row.student._id, body);
+      const checkedIds = new Set((body.homeworkChecks || []).map((item) => item.id));
+      const statusOf = Object.fromEntries((body.homeworkChecks || []).map((item) => [item.id, item.status]));
+      updateRow(row.student._id, {
+        record: result.record,
+        assignedHomework: result.homework.filter((item) => item.session === session._id),
+        homeworkToCheck: row.homeworkToCheck.map((item) => (checkedIds.has(item._id) ? { ...item, status: statusOf[item._id] } : item)),
+      });
+      setAttendance((currentDraft) => {
+        const copy = { ...currentDraft };
+        delete copy[row.student._id];
+        return copy;
+      });
+      setFlash(`تم حفظ متابعة ${row.student.fullName}`);
+      if (next) {
+        // الطالب التالي الذي لم يُسجّل له تسميع بعد (بعد الحالي ثم من أول القائمة)
+        const index = attendedRows.findIndex((item) => item.student._id === row.student._id);
+        const ordered = [...attendedRows.slice(index + 1), ...attendedRows.slice(0, index)];
+        const following = ordered.find((item) => !item.record?.memorization && !item.record?.review);
+        setOpenId(following ? following.student._id : null);
+        if (!following) setFlash(`تم حفظ متابعة ${row.student.fullName} — سُجّل التسميع لكل الحاضرين`);
+      } else {
+        setOpenId(null);
+      }
+    } finally {
+      setSavingStudent(false);
+    }
+  };
+
+  const toggleStudent = (id) => {
+    if (openId && openId !== id && !window.confirm('أغلق متابعة الطالب الحالي؟ التعديلات غير المحفوظة ستضيع.')) return;
+    setOpenId(openId === id ? null : id);
+    setFlash('');
+  };
+
+  const done = session.status === 'completed';
+  const attStateClass = attDirty ? edu.dirty : attState.status === 'saved' ? edu.saved : attState.status === 'error' ? edu.error : '';
+
+  return (
+    <div className={s.page}>
+      <Link className={admin.backButton} to={`/dashboard/halaqas/${session.halaqa._id}`}><ArrowRight size={17} />{session.halaqa.name}</Link>
+
+      <Card>
+        <div className={s.todayHead}>
+          <div>
+            <strong style={{ fontSize: 18 }}>{session.halaqa.name}</strong>
+            <small>{formatDay(session.day)}{session.generalTopic ? ` · ${session.generalTopic}` : ''}</small>
+          </div>
+          <Badge tone={done ? 'success' : 'warning'}>{done ? 'مكتملة' : 'جارية'}</Badge>
+        </div>
+        <div className={s.summaryLine}>
+          <span>الحضور المسجل: <strong>{session.counts.recorded} من {session.rosterSize}</strong></span>
+          <span>حاضر: <strong>{session.counts.present + session.counts.late}</strong></span>
+          <span>غائب: <strong>{session.counts.absent + session.counts.excused}</strong></span>
+        </div>
+        {!canEdit && <p className={s.banner}><Lock size={16} aria-hidden="true" />{readOnlyReason}</p>}
+        {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
+      </Card>
+
+      <div className={s.tabs} role="tablist" aria-label="أقسام الجلسة">
+        <button type="button" role="tab" className={s.tab} aria-selected={activeTab === 'attendance'} onClick={() => setTab('attendance')}>
+          ١. الحضور {unrecorded.length ? `(${unrecorded.length} متبقي)` : '✓'}
+        </button>
+        <button type="button" role="tab" className={s.tab} aria-selected={activeTab === 'recitation'} onClick={() => setTab('recitation')}>
+          ٢. التسميع والتقييم
+        </button>
+      </div>
+
+      {activeTab === 'attendance' && (
+        <Card title="تسجيل الحضور" action={canEdit && unrecorded.length > 0 && (
+          <button type="button" className={admin.secondaryButton} onClick={() => setAll('present')}>
+            <Users size={16} aria-hidden="true" />الباقي حاضر
+          </button>
+        )}>
+          {current.length ? (
+            <div>
+              {current.map((row) => (
+                <div key={row.student._id} className={s.attRow}>
+                  <span className={s.attName}>
+                    <strong>{row.student.fullName}</strong>
+                    {!row.student.inHalaqa && <small>انتقل من الحلقة</small>}
+                  </span>
+                  <ChoiceGroup label={`حضور ${row.student.fullName}`} options={ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES}
+                    value={effective[row.student._id] ?? null} disabled={!canEdit} compact
+                    onChange={(value) => { pinAttendance(); setAttendance({ ...attendance, [row.student._id]: value }); setAttState({ status: 'idle', message: '' }); }} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon={Users}>لا يوجد طلاب في هذه الحلقة. تواصل مع الإدارة لإضافة الطلاب.</EmptyState>
+          )}
+          {canEdit && current.length > 0 && (
+            <div className={edu.saveBar}>
+              <span className={`${edu.saveState} ${attStateClass}`} role="status">
+                {attState.status === 'saving' ? 'جاري الحفظ...'
+                  : attDirty ? 'تغييرات غير محفوظة'
+                    : attState.message || (unrecorded.length ? `${unrecorded.length} طالب بلا حضور` : 'كل الحضور محفوظ')}
+              </span>
+              <span className={edu.row}>
+                {!attDirty && !unrecorded.length && (
+                  <button type="button" className={admin.secondaryButton} onClick={() => setTab('recitation')}>التالي: التسميع</button>
+                )}
+                <button type="button" className={admin.primaryButton} onClick={saveAll} disabled={attState.status === 'saving' || !attDirty}>
+                  <Check size={16} aria-hidden="true" />حفظ الحضور
+                </button>
+              </span>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {activeTab === 'recitation' && (
+        <Card
+          title="التسميع والتقييم"
+          action={canEdit && attendedRows.length > 0 && (
+            <button type="button" className={admin.secondaryButton} onClick={() => setBulkOpen(true)}>
+              <ClipboardList size={16} aria-hidden="true" />واجب موحد
+            </button>
+          )}
+        >
+          {flash && <p className={`${edu.saveState} ${edu.saved}`} role="status"><Check size={15} aria-hidden="true" />{flash}</p>}
+          {attendedRows.length === 0 && unrecorded.length === 0 && absentRows.length === 0 && (
+            <EmptyState>سجّل الحضور أولًا.</EmptyState>
+          )}
+          {attendedRows.length === 0 && (unrecorded.length > 0 || absentRows.length > 0) && (
+            <EmptyState>{unrecorded.length ? 'سجّل الحضور أولًا، ثم ابدأ التسميع للحاضرين.' : 'لا يوجد طلاب حاضرون في هذه الجلسة.'}</EmptyState>
+          )}
+          <ul className={s.history}>
+            {attendedRows.map((row) => {
+              const isOpen = openId === row.student._id;
+              const recorded = row.record?.memorization || row.record?.review || row.record?.overallGrade;
+              return (
+                <li key={row.student._id} className={s.recRow} data-open={isOpen}>
+                  <RowHead canEdit={canEdit} isOpen={isOpen} onToggle={() => toggleStudent(row.student._id)}>
+                    <span>
+                      <strong>{row.student.fullName}</strong>
+                      <small>{recordSummary(row.record)}</small>
+                      {row.homeworkToCheck.some((item) => item.status === 'pending') && <small>واجب سابق ينتظر المتابعة</small>}
+                    </span>
+                    <span className={edu.itemSide}>
+                      {effective[row.student._id] === 'late' && <Badge tone="warning">متأخر</Badge>}
+                      {recorded ? <span className={s.doneDot} aria-label="مسجل"><Check size={15} /></span> : <span className={s.todoDot} aria-label="لم يُسجّل" />}
+                      {canEdit && <ChevronDown size={18} aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }} />}
+                    </span>
+                  </RowHead>
+                  {isOpen && canEdit && (
+                    <StudentEditor
+                      row={row}
+                      attendance={effective[row.student._id]}
+                      sessionDay={session.day}
+                      defaultDueDay={defaultDueDay}
+                      saving={savingStudent}
+                      onCancel={() => setOpenId(null)}
+                      onSave={(body) => saveStudent(row, body, false)}
+                      onSaveNext={(body) => saveStudent(row, body, true)}
+                    />
+                  )}
+                  {!canEdit && (row.record?.parentNote || row.record?.teacherNotes || row.assignedHomework.length > 0) && (
+                    <div className={s.recBody}>
+                      {row.assignedHomework.map((item) => <p key={item._id} className={s.muted}>الواجب: {HOMEWORK_TYPES[item.type]} {item.portion ? portionSummary(item.portion) : ''} {item.description || ''}</p>)}
+                      {row.record?.parentNote && <p className={s.muted}>لولي الأمر: {row.record.parentNote}</p>}
+                      {row.record?.teacherNotes && <p className={s.internalNote}>ملاحظة داخلية: {row.record.teacherNotes}</p>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {absentRows.length > 0 && (
+            <p className={s.muted}>الغائبون: {absentRows.map((row) => `${row.student.fullName} (${ATT_LABEL[effective[row.student._id]]})`).join('، ')}</p>
+          )}
+        </Card>
+      )}
+
+      {/* إنهاء الجلسة: في نهاية الصفحة (غير ثابت) حتى لا يتزاحم مع شريط حفظ الحضور */}
+      {canEdit && (
+        <div className={s.footerBar}>
+          <span className={edu.saveState}>{done ? 'الجلسة مكتملة' : 'بعد الانتهاء من التسجيل أنهِ الجلسة لتظهر لأولياء الأمور'}</span>
+          {done ? (
+            <button type="button" className={admin.secondaryButton} onClick={() => setFinishOpen(true)}>إعادة فتح</button>
+          ) : (
+            <button type="button" className={admin.primaryButton} onClick={() => setFinishOpen(true)} disabled={attDirty}>
+              <CheckCheck size={16} aria-hidden="true" />إنهاء الجلسة
+            </button>
+          )}
+        </div>
+      )}
+
+      {finishOpen && (
+        <FinishDialog
+          session={session}
+          unrecorded={unrecorded.length}
+          withoutRecitation={attendedRows.filter((row) => !row.record?.memorization && !row.record?.review).length}
+          onClose={() => setFinishOpen(false)}
+          onDone={(updated) => { setData({ ...data, session: { ...session, ...updated } }); setFinishOpen(false); }}
+        />
+      )}
+      {bulkOpen && (
+        <BulkHomeworkDialog
+          session={session}
+          defaultDueDay={defaultDueDay}
+          count={attendedRows.length}
+          onClose={() => setBulkOpen(false)}
+          onDone={(message) => { setBulkOpen(false); setFlash(message); reload(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+// رأس صف الطالب: زر يفتح المحرر للمعلم، ونص فقط في وضع العرض
+function RowHead({ canEdit, isOpen, onToggle, children }) {
+  if (!canEdit) return <div className={s.recHead}>{children}</div>;
+  return <button type="button" className={s.recHead} aria-expanded={isOpen} onClick={onToggle}>{children}</button>;
+}
+
+// تأكيد إنهاء الجلسة (أو إعادة فتحها) — إجراء حساس لأنه يتيح البيانات لأولياء الأمور
+function FinishDialog({ session, unrecorded, withoutRecitation, onClose, onDone }) {
+  const reopening = session.status === 'completed';
+  const [topic, setTopic] = useState(session.generalTopic || '');
+  const [state, setState] = useState({ saving: false, error: '' });
+
+  const confirm = async () => {
+    try {
+      setState({ saving: true, error: '' });
+      const result = await updateSession(session._id, reopening
+        ? { status: 'open' }
+        : { status: 'completed', generalTopic: topic.trim() || null });
+      onDone(result);
+    } catch (err) {
+      setState({ saving: false, error: err.message });
+    }
+  };
+
+  return (
+    <Modal title={reopening ? 'إعادة فتح الجلسة' : 'إنهاء الجلسة'} onClose={onClose}>
+      <div className={s.page}>
+        {reopening ? (
+          <p>ستختفي متابعة هذه الجلسة من بوابة أولياء الأمور حتى تنهيها مرة أخرى.</p>
+        ) : (
+          <>
+            <p>بعد الإنهاء ستظهر متابعة الطلاب والواجبات وملاحظات ولي الأمر في بوابة أولياء الأمور. الملاحظات الداخلية لا تظهر لهم.</p>
+            {unrecorded > 0 && <p className={s.banner}>{unrecorded} طالب بلا حضور مسجل — لن يُحتسبوا حاضرين أو غائبين.</p>}
+            {withoutRecitation > 0 && <p className={`${s.banner} ${s.bannerInfo}`}>{withoutRecitation} طالب حاضر بدون تسميع مسجل.</p>}
+            <label className={edu.fieldLabel}>
+              موضوع الجلسة (اختياري)
+              <input className={edu.input} value={topic} maxLength={200} onChange={(event) => setTopic(event.target.value)} placeholder="مثال: سورة الملك" />
+            </label>
+          </>
+        )}
+        {state.error && <p className={admin.formError} role="alert">{state.error}</p>}
+        <div className={s.editorActions}>
+          <button type="button" className={admin.secondaryButton} onClick={onClose} disabled={state.saving}>تراجع</button>
+          <button type="button" className={admin.primaryButton} onClick={confirm} disabled={state.saving}>
+            {state.saving ? 'جاري الحفظ...' : reopening ? 'إعادة الفتح' : 'تأكيد الإنهاء'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// واجب واحد لكل الحاضرين (يقلل التكرار في الحلقات الجماعية)
+function BulkHomeworkDialog({ session, defaultDueDay, count, onClose, onDone }) {
+  const [type, setType] = useState('memorization');
+  const [portion, setPortion] = useState(null);
+  const [description, setDescription] = useState('');
+  const [dueDay, setDueDay] = useState(defaultDueDay);
+  const [state, setState] = useState({ saving: false, error: '' });
+
+  const submit = async () => {
+    const message = portion?.surah ? portionError(portion, 'الواجب') : null;
+    if (message) return setState({ saving: false, error: message });
+    if (!portion?.surah && !description.trim()) return setState({ saving: false, error: 'حدد مقطع الواجب أو اكتب وصفه.' });
+    try {
+      setState({ saving: true, error: '' });
+      const result = await assignBulkHomework(session._id, {
+        homework: {
+          type,
+          portion: portion?.surah ? { surah: Number(portion.surah), fromAyah: Number(portion.fromAyah), toAyah: Number(portion.toAyah || portion.fromAyah) } : undefined,
+          description: description.trim() || undefined,
+          dueDay,
+        },
+      });
+      return onDone(result.message);
+    } catch (err) {
+      return setState({ saving: false, error: err.message });
+    }
+  };
+
+  return (
+    <Modal title="واجب موحد للحاضرين" onClose={onClose}>
+      <div className={s.page}>
+        <p className={s.muted}>سيُسند نفس الواجب لـ {count} طالب حاضر. لو للطالب واجب من نفس النوع في هذه الجلسة سيُستبدل.</p>
+        <ChoiceGroup label="نوع الواجب" options={Object.entries(HOMEWORK_TYPES)} value={type} onChange={setType} />
+        {type !== 'other' && <PortionInput label="مقطع الواجب" value={portion} onChange={setPortion} />}
+        <label className={edu.fieldLabel}>
+          {type === 'other' ? 'وصف الواجب' : 'توضيح (اختياري)'}
+          <input className={edu.input} value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} />
+        </label>
+        <label className={edu.fieldLabel}>
+          موعد التسميع
+          <input className={edu.input} type="date" min={session.day} max={addDays(session.day, 60)} value={dueDay} onChange={(event) => setDueDay(event.target.value)} />
+        </label>
+        {state.error && <p className={admin.formError} role="alert">{state.error}</p>}
+        <div className={s.editorActions}>
+          <button type="button" className={admin.secondaryButton} onClick={onClose} disabled={state.saving}>إلغاء</button>
+          <button type="button" className={admin.primaryButton} onClick={submit} disabled={state.saving}>{state.saving ? 'جاري الإسناد...' : 'إسناد الواجب'}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

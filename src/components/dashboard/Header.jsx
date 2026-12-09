@@ -1,7 +1,7 @@
 
 import { Link, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
-import { NAV_ITEMS, ROLE_LABELS } from '../../config/navigation.js';
+import { PAGE_TITLES, ROLE_LABELS, navItemsFor } from '../../config/navigation.js';
 import { getStoredUser } from '../../services/api.js';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
 import Avatar from './Avatar.jsx';
@@ -13,12 +13,14 @@ export default function Header({ onOpenMenu }) {
   const { parent } = useSelectedChild();
 
   const user = getStoredUser();
-  const displayName = parent?.name || user?.name || 'ولي الأمر';
+  const displayName = user?.name || parent?.name || 'ولي الأمر';
   const displayRole = ROLE_LABELS[user?.role] ?? 'ولي أمر';
 
-  const current = NAV_ITEMS.find(
-    (i) => pathname === i.to || (!i.end && pathname.startsWith(`${i.to}/`))
-  );
+  // الصفحات التفصيلية لها عنوان خاص، وإلا عنوان عنصر القائمة الحالي (حسب الدور)
+  const detail = PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix));
+  const current = detail
+    ? { label: detail[1] }
+    : navItemsFor(user?.role).find((i) => pathname === i.to || (!i.end && pathname.startsWith(`${i.to}/`)));
 
   return (
     <header className={styles.header}>
@@ -35,11 +37,11 @@ export default function Header({ onOpenMenu }) {
 
       <div className={styles.actions}>
         <NotificationsMenu />
-
         <Link
-          to="/dashboard/settings"
+          to="/dashboard/account"
           className={styles.account}
-          aria-label="إعدادات الحساب"
+          aria-label="حسابي"
+          title="حسابي"
         >
           <Avatar name={displayName} size={38} />
 

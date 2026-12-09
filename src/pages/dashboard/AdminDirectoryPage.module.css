@@ -69,3 +69,43 @@
 .due { color: var(--color-danger); }
 @media (max-width: 860px) { .sectionGrid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .credentials dl { grid-template-columns: 1fr; } }
+.dayChip { min-height: 38px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.dayChipOn { border-color: var(--color-teal); background: var(--color-info-bg); color: var(--color-teal); font-weight: 700; }
+
+/* ===== Phase 02: العمليات الجماعية والجداول المتجاوبة ===== */
+.bulkBody { display: grid; gap: 12px; }
+.bulkSummary { display: flex; flex-wrap: wrap; gap: 8px; }
+.bulkWarning { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; }
+.bulkResult { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 10px; background: var(--color-success-bg); color: var(--color-success); font-weight: 600; }
+.bulkList { display: grid; gap: 6px; max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.bulkList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px solid var(--color-border); border-radius: 10px; }
+.bulkList span { display: grid; gap: 2px; min-width: 0; }
+.bulkList strong { font-size: 13.5px; }
+.bulkList small { font-size: 11.5px; color: var(--color-text-muted); }
+.bulkBar { position: sticky; bottom: 0; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-teal-light); border-radius: 14px; background: var(--color-surface); box-shadow: 0 -8px 24px -16px rgba(23, 50, 58, 0.35); }
+.bulkBar strong { font-size: 13.5px; color: var(--color-teal); }
+.bulkActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.selectCell { width: 44px; }
+.selectCell input, .checkbox { width: 20px; height: 20px; accent-color: var(--color-teal); cursor: pointer; }
+.selectAllRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; color: var(--color-text-muted); }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12.5px; color: var(--color-text-muted); }
+.pager div { display: flex; gap: 6px; }
+.warnBox { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; }
+.infoBox { background: var(--color-info-bg); color: var(--color-teal); }
+.inlineForm { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.inlineForm label { display: grid; gap: 6px; font-size: 12.5px; color: var(--color-text-muted); min-width: 180px; flex: 1; }
+.inlineForm input, .inlineForm select { min-height: 42px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-ink); font: inherit; }
+
+/* الجداول تتحول لبطاقات على الهاتف (بدون تمرير أفقي) */
+@media (max-width: 700px) {
+  .responsive table, .responsive thead, .responsive tbody, .responsive tr, .responsive td { display: block; width: 100%; }
+  .responsive thead { display: none; }
+  .responsive tr { position: relative; margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+  .responsive td { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 6px 0; border: 0; white-space: normal; }
+  .responsive td::before { content: attr(data-label); flex-shrink: 0; color: var(--color-text-muted); font-size: 12px; }
+  .responsive td[data-label=""]::before { content: none; }
+  .responsive td:first-child { padding-top: 0; }
+  .responsive td.selectCell { position: absolute; inset-inline-end: 12px; top: 12px; width: auto; padding: 0; }
+  .responsive td.selectCell + td { padding-inline-end: 34px; }
+  .responsive td > :is(span, div) { text-align: end; }
+}

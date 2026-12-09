@@ -1,47 +1,42 @@
-import { LEVEL_LABELS } from '../../utils/labels.js';
 import { formatDate } from '../../utils/format.js';
+import { ATTENDANCE_LABELS } from '../../utils/labels.js';
+import { GRADE_LABELS, formatDay, portionSummary } from '../../utils/education.js';
 import styles from './ReportDetails.module.css';
 
-const List = ({ title, items }) => (
-  <section>
-    <h3 className={styles.sub}>{title}</h3>
-    {items.length ? (
-      <ul className={styles.list}>
-        {items.map((t) => <li key={t}>{t}</li>)}
-      </ul>
-    ) : <p>لا توجد بيانات.</p>}
-  </section>
-);
+// الحقول المسجلة فعلًا في متابعة الحصة فقط — لا تقييمات مشتقة ولا ملاحظات داخلية
+// (الحقول النصية القديمة تظهر للسجلات المسجلة قبل الحفظ المنظم)
+const FIELDS = [
+  ['attendance', 'الحضور', (r) => ATTENDANCE_LABELS[r.attendance] ?? r.attendance],
+  ['memorization', 'الحفظ الجديد', (r) => portionSummary(r.memorization) || r.newMemorization],
+  ['review', 'المراجعة', (r) => portionSummary(r.review) || r.revision],
+  ['overallGrade', 'التقييم العام', (r) => GRADE_LABELS[r.overallGrade]],
+  ['recitationRating', 'تقييم التسميع', (r) => (r.memorization?.grade || r.review?.grade ? null : r.recitationRating)],
+  ['behaviorRating', 'تقييم السلوك', (r) => (r.overallGrade ? null : r.behaviorRating)],
+  ['homework', 'الواجب', (r) => r.homework],
+];
 
-export default function ReportDetails({ report, childName }) {
+export default function ReportDetails({ report }) {
+  const rows = FIELDS
+    .map(([key, label, format]) => [key, label, format(report)])
+    .filter(([, , value]) => value !== undefined && value !== null && value !== '');
+
   return (
     <div className={styles.wrap}>
       <dl className={styles.meta}>
-        <div><dt>الابن</dt><dd>{childName}</dd></div>
-        <div><dt>المعلم</dt><dd>{report.teacher}</dd></div>
-        <div><dt>التاريخ</dt><dd>{formatDate(report.date)}</dd></div>
+        <div><dt>التاريخ</dt><dd>{report.day ? formatDay(report.day) : formatDate(report.date)}</dd></div>
+        {report.teacher && <div><dt>المعلم</dt><dd>{report.teacher}</dd></div>}
+        {report.topic && <div><dt>موضوع الحصة</dt><dd>{report.topic}</dd></div>}
       </dl>
-
-      <div className={styles.levels}>
-        {Object.entries(LEVEL_LABELS).map(([key, label]) => (
-          <div key={key} className={styles.level}>
-            <small>{label}</small>
-            <strong>{report.levels[key]}</strong>
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.cols}>
-        <List title="نقاط القوة" items={report.strengths} />
-        <List title="نقاط تحتاج إلى تحسين" items={report.improvements} />
-      </div>
-
-      <section>
-        <h3 className={styles.sub}>ملاحظات المعلم</h3>
-        <p className={styles.note}>{report.teacherNote}</p>
-      </section>
-
-      <List title="توصيات للفترة القادمة" items={report.recommendations} />
+      {rows.length > 0 && (
+        <dl className={styles.fields}>
+          {rows.map(([key, label, value]) => (
+            <div key={key}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      )}
+      {report.parentNote && (
+        <p className={styles.note}><strong>ملاحظة المعلم: </strong>{report.parentNote}</p>
+      )}
     </div>
   );
 }

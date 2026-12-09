@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, KeyRound } from 'lucide-react';
 import styles from '../AdminDirectoryPage.module.css';
+import { DAY_NAMES } from '../../../utils/education.js';
 
 /**
  * فورم عام: fields = [{ name, label, type, options, required, placeholder, step, min, max, hint, full }]
@@ -38,7 +39,23 @@ export function FormFields({ fields, initialValues, onSubmit, onCancel, submitLa
       {fields.map((field) => (
         <label className={`${styles.field} ${field.full ? styles.full : ''}`} key={field.name}>
           <span>{field.label}{field.required && <b aria-hidden="true"> *</b>}</span>
-          {field.type === 'select' ? (
+          {field.type === 'days' ? (
+            // أيام الأسبوع (اختيار متعدد)
+            <span className={styles.chips} role="group" aria-label={field.label}>
+              {DAY_NAMES.map((name, day) => {
+                const selected = (values[field.name] || []).includes(day);
+                return (
+                  <button key={name} type="button" className={`${styles.dayChip} ${selected ? styles.dayChipOn : ''}`} aria-pressed={selected}
+                    onClick={() => setValues((previous) => {
+                      const list = previous[field.name] || [];
+                      return { ...previous, [field.name]: selected ? list.filter((d) => d !== day) : [...list, day].sort() };
+                    })}>
+                    {name}
+                  </button>
+                );
+              })}
+            </span>
+          ) : field.type === 'select' ? (
             <select value={values[field.name]} onChange={set(field.name)} required={field.required}>
               {!field.required && <option value="">{field.placeholder || '— بدون —'}</option>}
               {field.required && values[field.name] === '' && <option value="" disabled>اختر...</option>}

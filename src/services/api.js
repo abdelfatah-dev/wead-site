@@ -12,10 +12,13 @@ export function getStoredUser() {
 
 export const hasSession = () => Boolean(localStorage.getItem('waed_token'));
 
+// لازم يغيّر كلمة المرور المؤقتة قبل استخدام النظام (الـbackend بيفرض ده كمان)
+export const mustChangePassword = () => Boolean(getStoredUser()?.passwordChangeRequired);
+
 export function saveSession(data) {
-  localStorage.setItem('waed_token', data.token);
-  localStorage.setItem('waed_refresh_token', data.refreshToken);
-  localStorage.setItem('waed_user', JSON.stringify(data.user));
+  if (data.token) localStorage.setItem('waed_token', data.token);
+  if (data.refreshToken) localStorage.setItem('waed_refresh_token', data.refreshToken);
+  if (data.user) localStorage.setItem('waed_user', JSON.stringify(data.user));
 }
 
 export function clearSession() {
@@ -27,7 +30,12 @@ export function clearSession() {
 
 export const getUserRole = () => getStoredUser()?.role ?? null;
 
+// أحداث بيسمعها App: انتهاء الجلسة → صفحة الدخول، كلمة مؤقتة → صفحة تغيير كلمة المرور
+export const SESSION_EXPIRED_EVENT = 'waed:session-expired';
+export const PASSWORD_CHANGE_EVENT = 'waed:password-change-required';
+
 const NETWORK_ERROR = 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.';
+const SESSION_EXPIRED = 'انتهت الجلسة، سجّل الدخول مرة أخرى.';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // طلبات القراءة بتتعاد مرتين لو الخادم مش متاح لحظيًا (مثلاً أثناء إعادة التشغيل بعد النشر)
@@ -52,13 +60,67 @@ async function send(path, options, attempt = 0) {
   }
 }
 
+// تجديد الجلسة: طلب واحد فقط في نفس الوقت حتى لو فشلت عدة طلبات معًا بـ401
+let refreshing = null;
+function refreshSession() {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const refreshToken = localStorage.getItem('waed_refresh_token');
+      if (!refreshToken) return false;
+      try {
+        const response = await fetch(`${API_URL}/auth/refresh-token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!response.ok) return false;
+        const result = await response.json();
+        saveSession(result.data);
+        return true;
+      } catch {
+        return false;
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+function expireSession() {
+  clearSession();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+const AUTH_ENTRY = ['/auth/login', '/auth/refresh-token'];
+
 async function requestRaw(path, options = {}) {
-  const response = await send(path, options);
+  const tokenAtStart = localStorage.getItem('waed_token');
+  let response = await send(path, options);
+
+  // 401 لطلب بتوكن: نحاول نجدد الجلسة مرة واحدة ثم نعيد الطلب.
+  // لو تاب تاني جدد التوكن بالفعل (اتغير في localStorage) نعيد الطلب مباشرة.
+  if (response.status === 401 && tokenAtStart && !AUTH_ENTRY.includes(path)) {
+    const tokenChanged = localStorage.getItem('waed_token') !== tokenAtStart;
+    if (tokenChanged || (await refreshSession())) {
+      response = await send(path, options);
+    }
+    if (response.status === 401) {
+      expireSession();
+      throw new Error(SESSION_EXPIRED);
+    }
+  }
+
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401) clearSession();
+    if (response.status === 403 && result.code === 'PASSWORD_CHANGE_REQUIRED') {
+      window.dispatchEvent(new Event(PASSWORD_CHANGE_EVENT));
+    }
     if (response.status >= 500 && !result.message) throw new Error(NETWORK_ERROR);
-    throw new Error(result.message || NETWORK_ERROR);
+    const error = new Error(result.message || NETWORK_ERROR);
+    error.status = response.status;
+    error.code = result.code;
+    throw error;
   }
   return result;
 }
@@ -83,9 +145,9 @@ export const login = (phone, password) => request('/auth/login', {
 
 export async function logout() {
   try {
-    await request('/auth/logout', { method: 'POST' });
+    if (hasSession()) await send('/auth/logout', { method: 'POST' });
   } catch {
-    // نمسح الجلسة محليًا حتى لو انتهت صلاحية التوكن على الخادم.
+    // نمسح الجلسة محليًا حتى لو تعذر الوصول للخادم.
   } finally {
     clearSession();
   }
@@ -144,3 +206,73 @@ export const listHalaqas = (params) => request(`/halaqas${toQuery(params)}`);
 export const getHalaqa = (id) => request(`/halaqas/${id}`);
 export const createHalaqa = (body) => request('/halaqas', withBody('POST', body));
 export const updateHalaqa = (id, body) => request(`/halaqas/${id}`, withBody('PATCH', body));
+
+// ===== التعليم (المعلم والمشرف) =====
+export const getTeacherOverview = () => request('/teacher/overview');
+export const listSessions = (params) => requestRaw(`/sessions${toQuery(params)}`);
+export const openSession = (halaqa, date) => requestRaw('/sessions', withBody('POST', { halaqa, ...(date ? { date } : {}) }));
+export const getSession = (id) => request(`/sessions/${id}`);
+export const updateSession = (id, body) => request(`/sessions/${id}`, withBody('PATCH', body));
+export const saveAttendance = (id, records) => request(`/sessions/${id}/attendance`, withBody('PUT', { records }));
+export const saveStudentRecord = (id, studentId, body) => request(`/sessions/${id}/students/${studentId}`, withBody('PUT', body));
+export const assignBulkHomework = (id, body) => requestRaw(`/sessions/${id}/homework`, withBody('POST', body));
+export const checkHomework = (id, body) => request(`/homework/${id}`, withBody('PATCH', body));
+export const getStudentEducation = (id, params) => request(`/students/${id}/education${toQuery(params)}`);
+export const getStudentFollowUps = (id, params) => requestRaw(`/students/${id}/follow-ups${toQuery(params)}`);
+export const getHalaqaReport = (id, params) => request(`/analytics/halaqas/${id}${toQuery(params)}`);
+export const getStudentReport = (id, params) => request(`/analytics/students/${id}${toQuery(params)}`);
+
+// ===== الإدارة (Phase 02) =====
+// نسخ مقسمة لصفحات ترجع { data, total, page, pages }
+export const listStudentsPage = (params) => requestRaw(`/students${toQuery({ page: 1, ...params })}`);
+export const listStudentIds = (params) => request(`/students${toQuery({ ...params, idsOnly: 'true' })}`);
+export const listUsersPage = (params) => requestRaw(`/users${toQuery({ page: 1, ...params })}`);
+export const updateStudentRaw = (id, body) => requestRaw(`/students/${id}`, withBody('PATCH', body));
+export const bulkStudents = (body) => requestRaw('/students/bulk', withBody('POST', body));
+export const transferHalaqas = (teacherId, body) => requestRaw(`/users/${teacherId}/transfer-halaqas`, withBody('POST', body));
+export const setSupervisedHalaqas = (supervisorId, body) => requestRaw(`/users/${supervisorId}/halaqas`, withBody('PUT', body));
+export const getAdminReport = (params) => request(`/admin/reports${toQuery(params)}`);
+export const getAuditLog = (params) => requestRaw(`/admin/audit${toQuery(params)}`);
+
+// ===== Phase 03: الأسرة والتواصل والإشعارات والطالب =====
+export const updateMe = async (body) => {
+  const user = await request('/auth/me', withBody('PATCH', body));
+  saveSession({ user: { ...getStoredUser(), ...user } });
+  return user;
+};
+
+// ولي الأمر — كل مسار يتحقق من ملكية الابن في الـbackend
+export const getChildAttendance = (id, params) => request(`/parent/children/${id}/attendance${toQuery(params)}`);
+export const getChildHomework = (id, params) => request(`/parent/children/${id}/homework${toQuery(params)}`);
+export const getChildReport = (id, params) => request(`/parent/children/${id}/report${toQuery(params)}`);
+export const getChildProgress = (id) => request(`/parent/children/${id}/progress`);
+export const markHomeworkDone = (id, done, asStudent = false) => requestRaw(`/${asStudent ? 'student' : 'parent'}/homework/${id}/done`, withBody('POST', { done }));
+
+// الطالب — ملفه فقط (يُحدد من الحساب)
+export const getStudentHome = () => request('/student/home');
+export const getMyHomework = (params) => request(`/student/homework${toQuery(params)}`);
+export const getMyProgress = () => request('/student/progress');
+export const getMyAttendance = (params) => request(`/student/attendance${toQuery(params)}`);
+
+// الطلبات والتواصل
+export const listRequests = (params) => requestRaw(`/requests${toQuery(params)}`);
+export const createRequest = (body) => requestRaw('/requests', withBody('POST', body));
+export const getRequest = (id) => request(`/requests/${id}`);
+export const getRequestMessages = (id, before) => request(`/requests/${id}/messages${toQuery({ before })}`);
+export const sendRequestMessage = (id, body) => requestRaw(`/requests/${id}/messages`, withBody('POST', body));
+export const updateRequest = (id, body) => requestRaw(`/requests/${id}`, withBody('PATCH', body));
+export const closeRequest = (id) => requestRaw(`/requests/${id}/close`, { method: 'POST' });
+export const reopenRequest = (id) => requestRaw(`/requests/${id}/reopen`, { method: 'POST' });
+export const listAssignees = () => request('/requests/assignees');
+
+// الإشعارات
+export const listNotifications = (params) => requestRaw(`/notifications${toQuery(params)}`);
+export const getUnreadCount = () => request('/notifications/unread-count');
+export const markNotificationRead = (id) => request(`/notifications/${id}/read`, { method: 'PATCH' });
+export const markAllNotificationsRead = () => request('/notifications/read-all', { method: 'POST' });
+export const sendAnnouncement = (body) => requestRaw('/notifications/announce', withBody('POST', body));
+
+// حساب الطالب (الإدارة)
+export const getStudentAccount = (id) => request(`/students/${id}/account`);
+export const issueStudentAccount = (id) => requestRaw(`/students/${id}/account`, { method: 'POST' });
+export const setStudentAccountStatus = (id, active) => requestRaw(`/students/${id}/account`, withBody('PATCH', { active }));

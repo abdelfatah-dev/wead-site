@@ -1,24 +1,58 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, BellOff } from 'lucide-react';
-import { useSelectedChild } from '../../context/ChildContext.jsx';
 import { formatDate } from '../../utils/format.js';
 import useDismiss from '../../hooks/useDismiss.js';
+import { getUnreadCount, listNotifications, markAllNotificationsRead, markNotificationRead } from '../../services/api.js';
 import EmptyState from './EmptyState.jsx';
 import styles from './NotificationsMenu.module.css';
 
+const POLL_MS = 60 * 1000;
+
+// جرس الإشعارات: العدد يتحدث عند التنقل وكل دقيقة (بدون WebSocket)، والقائمة تُحمّل عند الفتح فقط
 export default function NotificationsMenu() {
-  const { notifications } = useSelectedChild();
-  const [readIds, setReadIds] = useState([]);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [unread, setUnread] = useState(0);
+  const [items, setItems] = useState(null);
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
   const ref = useRef(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
 
-  const items = notifications.map((item) => ({ ...item, read: item.read || readIds.includes(item.id) }));
-  const unread = items.filter((n) => !n.read).length;
-  const markRead = (id) =>
-    setReadIds((list) => (list.includes(id) ? list : [...list, id]));
-  const markAll = () => setReadIds(notifications.map((item) => item.id));
+  const refreshCount = useCallback(() => {
+    getUnreadCount().then((data) => setUnread(data.unread)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshCount();
+    const timer = setInterval(() => document.visibilityState === 'visible' && refreshCount(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [pathname, refreshCount]);
+
+  useEffect(() => {
+    if (!open) return;
+    listNotifications({ limit: 8 })
+      .then((result) => { setItems(result.data); setUnread(result.unread); setError(''); })
+      .catch((err) => setError(err.message));
+  }, [open]);
+
+  const openItem = async (item) => {
+    if (!item.read) {
+      setItems((list) => list.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
+      setUnread((n) => Math.max(n - 1, 0));
+      markNotificationRead(item.id).catch(() => {});
+    }
+    close();
+    navigate(item.link || '/dashboard/notifications');
+  };
+
+  const markAll = async () => {
+    await markAllNotificationsRead().catch(() => {});
+    setItems((list) => list?.map((n) => ({ ...n, read: true })) ?? list);
+    setUnread(0);
+  };
 
   return (
     <div className={styles.wrap} ref={ref}>
@@ -31,7 +65,7 @@ export default function NotificationsMenu() {
         aria-label={unread ? `الإشعارات، ${unread} غير مقروءة` : 'الإشعارات'}
       >
         <Bell size={20} aria-hidden="true" />
-        {unread > 0 && <span className={styles.count}>{unread}</span>}
+        {unread > 0 && <span className={styles.count}>{unread > 99 ? '99+' : unread}</span>}
       </button>
 
       {open && (
@@ -40,32 +74,30 @@ export default function NotificationsMenu() {
             <strong>الإشعارات</strong>
             {unread > 0 && (
               <button type="button" className={styles.markAll} onClick={markAll}>
-                تعليم الكل كمقروء
+                تحديد الكل كمقروء
               </button>
             )}
           </header>
 
-          {items.length === 0 ? (
+          {error ? <EmptyState>{error}</EmptyState> : items === null ? <EmptyState>جاري التحميل...</EmptyState> : items.length === 0 ? (
             <EmptyState icon={BellOff}>لا توجد إشعارات حاليًا</EmptyState>
           ) : (
             <ul className={styles.list}>
               {items.map((n) => (
                 <li key={n.id}>
-                  <button
-                    type="button"
-                    className={`${styles.item} ${n.read ? '' : styles.unread}`}
-                    onClick={() => markRead(n.id)}
-                  >
+                  <button type="button" className={`${styles.item} ${n.read ? '' : styles.unread}`} onClick={() => openItem(n)}>
                     <span className={styles.dot} aria-hidden="true" />
                     <span>
-                      <span className={styles.text}>{n.text}</span>
-                      <small className={styles.date}>{formatDate(n.date)}</small>
+                      <span className={styles.text}>{n.title}</span>
+                      {n.body && <span className={styles.body}>{n.body}</span>}
+                      <small className={styles.date}>{formatDate(n.createdAt, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</small>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
+          <Link to="/dashboard/notifications" className={styles.all} onClick={close}>كل الإشعارات</Link>
         </div>
       )}
     </div>

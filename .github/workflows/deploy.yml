@@ -1,17 +1,44 @@
-name: Deploy frontend
+name: Check and deploy frontend
 
+# lint + build على كل push وكل Pull Request.
+# النشر للإنتاج فقط من main وبعد نجاح الفحص (needs: check).
 on:
   push:
-    branches: [main]
+  pull_request:
   workflow_dispatch:
 
+# أقل صلاحيات ممكنة لـGITHUB_TOKEN (القراءة فقط)
+permissions:
+  contents: read
+
 concurrency:
-  group: deploy-frontend
+  group: frontend-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_API_URL: https://api.waed.site/api
+
+  deploy:
+    needs: check
+    # لا نشر من الفروع أو الـPull Requests — فقط main
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
     steps:
       - name: Build and deploy on VPS
         uses: appleboy/ssh-action@v1.2.0
@@ -27,10 +54,12 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
             export PATH="$PATH:/usr/local/bin:/usr/bin"
-            echo "node: $(command -v node)  npm: $(command -v npm)  pm2: $(command -v pm2 || echo none)"
             cd /var/www/waed/frontend-source
             git fetch origin main
-            git reset --hard origin/main
+            git reset --hard ${{ github.sha }}
             npm ci
             VITE_API_URL=https://api.waed.site/api npm run build
+            # نسخة احتياطية من آخر نسخة منشورة للرجوع السريع (rollback)
+            rm -rf /var/www/waed/frontend-previous
+            cp -a /var/www/waed/frontend /var/www/waed/frontend-previous
             rsync -a --delete dist/ /var/www/waed/frontend/
