@@ -31,6 +31,8 @@ import StudentProgressPage from './pages/dashboard/student/StudentProgressPage.j
 import ProgramsPage from './pages/dashboard/programs/ProgramsPage.jsx';
 import NewProgramPage from './pages/dashboard/programs/ProgramForm.jsx';
 import ProgramDetailPage from './pages/dashboard/programs/ProgramDetailPage.jsx';
+import MessagesPage from './pages/dashboard/messages/MessagesPage.jsx';
+import ChatRoomsPage from './pages/dashboard/messages/ChatRoomsPage.jsx';
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
@@ -58,6 +60,7 @@ function RoleRoute({ roles, children }) {
 const EDUCATORS = ['teacher', 'supervisor'];
 const STAFF = ['admin', 'teacher', 'supervisor'];
 const INBOX = ['parent', 'admin', 'supervisor'];
+const CHAT = ['admin', 'teacher', 'supervisor', 'parent'];
 
 function HomeByRole() {
   const role = getUserRole();
@@ -134,6 +137,9 @@ export default function App() {
           <Route path="account" element={<AccountPage />} />
           <Route path="homework" element={<RoleRoute roles={['student']}><StudentHomeworkPage /></RoleRoute>} />
           <Route path="progress" element={<RoleRoute roles={['student']}><StudentProgressPage /></RoleRoute>} />
+          <Route path="messages" element={<RoleRoute roles={CHAT}><MessagesPage /></RoleRoute>} />
+          <Route path="messages/rooms" element={<RoleRoute roles={['admin']}><ChatRoomsPage /></RoleRoute>} />
+          <Route path="messages/:conversationId" element={<RoleRoute roles={CHAT}><MessagesPage /></RoleRoute>} />
           <Route path="programs" element={<ProgramsPage />} />
           <Route path="programs/new" element={<RoleRoute roles={['admin']}><NewProgramPage /></RoleRoute>} />
           <Route path="programs/:programId" element={<RoleRoute roles={STAFF}><ProgramDetailPage /></RoleRoute>} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import '../../styles/dashboard-tokens.css';
 import { ChildProvider } from '../../context/ChildContext.jsx';
+import { ChatProvider } from '../../context/ChatContext.jsx';
 import Sidebar from '../../components/dashboard/Sidebar.jsx';
 import Header from '../../components/dashboard/Header.jsx';
 import styles from './DashboardLayout.module.css';
@@ -20,6 +21,7 @@ export default function DashboardLayout() {
 
   return (
     <ChildProvider>
+      <ChatProvider>
       <div className={styles.shell}>
         <Sidebar
           collapsed={collapsed}
@@ -36,6 +38,7 @@ export default function DashboardLayout() {
           </main>
         </div>
       </div>
+      </ChatProvider>
     </ChildProvider>
   );
 }

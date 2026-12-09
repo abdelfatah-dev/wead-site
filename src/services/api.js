@@ -297,3 +297,121 @@ export const cancelEnrollment = (id) => requestRaw(`/parent/enrollments/${id}/ca
 export const getMyPrograms = () => request('/student/programs');
 
 export const setStudentAccountStatus = (id, active) => requestRaw(`/students/${id}/account`, withBody('PATCH', { active }));
+
+// ===== المحادثات (Phase 05) =====
+export const listConversations = () => requestRaw('/chat/conversations');
+export const getChatUnread = () => request('/chat/unread');
+export const listChatContacts = () => request('/chat/contacts');
+export const openDirectChat = (userId) => request('/chat/direct', withBody('POST', { userId }));
+export const getConversation = (id) => request(`/chat/conversations/${id}`);
+export const listMessages = (id, params) => requestRaw(`/chat/conversations/${id}/messages${toQuery(params)}`);
+export const searchMessages = (id, q) => request(`/chat/conversations/${id}/search${toQuery({ q })}`);
+export const sendChatMessage = (id, body) => request(`/chat/conversations/${id}/messages`, withBody('POST', body));
+export const markConversationRead = (id) => request(`/chat/conversations/${id}/read`, { method: 'POST' });
+export const deleteChatMessage = (id) => request(`/chat/messages/${id}`, { method: 'DELETE' });
+export const listChatRooms = (params) => request(`/chat/admin/rooms${toQuery(params)}`);
+export const createChatRoom = (body) => request('/chat/admin/rooms', withBody('POST', body));
+export const getChatRoom = (id) => request(`/chat/admin/rooms/${id}`);
+export const updateChatRoom = (id, body) => request(`/chat/admin/rooms/${id}`, withBody('PATCH', body));
+export const listRoomCandidates = (id, q) => request(`/chat/admin/rooms/${id}/candidates${toQuery({ q })}`);
+export const addRoomMember = (id, userId) => request(`/chat/admin/rooms/${id}/members`, withBody('POST', { userId }));
+export const removeRoomMember = (id, userId) => request(`/chat/admin/rooms/${id}/members/${userId}`, { method: 'DELETE' });
+
+// تنزيل مرفق كـBlob بالتوكن (المرفقات ليست روابط عامة أبدًا)
+export async function fetchAttachmentBlob(id) {
+  const tokenAtStart = localStorage.getItem('waed_token');
+  let response = await fetch(`${API_URL}/chat/attachments/${id}`, { headers: { Authorization: `Bearer ${tokenAtStart}` } });
+  if (response.status === 401 && (await refreshSession())) {
+    response = await fetch(`${API_URL}/chat/attachments/${id}`, { headers: { Authorization: `Bearer ${localStorage.getItem('waed_token')}` } });
+  }
+  if (!response.ok) throw new Error(response.status === 404 ? 'المرفق غير متاح' : 'تعذر تحميل المرفق');
+  return response.blob();
+}
+
+// رفع مرفق بجسم خام مع نسبة التقدم (XHR لأن fetch لا يعطي تقدم الرفع)
+export function uploadChatAttachment(conversationId, file, { voice = false, duration, onProgress, signal } = {}) {
+  const run = (token) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/chat/conversations/${conversationId}/attachments`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name || (voice ? 'تسجيل-صوتي.webm' : 'ملف')));
+    if (voice) xhr.setRequestHeader('X-Voice', '1');
+    if (duration) xhr.setRequestHeader('X-Duration', String(Math.round(duration * 10) / 10));
+    xhr.upload.onprogress = (event) => event.lengthComputable && onProgress?.(event.loaded / event.total);
+    xhr.onload = () => {
+      let result;
+      try { result = JSON.parse(xhr.responseText); } catch { result = {}; }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(result.data);
+      else {
+        const error = new Error(result.message || NETWORK_ERROR);
+        error.status = xhr.status;
+        reject(error);
+      }
+    };
+    xhr.onerror = () => reject(new Error(NETWORK_ERROR));
+    xhr.onabort = () => reject(Object.assign(new Error('تم إلغاء الرفع'), { aborted: true }));
+    signal?.addEventListener('abort', () => xhr.abort());
+    xhr.send(file);
+  });
+  return run(localStorage.getItem('waed_token')).catch(async (error) => {
+    if (error.status === 401 && (await refreshSession())) return run(localStorage.getItem('waed_token'));
+    throw error;
+  });
+}
+
+// اتصال التحديث الفوري (SSE عبر fetch علشان نرسل التوكن في الهيدر). يرجع دالة إغلاق.
+// يعيد الاتصال تلقائيًا بتأخير متزايد، ويستدعي onReconnect لمزامنة ما فات أثناء الانقطاع.
+export function openChatStream({ onEvent, onStatus }) {
+  let stopped = false;
+  let controller = null;
+  let attempt = 0;
+  const connect = async () => {
+    if (stopped) return;
+    controller = new AbortController();
+    try {
+      let token = localStorage.getItem('waed_token');
+      let response = await fetch(`${API_URL}/chat/stream`, { headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' }, signal: controller.signal, cache: 'no-store' });
+      if (response.status === 401 && (await refreshSession())) {
+        token = localStorage.getItem('waed_token');
+        response = await fetch(`${API_URL}/chat/stream`, { headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' }, signal: controller.signal, cache: 'no-store' });
+      }
+      if (response.status === 401 || response.status === 403) { onStatus?.('unavailable'); return; }
+      if (!response.ok || !response.body) throw new Error('stream failed');
+      onStatus?.(attempt > 0 ? 'reconnected' : 'connected');
+      attempt = 0;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let index;
+        while ((index = buffer.indexOf('\n\n')) >= 0) {
+          const chunk = buffer.slice(0, index);
+          buffer = buffer.slice(index + 2);
+          const event = /^event: (.+)$/m.exec(chunk)?.[1];
+          const data = /^data: (.+)$/m.exec(chunk)?.[1];
+          if (event && data) {
+            try { onEvent(event, JSON.parse(data)); } catch { /* حدث غير صالح */ }
+          }
+        }
+      }
+      throw new Error('stream closed');
+    } catch {
+      if (stopped) return;
+      onStatus?.('offline');
+      attempt += 1;
+      setTimeout(connect, Math.min(30000, 1500 * 2 ** Math.min(attempt, 5)));
+    }
+  };
+  connect();
+  const onOnline = () => { if (!stopped) { controller?.abort(); } };
+  window.addEventListener('online', onOnline);
+  return () => {
+    stopped = true;
+    window.removeEventListener('online', onOnline);
+    controller?.abort();
+  };
+}

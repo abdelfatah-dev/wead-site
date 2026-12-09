@@ -28,7 +28,9 @@ export default function NotificationsMenu() {
   useEffect(() => {
     refreshCount();
     const timer = setInterval(() => document.visibilityState === 'visible' && refreshCount(), POLL_MS);
-    return () => clearInterval(timer);
+    // الرسائل الجديدة (التحديث الفوري للمحادثات) تحدّث عدد الإشعارات فورًا
+    window.addEventListener('waed:notifications-refresh', refreshCount);
+    return () => { clearInterval(timer); window.removeEventListener('waed:notifications-refresh', refreshCount); };
   }, [pathname, refreshCount]);
 
   useEffect(() => {

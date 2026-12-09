@@ -3,6 +3,7 @@ import { ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
 import { navItemsFor } from "../../config/navigation.js";
 import styles from "./Sidebar.module.css";
 import { getUserRole, logout } from "../../services/api.js";
+import { useChat } from "../../context/ChatContext.jsx";
 
 export default function Sidebar({
   collapsed,
@@ -11,6 +12,7 @@ export default function Sidebar({
   onCloseMobile,
 }) {
   const navigate = useNavigate();
+  const { unread: chatUnread } = useChat();
   // الدور من حساب المستخدم المسجّل، والصلاحيات الفعلية بيتحقق منها الـbackend
   const role = getUserRole();
   const brandSubtitle = { admin: "إدارة المركز", teacher: "بوابة المعلم", supervisor: "بوابة المشرف" }[role] ?? "بوابة وليّ الأمر";
@@ -55,7 +57,7 @@ export default function Sidebar({
       <nav aria-label="التنقل">
         <ul className={styles.list}>
           {navItemsFor(role).map(
-            ({ key, label, to, icon: Icon, end }) => (
+            ({ key, label, to, icon: Icon, end, badge }) => (
               <li key={key}>
                 <NavLink
                   to={to}
@@ -69,6 +71,9 @@ export default function Sidebar({
                 >
                   <Icon size={20} className={styles.icon} aria-hidden="true" />
                   <span className={styles.label}>{label}</span>
+                  {badge === "chat" && chatUnread > 0 && (
+                    <span className={styles.badge} aria-label={`${chatUnread} رسالة غير مقروءة`}>{chatUnread > 99 ? "99+" : chatUnread}</span>
+                  )}
                 </NavLink>
               </li>
             ),
