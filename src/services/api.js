@@ -233,3 +233,46 @@ export const transferHalaqas = (teacherId, body) => requestRaw(`/users/${teacher
 export const setSupervisedHalaqas = (supervisorId, body) => requestRaw(`/users/${supervisorId}/halaqas`, withBody('PUT', body));
 export const getAdminReport = (params) => request(`/admin/reports${toQuery(params)}`);
 export const getAuditLog = (params) => requestRaw(`/admin/audit${toQuery(params)}`);
+
+// ===== Phase 03: الأسرة والتواصل والإشعارات والطالب =====
+export const updateMe = async (body) => {
+  const user = await request('/auth/me', withBody('PATCH', body));
+  saveSession({ user: { ...getStoredUser(), ...user } });
+  return user;
+};
+
+// ولي الأمر — كل مسار يتحقق من ملكية الابن في الـbackend
+export const getChildAttendance = (id, params) => request(`/parent/children/${id}/attendance${toQuery(params)}`);
+export const getChildHomework = (id, params) => request(`/parent/children/${id}/homework${toQuery(params)}`);
+export const getChildReport = (id, params) => request(`/parent/children/${id}/report${toQuery(params)}`);
+export const getChildProgress = (id) => request(`/parent/children/${id}/progress`);
+export const markHomeworkDone = (id, done, asStudent = false) => requestRaw(`/${asStudent ? 'student' : 'parent'}/homework/${id}/done`, withBody('POST', { done }));
+
+// الطالب — ملفه فقط (يُحدد من الحساب)
+export const getStudentHome = () => request('/student/home');
+export const getMyHomework = (params) => request(`/student/homework${toQuery(params)}`);
+export const getMyProgress = () => request('/student/progress');
+export const getMyAttendance = (params) => request(`/student/attendance${toQuery(params)}`);
+
+// الطلبات والتواصل
+export const listRequests = (params) => requestRaw(`/requests${toQuery(params)}`);
+export const createRequest = (body) => requestRaw('/requests', withBody('POST', body));
+export const getRequest = (id) => request(`/requests/${id}`);
+export const getRequestMessages = (id, before) => request(`/requests/${id}/messages${toQuery({ before })}`);
+export const sendRequestMessage = (id, body) => requestRaw(`/requests/${id}/messages`, withBody('POST', body));
+export const updateRequest = (id, body) => requestRaw(`/requests/${id}`, withBody('PATCH', body));
+export const closeRequest = (id) => requestRaw(`/requests/${id}/close`, { method: 'POST' });
+export const reopenRequest = (id) => requestRaw(`/requests/${id}/reopen`, { method: 'POST' });
+export const listAssignees = () => request('/requests/assignees');
+
+// الإشعارات
+export const listNotifications = (params) => requestRaw(`/notifications${toQuery(params)}`);
+export const getUnreadCount = () => request('/notifications/unread-count');
+export const markNotificationRead = (id) => request(`/notifications/${id}/read`, { method: 'PATCH' });
+export const markAllNotificationsRead = () => request('/notifications/read-all', { method: 'POST' });
+export const sendAnnouncement = (body) => requestRaw('/notifications/announce', withBody('POST', body));
+
+// حساب الطالب (الإدارة)
+export const getStudentAccount = (id) => request(`/students/${id}/account`);
+export const issueStudentAccount = (id) => requestRaw(`/students/${id}/account`, { method: 'POST' });
+export const setStudentAccountStatus = (id, active) => requestRaw(`/students/${id}/account`, withBody('PATCH', { active }));

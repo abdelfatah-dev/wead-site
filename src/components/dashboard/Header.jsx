@@ -5,6 +5,7 @@ import { PAGE_TITLES, ROLE_LABELS, navItemsFor } from '../../config/navigation.j
 import { getStoredUser } from '../../services/api.js';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
 import Avatar from './Avatar.jsx';
+import NotificationsMenu from './NotificationsMenu.jsx';
 import styles from './Header.module.css';
 
 export default function Header({ onOpenMenu }) {
@@ -12,7 +13,7 @@ export default function Header({ onOpenMenu }) {
   const { parent } = useSelectedChild();
 
   const user = getStoredUser();
-  const displayName = parent?.name || user?.name || 'ولي الأمر';
+  const displayName = user?.name || parent?.name || 'ولي الأمر';
   const displayRole = ROLE_LABELS[user?.role] ?? 'ولي أمر';
 
   // الصفحات التفصيلية لها عنوان خاص، وإلا عنوان عنصر القائمة الحالي (حسب الدور)
@@ -35,12 +36,12 @@ export default function Header({ onOpenMenu }) {
       <h1 className={styles.title}>{current?.label ?? 'الرئيسية'}</h1>
 
       <div className={styles.actions}>
-        {/* الإشعارات غير مربوطة بمصدر بيانات بعد، فلا يظهر جرس فارغ */}
+        <NotificationsMenu />
         <Link
-          to="/change-password"
+          to="/dashboard/account"
           className={styles.account}
-          aria-label="تغيير كلمة المرور"
-          title="تغيير كلمة المرور"
+          aria-label="حسابي"
+          title="حسابي"
         >
           <Avatar name={displayName} size={38} />
 

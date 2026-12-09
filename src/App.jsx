@@ -20,6 +20,14 @@ import StudentProfilePage from './pages/dashboard/teacher/StudentProfilePage.jsx
 import SessionPage from './pages/dashboard/teacher/SessionPage.jsx';
 import ReportsPage from './pages/dashboard/teacher/ReportsPage.jsx';
 import AuditPage from './pages/dashboard/admin/AuditPage.jsx';
+import RequestsPage from './pages/dashboard/requests/RequestsPage.jsx';
+import NewRequestPage from './pages/dashboard/requests/NewRequestPage.jsx';
+import RequestDetailPage from './pages/dashboard/requests/RequestDetailPage.jsx';
+import NotificationsPage from './pages/dashboard/NotificationsPage.jsx';
+import AccountPage from './pages/dashboard/AccountPage.jsx';
+import StudentHome from './pages/dashboard/student/StudentHome.jsx';
+import StudentHomeworkPage from './pages/dashboard/student/StudentHomeworkPage.jsx';
+import StudentProgressPage from './pages/dashboard/student/StudentProgressPage.jsx';
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
@@ -45,11 +53,13 @@ function RoleRoute({ roles, children }) {
 
 const EDUCATORS = ['teacher', 'supervisor'];
 const STAFF = ['admin', 'teacher', 'supervisor'];
+const INBOX = ['parent', 'admin', 'supervisor'];
 
 function HomeByRole() {
   const role = getUserRole();
   if (role === 'admin') return <AdminOverviewPage />;
   if (EDUCATORS.includes(role)) return <TeacherHome />;
+  if (role === 'student') return <StudentHome />;
   return <DashboardHome />;
 }
 
@@ -103,6 +113,13 @@ export default function App() {
           <Route index element={<HomeByRole />} />
           <Route path="children" element={<RoleRoute roles={['parent']}><ChildrenPage /></RoleRoute>} />
           <Route path="children/:childId" element={<RoleRoute roles={['parent']}><ChildProfilePage /></RoleRoute>} />
+          <Route path="requests" element={<RoleRoute roles={INBOX}><RequestsPage /></RoleRoute>} />
+          <Route path="requests/new" element={<RoleRoute roles={['parent']}><NewRequestPage /></RoleRoute>} />
+          <Route path="requests/:requestId" element={<RoleRoute roles={INBOX}><RequestDetailPage /></RoleRoute>} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route path="homework" element={<RoleRoute roles={['student']}><StudentHomeworkPage /></RoleRoute>} />
+          <Route path="progress" element={<RoleRoute roles={['student']}><StudentProgressPage /></RoleRoute>} />
           <Route path="system" element={<RoleRoute roles={['admin']}><SystemStatusPage /></RoleRoute>} />
           <Route path="audit" element={<RoleRoute roles={['admin']}><AuditPage /></RoleRoute>} />
           {/* المعلم والمشرف (والإدارة للصفحات التفصيلية والتقارير) — الصلاحيات الفعلية في الـbackend */}

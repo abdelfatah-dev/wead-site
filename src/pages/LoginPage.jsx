@@ -13,7 +13,7 @@ import { clearSession, login, saveSession } from '../services/api.js';
 
 function validate({ username, password }) {
   const errors = {};
-  if (!username.trim()) errors.username = 'من فضلك أدخل رقم الهاتف.';
+  if (!username.trim()) errors.username = 'من فضلك أدخل رقم الهاتف أو كود الطالب.';
   if (!password) errors.password = 'من فضلك أدخل كلمة المرور.';
   return errors;
 }
@@ -49,10 +49,10 @@ export default function LoginPage() {
       setLoading(true);
       const data = await login(values.username.trim(), values.password);
       saveSession(data);
-      // حساب الطالب ليس له بوابة بعد
-      if (!['parent', 'admin', 'teacher', 'supervisor'].includes(data.user.role)) {
+      // أدوار غير معروفة للواجهة لا تدخل (الحماية الفعلية في الـbackend)
+      if (!['parent', 'admin', 'teacher', 'supervisor', 'student'].includes(data.user.role)) {
         clearSession();
-        setNotice('بوابة الطالب غير متاحة حاليًا. تابع مع ولي الأمر أو إدارة المركز.');
+        setNotice('هذا الحساب لا يملك بوابة في المنصة. تواصل مع إدارة المركز.');
         return;
       }
       navigate(data.user.passwordChangeRequired ? '/change-password' : '/dashboard', { replace: true });
@@ -72,20 +72,21 @@ export default function LoginPage() {
           <section className={styles.formSide}>
             <header className={styles.header}>
               <h1 className={styles.title}>أهلاً بك في مركز واعد</h1>
-              <p className={styles.subtitle}>سجّل دخولك برقم هاتفك لمتابعة الحلقات والطلاب والتقارير.</p>
+              <p className={styles.subtitle}>سجّل دخولك برقم هاتفك، أو بكود الطالب الذي أعطاه لك المركز.</p>
             </header>
 
             <form className={styles.form} onSubmit={handleSubmit} noValidate>
               <TextField
                 ref={usernameRef}
-                label="رقم الهاتف"
+                label="رقم الهاتف أو كود الطالب"
                 icon={User}
                 name="username"
                 value={values.username}
                 onChange={handleChange}
                 error={errors.username}
-                placeholder="أدخل رقم الهاتف"
-                autoComplete="tel"
+                placeholder="أدخل رقم الهاتف أو كود الطالب"
+                autoComplete="username"
+                inputMode="numeric"
               />
 
               <PasswordField

@@ -10,6 +10,7 @@ import { CredentialsNotice, FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, GENDER_LABELS, GENDER_OPTIONS, useLoader } from './helpers.js';
 import SubscriptionPanel from './SubscriptionPanel.jsx';
 import ParentPanel from './ParentPanel.jsx';
+import StudentAccountPanel from './StudentAccountPanel.jsx';
 import styles from '../AdminDirectoryPage.module.css';
 
 function EditStudentForm({ student, onSaved, onCancel }) {
@@ -103,6 +104,7 @@ export default function StudentDetail({ id }) {
         <ParentPanel key={student.parent._id} parentId={student.parent._id} currentStudentId={student._id}
           onParentChanged={(updated, credentials) => { setData(updated); setParentCredentials(credentials); }} />
       )}
+      <StudentAccountPanel student={student} />
       <SubscriptionPanel studentId={student._id} />
     </div>
   );

@@ -148,7 +148,7 @@ export default function StudentProfilePage() {
           <ul className={edu.list}>
             {pendingHomework.map((item) => (
               <li key={item._id} className={s.hwCheck}>
-                <p>{homeworkText(item)} <small>· موعده {relativeDay(item.dueDay)}</small></p>
+                <p>{homeworkText(item)} <small>· موعده {relativeDay(item.dueDay)}{item.selfDoneAt ? ` · أبلغ ${item.selfDoneBy === 'student' ? 'الطالب' : 'ولي الأمر'} بإنجازه` : ''}</small></p>
                 {data.canEditHomework && (
                   <ChoiceGroup label="متابعة الواجب" options={CHECK_OPTIONS} tones={CHECK_TONES} value={null} compact onChange={(status) => check(item, status)} />
                 )}

@@ -44,16 +44,37 @@ export function ChildProvider({ children }) {
     [kids, effectiveSelectedId]
   );
   const overview = useMemo(() => (child ? { child, ...child.overview } : null), [child]);
+
+  // تحديث واجب واحد محليًا بعد إبلاغ الإنجاز (بدون إعادة تحميل اللوحة كلها)
+  const updateHomework = useCallback((childId, updated) => {
+    setDashboard((current) => current && ({
+      ...current,
+      children: current.children.map((kid) => (kid.id !== childId ? kid : {
+        ...kid,
+        overview: {
+          ...kid.overview,
+          homework: {
+            ...kid.overview.homework,
+            pending: kid.overview.homework.pending.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+          },
+        },
+      })),
+    }));
+  }, []);
+
   const value = useMemo(() => ({
     kids,
     child,
     overview,
     parent: dashboard?.parent ?? null,
+    requests: dashboard?.requests ?? null,
+    announcements: dashboard?.announcements ?? EMPTY_LIST,
     loading,
     error,
     reload,
     selectChild,
-  }), [kids, child, overview, dashboard, loading, error, reload, selectChild]);
+    updateHomework,
+  }), [kids, child, overview, dashboard, loading, error, reload, selectChild, updateHomework]);
 
   return <ChildContext.Provider value={value}>{children}</ChildContext.Provider>;
 }
