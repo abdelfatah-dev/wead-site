@@ -26,6 +26,9 @@ export function clearSession() {
   localStorage.removeItem('waed_refresh_token');
   localStorage.removeItem('waed_user');
   localStorage.removeItem('waed:selectedChild');
+  // مسودات المحادثات وأي بيانات جلسة مؤقتة لا تبقى للحساب التالي على نفس الجهاز
+  try { sessionStorage.clear(); } catch { /* غير متاح */ }
+  window.dispatchEvent(new Event('waed:session-cleared'));
 }
 
 export const getUserRole = () => getStoredUser()?.role ?? null;
@@ -145,7 +148,16 @@ export const login = (phone, password) => request('/auth/login', {
 
 export async function logout() {
   try {
-    if (hasSession()) await send('/auth/logout', { method: 'POST' });
+    if (hasSession()) {
+      // إشعارات هذا الجهاز لا تصل للحساب بعد خروجه (ولا لحساب آخر يدخل بعده)
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+      const subscription = reg?.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
+      if (subscription) {
+        await send('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: subscription.endpoint }) }).catch(() => {});
+        await subscription.unsubscribe().catch(() => {});
+      }
+      await send('/auth/logout', { method: 'POST' });
+    }
   } catch {
     // نمسح الجلسة محليًا حتى لو تعذر الوصول للخادم.
   } finally {
@@ -415,3 +427,16 @@ export function openChatStream({ onEvent, onStatus }) {
     controller?.abort();
   };
 }
+
+// ===== تصدير التقارير =====
+export const getStudentReportExport = (id, params) => request(`/exports/students/${id}/report${toQuery(params)}`);
+
+// ===== المهام التشغيلية (الإدارة) =====
+export const getReminderSettings = () => request('/admin/ops/reminders');
+export const updateReminderSettings = (body) => request('/admin/ops/reminders', withBody('PUT', body));
+export const getJobsStatus = () => request('/admin/ops/jobs');
+
+// ===== إشعارات الجهاز (Web Push) =====
+export const pushConfig = () => request('/push/config');
+export const pushSubscribe = (subscription) => request('/push/subscribe', withBody('POST', { subscription }));
+export const pushUnsubscribe = (endpoint) => request('/push/unsubscribe', withBody('POST', { endpoint }));

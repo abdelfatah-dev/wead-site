@@ -4,7 +4,7 @@ import Modal from './Modal.jsx';
 import styles from './ConfirmDialog.module.css';
 
 // نافذة تأكيد داخلية بهوية واعد (بديل window.confirm). أثناء التنفيذ لا تُغلق بالخلفية أو Escape.
-export default function ConfirmDialog({ title, description, confirmLabel, cancelLabel = 'إلغاء', busy = false, error = '', onConfirm, onCancel, tone = 'danger' }) {
+export default function ConfirmDialog({ title, description, confirmLabel, cancelLabel = 'إلغاء', busy = false, busyLabel = 'جاري الحذف...', error = '', onConfirm, onCancel, tone = 'danger' }) {
   const cancelRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -37,7 +37,7 @@ export default function ConfirmDialog({ title, description, confirmLabel, cancel
           <button ref={cancelRef} type="button" className={styles.cancel} onClick={onCancel} disabled={busy}>{cancelLabel}</button>
           <button type="button" className={`${styles.confirm} ${tone === 'danger' ? styles.confirmDanger : ''}`} onClick={onConfirm} disabled={busy} aria-busy={busy}>
             {busy && <span className={styles.spinner} aria-hidden="true" />}
-            {busy ? 'جاري الحذف...' : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </button>
         </div>
       </div>

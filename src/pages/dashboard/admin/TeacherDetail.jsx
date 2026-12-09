@@ -12,9 +12,11 @@ import { CredentialsNotice, FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, GENDER_LABELS, GENDER_OPTIONS, useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 // ملف المعلم أو المشرف (role)
 export default function TeacherDetail({ id, role = 'teacher' }) {
+  const { confirm } = useDialogs();
   const isSupervisor = role === 'supervisor';
   const section = isSupervisor ? 'supervisors' : 'teachers';
   const navigate = useNavigate();
@@ -35,7 +37,7 @@ export default function TeacherDetail({ id, role = 'teacher' }) {
   }
 
   const resetPassword = async () => {
-    if (!window.confirm(`إنشاء كلمة سر مؤقتة جديدة لـ ${teacher.name}؟ كلمة السر الحالية ستتوقف.`)) return;
+    if (!(await confirm({ title: 'كلمة سر مؤقتة جديدة؟', description: `إنشاء كلمة سر مؤقتة جديدة لـ ${teacher.name}؟ كلمة السر الحالية ستتوقف.`, confirmLabel: 'إنشاء كلمة السر' }))) return;
     try {
       setActionError('');
       setCredentials(await resetUserPassword(teacher._id));
@@ -103,7 +105,7 @@ export default function TeacherDetail({ id, role = 'teacher' }) {
                           {isSupervisor && (
                             <button type="button" className={styles.linkButton} aria-label={`إزالة إشراف ${h.name}`}
                               onClick={async () => {
-                                if (!window.confirm(`إزالة إشراف ${teacher.name} على ${h.name}؟ سيُلغى وصوله فورًا.`)) return;
+                                if (!(await confirm({ title: 'إزالة الإشراف؟', description: `إزالة إشراف ${teacher.name} على ${h.name}؟ سيُلغى وصوله فورًا.`, confirmLabel: 'إزالة الإشراف' }))) return;
                                 try { await setSupervisedHalaqas(teacher._id, { remove: [h._id] }); reload(); } catch (err) { setActionError(err.message); }
                               }}>
                               <X size={14} aria-hidden="true" />
@@ -133,6 +135,7 @@ export default function TeacherDetail({ id, role = 'teacher' }) {
 
 // نقل مسؤولية حلقات المعلم لمعلم آخر (التاريخ يبقى منسوبًا لمن سجّله)
 function TransferHalaqas({ teacher, onChanged }) {
+  const { confirm } = useDialogs();
   const teachers = useLoader(() => listUsers({ role: 'teacher', active: 'true' }), []);
   const [target, setTarget] = useState('');
   const [chosen, setChosen] = useState([]);
@@ -142,7 +145,7 @@ function TransferHalaqas({ teacher, onChanged }) {
   const submit = async () => {
     const list = chosen.length ? chosen : halaqas.map((h) => h._id);
     const name = (teachers.data ?? []).find((t) => t._id === target)?.name;
-    if (!window.confirm(`نقل ${list.length} حلقة إلى ${name}؟ سيفقد ${teacher.name} الوصول لها فورًا.`)) return;
+    if (!(await confirm({ title: 'نقل الحلقات؟', description: `نقل ${list.length} حلقة إلى ${name}؟ سيفقد ${teacher.name} الوصول لها فورًا.`, confirmLabel: 'نقل الحلقات' }))) return;
     try {
       setState({ busy: true, error: '', message: '' });
       const result = await transferHalaqas(teacher._id, { toTeacher: target, halaqas: list });

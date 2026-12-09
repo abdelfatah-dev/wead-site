@@ -21,6 +21,7 @@ import { BULK_ACTIONS, DELIVERY, ENROLLMENT_STATUS, HISTORY_ACTIONS, PROGRAM_STA
 import s from '../family/family.module.css';
 import p from './programs.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 export default function ProgramDetailPage() {
   const { programId } = useParams();
@@ -200,6 +201,7 @@ function GroupModal({ program, group, onClose, onSaved }) {
 
 // ===== التسجيلات والعمليات الجماعية =====
 function Enrollments({ program, admin, onChanged }) {
+  const { confirm } = useDialogs();
   const [filter, setFilter] = useState({ status: '', group: '', q: '' });
   const [selected, setSelected] = useState([]);
   const [adding, setAdding] = useState(false);
@@ -311,7 +313,7 @@ function Enrollments({ program, admin, onChanged }) {
           </ul>
           <div className={s.actions} style={{ marginTop: 14 }}>
             <button type="button" className={s.btnPrimary} disabled={state.busy || !preview.summary.ok} onClick={() => apply(false)}>تنفيذ ({preview.summary.ok})</button>
-            {capacityIssue && <button type="button" className={s.btnDanger} disabled={state.busy} onClick={() => window.confirm('تجاوز السعة المحددة لهذا البرنامج/المجموعة؟ سيُسجَّل القرار في السجل.') && apply(true)}>تنفيذ مع تجاوز السعة</button>}
+            {capacityIssue && <button type="button" className={s.btnDanger} disabled={state.busy} onClick={async () => (await confirm({ title: 'تجاوز السعة؟', description: 'تجاوز السعة المحددة لهذا البرنامج/المجموعة؟ سيُسجَّل القرار في السجل.', confirmLabel: 'تسجيل مع تجاوز السعة' })) && apply(true)}>تنفيذ مع تجاوز السعة</button>}
             <button type="button" className={s.btn} onClick={() => setPreview(null)}>رجوع</button>
           </div>
         </Modal>
@@ -333,6 +335,7 @@ function Enrollments({ program, admin, onChanged }) {
 }
 
 function AddStudentsModal({ program, onClose, onDone }) {
+  const { confirm } = useDialogs();
   const [keyword, setKeyword] = useState('');
   const [picked, setPicked] = useState([]);
   const [group, setGroup] = useState('');
@@ -359,7 +362,7 @@ function AddStudentsModal({ program, onClose, onDone }) {
           </ul>
           <div className={s.actions} style={{ marginTop: 14 }}>
             <button type="button" className={s.btnPrimary} disabled={state.busy || !preview.summary.ok} onClick={() => run({})}>تأكيد التسجيل</button>
-            {preview.items.some((item) => ['group_full', 'program_full'].includes(item.reason)) && <button type="button" className={s.btnDanger} disabled={state.busy} onClick={() => window.confirm('تجاوز السعة؟') && run({ override: true })}>تسجيل مع تجاوز السعة</button>}
+            {preview.items.some((item) => ['group_full', 'program_full'].includes(item.reason)) && <button type="button" className={s.btnDanger} disabled={state.busy} onClick={async () => (await confirm({ title: 'تجاوز السعة؟', description: 'تجاوز السعة؟', confirmLabel: 'تسجيل مع تجاوز السعة' })) && run({ override: true })}>تسجيل مع تجاوز السعة</button>}
             <button type="button" className={s.btn} onClick={() => setPreview(null)}>رجوع</button>
           </div>
         </>

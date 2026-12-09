@@ -40,3 +40,6 @@ export function downloadUrl(url, name) {
   a.click();
   a.remove();
 }
+
+// تسجيل الخروج أو تبديل الحساب: لا تبقى ملفات المحادثات المحمّلة في الذاكرة
+if (typeof window !== 'undefined') window.addEventListener('waed:session-cleared', clearAttachmentCache);

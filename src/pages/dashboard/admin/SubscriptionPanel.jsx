@@ -10,6 +10,7 @@ import { formatCurrency, formatDate } from '../../../utils/format.js';
 import { FormFields } from './shared.jsx';
 import { toInputDate, useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 const STATE_OPTIONS = [
   ['active', 'فعال (الحالة تُحسب من موعد التجديد)'],
@@ -94,6 +95,7 @@ function PaymentForm({ subscription, studentId, onSaved, onCancel }) {
 }
 
 export default function SubscriptionPanel({ studentId, className }) {
+  const { confirm } = useDialogs();
   const { data: subscription, loading, error, setData } = useLoader(() => getStudentSubscription(studentId), [studentId]);
   const [mode, setMode] = useState(null); // 'edit' | 'pay' | null
   const [actionError, setActionError] = useState('');
@@ -105,7 +107,7 @@ export default function SubscriptionPanel({ studentId, className }) {
   };
 
   const removePayment = async (payment) => {
-    if (!window.confirm(`حذف دفعة ${formatCurrency(payment.amount)} بتاريخ ${formatDate(payment.date)}؟ سيرجع موعد التجديد للخلف.`)) return;
+    if (!(await confirm({ title: 'حذف الدفعة؟', description: `حذف دفعة ${formatCurrency(payment.amount)} بتاريخ ${formatDate(payment.date)}؟ سيرجع موعد التجديد للخلف.`, confirmLabel: 'حذف الدفعة' }))) return;
     try {
       saved(await deletePayment(studentId, payment.id));
     } catch (err) {

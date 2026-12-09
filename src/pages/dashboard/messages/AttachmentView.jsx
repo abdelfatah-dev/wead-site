@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, ExternalLink, FileText, FileSpreadsheet, Film, ImageOff, Play } from 'lucide-react';
+import { Download, ExternalLink, FileText, FileSpreadsheet, Film, ImageOff, Play, ShieldAlert, ShieldCheck } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import AudioPlayer from './AudioPlayer.jsx';
 import { downloadUrl, loadAttachment, useAttachmentUrl } from './useAttachment.js';
@@ -7,8 +7,41 @@ import { formatDuration, formatSize } from './chatUtils.js';
 import s from './messages.module.css';
 
 // عرض المرفق داخل الرسالة. الملفات تُحمّل بالتوكن (لا روابط عامة)، والكبيرة (فيديو/PDF/مستند) عند الطلب فقط.
+const SCAN_TEXT = {
+  pending: 'جاري فحص الملف للتأكد من سلامته...',
+  failed: 'تعذر فحص الملف حاليًا، وسيُعاد فحصه تلقائيًا. لا يمكن فتحه قبل التأكد من سلامته.',
+  infected: 'تم حظر هذا الملف لأن الفحص كشف أنه غير آمن.',
+  unavailable: 'الملف لم يعد متاحًا.',
+};
+
+// الملف لا يُعرض للآخرين قبل اكتمال الفحص (clean). رافع الملف يرى معاينته المحلية مع حالة الفحص.
+function ScanCard({ attachment }) {
+  const status = attachment.scanStatus;
+  const danger = status === 'infected';
+  return (
+    <div className={`${s.fileCard} ${danger ? s.scanDanger : ''}`} role="status">
+      <span className={`${s.fileIcon} ${danger ? s.pdfIcon : ''}`}>{status === 'pending' ? <span className={s.spinner} aria-hidden="true" /> : danger ? <ShieldAlert size={20} aria-hidden="true" /> : <ShieldCheck size={20} aria-hidden="true" />}</span>
+      <span className={s.fileText}>
+        <strong className={s.fileName} dir="auto">{attachment.name}</strong>
+        <small>{SCAN_TEXT[status] || SCAN_TEXT.pending}</small>
+      </span>
+    </div>
+  );
+}
+
 export default function AttachmentView({ attachment, localUrl, tone }) {
   const { kind } = attachment;
+  const scan = attachment.scanStatus || (attachment.id ? 'pending' : 'local');
+  if (scan === 'infected' || scan === 'unavailable' || (attachment.id && scan !== 'clean' && !localUrl)) return <ScanCard attachment={{ ...attachment, scanStatus: scan }} />;
+  const note = attachment.id && scan !== 'clean' ? <small className={s.scanNote} role="status">{SCAN_TEXT[scan]}</small> : null;
+  if (note) {
+    return (
+      <div className={s.audioWrap}>
+        {kind === 'image' ? <ImageAttachment attachment={attachment} localUrl={localUrl} /> : <FileAttachment attachment={attachment} localUrl={localUrl} />}
+        {note}
+      </div>
+    );
+  }
   if (kind === 'image') return <ImageAttachment attachment={attachment} localUrl={localUrl} />;
   if (kind === 'video') return <VideoAttachment attachment={attachment} localUrl={localUrl} />;
   if (kind === 'audio' || kind === 'voice') return <AudioAttachment attachment={attachment} localUrl={localUrl} tone={tone} />;

@@ -12,6 +12,7 @@ import {
 import { formatDate } from '../../../utils/format.js';
 import s from './messages.module.css';
 import r from './rooms.module.css';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 const TYPE_LABELS = { halaqa: 'غرفة حلقة', admin_teachers: 'الإدارة والمعلمون', admin_supervisors: 'الإدارة والمشرفون' };
 const STATUS_TONE = { active: 'success', paused: 'warning', closed: 'neutral' };
@@ -70,7 +71,7 @@ export default function ChatRoomsPage() {
                   <span className={`${s.avatar} ${s.avatarRoom}`} aria-hidden="true">{room.type === 'halaqa' ? <BookOpenCheck size={18} /> : <Users size={18} />}</span>
                   <span className={s.itemBody}>
                     <strong>{room.title}</strong>
-                    <small className={s.subtle}>{TYPE_LABELS[room.type]}{room.autoMembers ? ' · العضوية تلقائية' : ''} · {room.memberCount} عضو</small>
+                    <small className={s.subtle}>{room.program ? 'مجموعة برنامج' : TYPE_LABELS[room.type]}{room.autoMembers ? ' · العضوية تلقائية' : ''} · {room.memberCount} عضو</small>
                   </span>
                   <Badge tone={STATUS_TONE[room.status]}>{STATUS_LABEL[room.status]}</Badge>
                 </button>
@@ -85,6 +86,7 @@ export default function ChatRoomsPage() {
 }
 
 function RoomDetail({ id, onBack }) {
+  const { confirm } = useDialogs();
   const [room, setRoom] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -112,7 +114,7 @@ function RoomDetail({ id, onBack }) {
         <div>
           <button type="button" className={s.linkBtn} onClick={onBack}><ArrowRight size={14} aria-hidden="true" />كل الغرف</button>
           <h2>{room.title} <Badge tone={STATUS_TONE[room.status]}>{STATUS_LABEL[room.status]}</Badge></h2>
-          <p className={s.subtle}>{TYPE_LABELS[room.type]}{room.autoMembers ? ' · العضوية تتحدث تلقائيًا من الحلقة/الأدوار' : ''}{halaqaStopped ? ' · الحلقة متوقفة' : ''}</p>
+          <p className={s.subtle}>{room.program ? 'مجموعة برنامج' : TYPE_LABELS[room.type]}{room.autoMembers ? ' · العضوية تتحدث تلقائيًا من الحلقة/الأدوار' : ''}{halaqaStopped ? ' · الحلقة متوقفة' : ''}</p>
         </div>
         <Link to={`/dashboard/messages/${room.id}`} className={s.secondaryBtn}><MessageSquareText size={16} aria-hidden="true" />فتح المحادثة</Link>
       </header>
@@ -123,7 +125,7 @@ function RoomDetail({ id, onBack }) {
         <div className={s.row}>
           {room.status !== 'active' && <button type="button" className={s.secondaryBtn} disabled={busy || halaqaStopped} onClick={() => act(() => updateChatRoom(id, { status: 'active' }), 'تم تفعيل الغرفة')}>تفعيل الغرفة</button>}
           {room.status === 'active' && <button type="button" className={s.secondaryBtn} disabled={busy} onClick={() => act(() => updateChatRoom(id, { status: 'paused' }), 'تم إيقاف الغرفة مؤقتًا. الأعضاء يقرؤون فقط.')}>إيقاف مؤقت</button>}
-          {room.status !== 'closed' && <button type="button" className={`${s.secondaryBtn} ${r.danger}`} disabled={busy} onClick={() => window.confirm('إغلاق الغرفة؟ يبقى السجل للاطلاع ولا يمكن الإرسال.') && act(() => updateChatRoom(id, { status: 'closed' }), 'تم إغلاق الغرفة')}>إغلاق الغرفة</button>}
+          {room.status !== 'closed' && <button type="button" className={`${s.secondaryBtn} ${r.danger}`} disabled={busy} onClick={async () => (await confirm({ title: 'إغلاق الغرفة؟', description: 'إغلاق الغرفة؟ يبقى السجل للاطلاع ولا يمكن الإرسال.', confirmLabel: 'إغلاق الغرفة' })) && act(() => updateChatRoom(id, { status: 'closed' }), 'تم إغلاق الغرفة')}>إغلاق الغرفة</button>}
         </div>
         <p className={s.hint}>الإيقاف والإغلاق يجعلان الغرفة للقراءة فقط، والرسائل لا تُحذف. {room.type === 'halaqa' ? 'غرفة الحلقة تُغلق تلقائيًا عند إيقاف الحلقة وتعود عند تفعيلها.' : ''}</p>
       </Card>
@@ -146,7 +148,7 @@ function RoomDetail({ id, onBack }) {
                 <small className={s.subtle}>{m.user?.roleLabel} · {m.source === 'manual' ? `أضافه ${m.addedBy || 'الإدارة'}` : 'تلقائي'}{m.user && !m.user.active ? ' · حساب موقوف' : ''}</small>
               </span>
               <button type="button" className={`${s.iconBtnSm} ${r.danger}`} disabled={busy}
-                onClick={() => window.confirm(`إزالة ${m.user?.name} من الغرفة؟ يفقد الوصول للرسائل، ويبقى السجل.`) && act(() => removeRoomMember(id, m.user.id), `تمت إزالة ${m.user?.name}`)}
+                onClick={async () => (await confirm({ title: 'إزالة العضو من الغرفة؟', description: `إزالة ${m.user?.name} من الغرفة؟ يفقد الوصول للرسائل، ويبقى السجل.`, confirmLabel: 'إزالة' })) && act(() => removeRoomMember(id, m.user.id), `تمت إزالة ${m.user?.name}`)}
                 aria-label={`إزالة ${m.user?.name}`}><UserMinus size={16} aria-hidden="true" /></button>
             </li>
           ))}

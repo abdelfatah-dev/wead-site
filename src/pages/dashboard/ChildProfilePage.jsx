@@ -20,6 +20,7 @@ import {
 import teacherStyles from './teacher/teacher.module.css';
 import c from '../../components/dashboard/children/children.module.css';
 import s from './family/family.module.css';
+import ReportExportPanel from '../../components/report/ReportExportPanel.jsx';
 
 const TABS = [
   { key: 'overview', label: 'نظرة عامة' },
@@ -94,6 +95,7 @@ export default function ChildProfilePage() {
       {tab === 'attendance' && <AttendancePanel key={child.id} load={(q) => getChildAttendance(child.id, q)} />}
       {tab === 'homework' && <HomeworkPanel key={child.id} load={(q) => getChildHomework(child.id, q)} />}
       {tab === 'report' && <ReportPanel key={child.id} load={(q) => getChildReport(child.id, q)} />}
+      {tab === 'report' && <ReportExportPanel key={`export-${child.id}`} studentId={child.id} />}
       {tab === 'records' && <ChildHistory key={child.id} childId={child.id} />}
       {tab === 'requests' && <ChildRequests key={child.id} childId={child.id} />}
     </div>

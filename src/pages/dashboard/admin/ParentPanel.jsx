@@ -8,9 +8,11 @@ import { getUser, resetUserPassword, updateStudentRaw } from '../../../services/
 import { CredentialsNotice, FormFields } from './shared.jsx';
 import { useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 // بيانات ولي الأمر داخل ملف الطالب + استعادة الدخول بكلمة مرور مؤقتة
 export default function ParentPanel({ parentId, currentStudentId, onParentChanged }) {
+  const { confirm } = useDialogs();
   const { data: parent, loading, error, reload } = useLoader(() => getUser(parentId), [parentId]);
   const [credentials, setCredentials] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -21,9 +23,7 @@ export default function ParentPanel({ parentId, currentStudentId, onParentChange
   if (error || !parent) return <Card title="ولي الأمر"><EmptyState icon={UserRound}>{error || 'تعذر تحميل بيانات ولي الأمر.'}</EmptyState></Card>;
 
   const resetPassword = async () => {
-    const confirmed = window.confirm(
-      `إصدار كلمة مرور مؤقتة جديدة لـ ${parent.name}؟\nستتوقف كلمة المرور الحالية ويُسجَّل خروجه من كل الأجهزة.`,
-    );
+    const confirmed = (await confirm({ title: 'كلمة مرور مؤقتة جديدة؟', description: `إصدار كلمة مرور مؤقتة جديدة لـ ${parent.name}؟\nستتوقف كلمة المرور الحالية ويُسجَّل خروجه من كل الأجهزة.`, confirmLabel: 'إصدار كلمة المرور' }));
     if (!confirmed) return;
     try {
       setResetting(true);

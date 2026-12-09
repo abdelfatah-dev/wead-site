@@ -12,6 +12,7 @@ import SubscriptionPanel from './SubscriptionPanel.jsx';
 import ParentPanel from './ParentPanel.jsx';
 import StudentAccountPanel from './StudentAccountPanel.jsx';
 import styles from '../AdminDirectoryPage.module.css';
+import ReportExportPanel from '../../../components/report/ReportExportPanel.jsx';
 
 function EditStudentForm({ student, onSaved, onCancel }) {
   const halaqas = useLoader(() => listHalaqas(), []);
@@ -106,6 +107,7 @@ export default function StudentDetail({ id }) {
       )}
       <StudentAccountPanel student={student} />
       <SubscriptionPanel studentId={student._id} />
+      <ReportExportPanel studentId={student._id} />
     </div>
   );
 }

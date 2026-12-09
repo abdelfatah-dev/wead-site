@@ -4,6 +4,7 @@ import { navItemsFor } from "../../config/navigation.js";
 import styles from "./Sidebar.module.css";
 import { getUserRole, logout } from "../../services/api.js";
 import { useChat } from "../../context/ChatContext.jsx";
+import { InstallAppButton } from "../pwa/PwaUi.jsx";
 
 export default function Sidebar({
   collapsed,
@@ -82,6 +83,7 @@ export default function Sidebar({
       </nav>
 
       <div className={styles.footer}>
+        {!collapsed && <InstallAppButton />}
         <button
           type="button"
           className={`${styles.link} ${styles.logout}`}

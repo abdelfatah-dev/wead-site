@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpenCheck, Plus, Search, Settings2, Users } from 'lucide-react';
+import { BookOpenCheck, Layers, Plus, Search, Settings2, Users } from 'lucide-react';
 import { getUserRole } from '../../../services/api.js';
 import { normalizeSearch } from '../../../utils/search.js';
 import { formatListTime } from './chatUtils.js';
@@ -49,7 +49,7 @@ export default function ConversationList({ conversations, loading, error, active
       ) : (
         <ul className={s.items}>
           {list.map((c) => {
-            const Icon = ROOM_ICON[c.type];
+            const Icon = c.program ? Layers : ROOM_ICON[c.type];
             const last = c.lastMessage;
             return (
               <li key={c.id}>

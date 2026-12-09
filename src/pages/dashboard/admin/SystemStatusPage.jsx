@@ -7,6 +7,7 @@ import Card from '../../../components/dashboard/Card.jsx';
 import { API_URL, getSystemStatus, pingApi } from '../../../services/api.js';
 import { formatDate, formatNumber } from '../../../utils/format.js';
 import styles from './SystemStatusPage.module.css';
+import { JobsPanel, RemindersPanel } from './OpsPanels.jsx';
 
 const REFRESH_MS = 30000;
 const HISTORY_SIZE = 30;
@@ -309,6 +310,10 @@ export default function SystemStatusPage() {
             <p className={styles.muted}>{error || 'جاري التحميل...'}</p>
           )}
         </Card>
+      </div>
+      <div className={styles.opsGrid}>
+        <RemindersPanel />
+        <JobsPanel />
       </div>
     </div>
   );

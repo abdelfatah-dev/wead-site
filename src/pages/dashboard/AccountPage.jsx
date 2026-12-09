@@ -6,6 +6,7 @@ import { ROLE_LABELS } from '../../config/navigation.js';
 import { getStoredUser, updateMe } from '../../services/api.js';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
 import s from './family/family.module.css';
+import { AppDevicePanel } from '../../components/pwa/PwaUi.jsx';
 
 // الحساب: تعديل الاسم فقط. الهاتف (وسيلة الدخول) والأبناء المرتبطون تعدلهم الإدارة.
 export default function AccountPage() {
@@ -52,6 +53,7 @@ export default function AccountPage() {
           )}
           <p className={s.note}>{isStudent ? 'لتعديل بياناتك تواصل مع المعلم أو إدارة المركز.' : 'لتغيير رقم الهاتف تواصل مع إدارة المركز، لأنه وسيلة الدخول إلى حسابك.'}</p>
         </Card>
+        <AppDevicePanel className={s.span12} />
         <Card title="الأمان" className={s.span6}>
           <p className={s.sentence}>غيّر كلمة المرور إذا شعرت أن أحدًا آخر يعرفها. سيتم تسجيل الخروج من الأجهزة الأخرى.</p>
           <Link to="/change-password" className={s.btn}><KeyRound size={16} aria-hidden="true" />تغيير كلمة المرور</Link>

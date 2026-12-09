@@ -19,6 +19,7 @@ import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 
@@ -34,6 +35,7 @@ function recordSummary(record) {
 
 // جلسة الحلقة: الحضور الجماعي ثم التسميع والتقييم لكل طالب ثم إنهاء الجلسة
 export default function SessionPage() {
+  const { confirm } = useDialogs();
   const { sessionId } = useParams();
   const { data, loading, error, reload, setData } = useLoader(() => getSession(sessionId), [sessionId]);
   const [tab, setTab] = useState(null);
@@ -154,8 +156,8 @@ export default function SessionPage() {
     }
   };
 
-  const toggleStudent = (id) => {
-    if (openId && openId !== id && !window.confirm('أغلق متابعة الطالب الحالي؟ التعديلات غير المحفوظة ستضيع.')) return;
+  const toggleStudent = async (id) => {
+    if (openId && openId !== id && !(await confirm({ title: 'إغلاق متابعة الطالب؟', description: 'أغلق متابعة الطالب الحالي؟ التعديلات غير المحفوظة ستضيع.', confirmLabel: 'إغلاق دون حفظ' }))) return;
     setOpenId(openId === id ? null : id);
     setFlash('');
   };

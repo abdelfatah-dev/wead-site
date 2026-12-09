@@ -8,9 +8,11 @@ import { getUser, listStudentsPage, resetUserPassword, updateStudentRaw, updateU
 import { CredentialsNotice, FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 // ملف ولي الأمر: البيانات، الأبناء، ربط طالب موجود، إضافة ابن، واستعادة الدخول
 export default function ParentDetail({ id }) {
+  const { confirm } = useDialogs();
   const navigate = useNavigate();
   const { data: parent, loading, error, reload, setData } = useLoader(() => getUser(id), [id]);
   const [editing, setEditing] = useState(false);
@@ -29,7 +31,7 @@ export default function ParentDetail({ id }) {
   }
 
   const reset = async () => {
-    if (!window.confirm(`إصدار كلمة مرور مؤقتة جديدة لـ ${parent.name}؟\nستتوقف كلمة المرور الحالية ويُسجَّل خروجه من كل الأجهزة.`)) return;
+    if (!(await confirm({ title: 'كلمة مرور مؤقتة جديدة؟', description: `إصدار كلمة مرور مؤقتة جديدة لـ ${parent.name}؟\nستتوقف كلمة المرور الحالية ويُسجَّل خروجه من كل الأجهزة.`, confirmLabel: 'إصدار كلمة المرور' }))) return;
     try {
       setActionError('');
       setCredentials(await resetUserPassword(parent._id));
@@ -112,6 +114,7 @@ export default function ParentDetail({ id }) {
 
 // البحث عن طالب مسجل وربطه بولي الأمر (تصحيح الربط الخاطئ أو إضافة أخ)
 function LinkStudent({ parent, onLinked }) {
+  const { confirm } = useDialogs();
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState([]);
   const [state, setState] = useState({ busy: false, error: '' });
@@ -129,7 +132,7 @@ function LinkStudent({ parent, onLinked }) {
 
   const link = async (student) => {
     const from = student.parent?.name;
-    if (!window.confirm(`ربط ${student.fullName} بحساب ${parent.name}؟${from ? `\nسيتم فكه من حساب ${from}.` : ''}`)) return;
+    if (!(await confirm({ title: 'ربط الطالب بولي الأمر؟', description: `ربط ${student.fullName} بحساب ${parent.name}؟${from ? `\nسيتم فكه من حساب ${from}.` : ''}`, confirmLabel: 'ربط الطالب' }))) return;
     try {
       setState({ busy: true, error: '' });
       await updateStudentRaw(student._id, { parent: parent._id });

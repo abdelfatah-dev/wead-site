@@ -38,6 +38,8 @@ import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
 } from './services/api.js';
 import { pageTitle } from './utils/pageTitle.js';
+import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
+import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 
 function ProtectedRoute({ children }) {
   if (!hasSession()) return <Navigate to="/" replace />;
@@ -105,6 +107,9 @@ function SessionEvents() {
 export default function App() {
   return (
     <BrowserRouter>
+      <DialogProvider>
+      <ConnectionBanner />
+      <UpdateNotice />
       <SessionEvents />
       <DocumentTitle />
       <Routes>
@@ -160,6 +165,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </DialogProvider>
     </BrowserRouter>
   );
 }

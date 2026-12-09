@@ -17,6 +17,7 @@ import { DELIVERY, ENROLLMENT_STATUS, PROGRAM_STATUS, datesText } from './progra
 import s from '../family/family.module.css';
 import p from './programs.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
 export default function ProgramsPage() {
   const role = getUserRole();
@@ -172,6 +173,7 @@ function TypesModal({ onClose }) {
 
 // ===== ولي الأمر =====
 function EnrollmentCard({ item, onChanged, parent }) {
+  const { confirm } = useDialogs();
   const [reply, setReply] = useState('');
   const [state, setState] = useState({ busy: false, error: '', message: '' });
   const status = ENROLLMENT_STATUS[item.status];
@@ -210,7 +212,7 @@ function EnrollmentCard({ item, onChanged, parent }) {
       )}
       {parent && pending && (
         <button type="button" className={`${s.linkBtn}`} style={{ color: 'var(--color-danger)', justifySelf: 'start' }} disabled={state.busy}
-          onClick={() => window.confirm('سحب طلب التسجيل؟') && act(() => cancelEnrollment(item._id))}>سحب الطلب</button>
+          onClick={async () => (await confirm({ title: 'سحب طلب التسجيل؟', description: 'سحب طلب التسجيل؟', confirmLabel: 'سحب الطلب' })) && act(() => cancelEnrollment(item._id))}>سحب الطلب</button>
       )}
       {state.error && <p className={s.error} role="alert">{state.error}</p>}
       {state.message && <p className={s.success}>{state.message}</p>}

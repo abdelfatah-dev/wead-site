@@ -27,7 +27,6 @@ export const NAV_ITEMS = [
   { key: 'my-homework', label: 'واجباتي', to: '/dashboard/homework', icon: ClipboardList, ready: true, roles: STUDENT },
   { key: 'my-progress', label: 'حفظي وتقدمي', to: '/dashboard/progress', icon: TrendingUp, ready: true, roles: STUDENT },
   { key: 'notifications', label: 'الإشعارات', to: '/dashboard/notifications', icon: Bell, ready: true, roles: [...PARENT, ...STUDENT] },
-  { key: 'account', label: 'حسابي', to: '/dashboard/account', icon: UserRound, ready: true, roles: [...PARENT, ...STUDENT] },
   // المعلم والمشرف (labels: تسمية مختلفة حسب الدور)
   { key: 'edu-halaqas', label: 'حلقاتي', labels: { supervisor: 'الحلقات' }, to: '/dashboard/halaqas', icon: BookOpenCheck, ready: true, roles: EDUCATORS },
   { key: 'edu-students', label: 'طلابي', labels: { supervisor: 'الطلاب' }, to: '/dashboard/students', icon: Users, ready: true, roles: EDUCATORS },
@@ -39,6 +38,8 @@ export const NAV_ITEMS = [
   { key: 'admin-parents', label: 'أولياء الأمور', to: '/dashboard/admin/parents', icon: UserRound, roles: ADMIN, ready: true },
   { key: 'admin-audit', label: 'سجل العمليات', to: '/dashboard/audit', icon: History, roles: ADMIN, ready: true },
   { key: 'system', label: 'حالة النظام', to: '/dashboard/system', icon: Activity, roles: ADMIN, ready: true },
+  // حسابي (للجميع): البيانات الشخصية وكلمة المرور وتطبيق واعد وإشعارات الجهاز
+  { key: 'account', label: 'حسابي', to: '/dashboard/account', icon: UserRound, ready: true },
   // غير جاهزة بعد (لا تظهر في القائمة ولا لها مسار)
   { key: 'payments', label: 'الاشتراكات والمدفوعات', to: '/dashboard/payments', icon: CreditCard, phase: 4, roles: PARENT },
 ];

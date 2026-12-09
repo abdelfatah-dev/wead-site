@@ -17,6 +17,7 @@ import {
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
+import ReportExportPanel from '../../../components/report/ReportExportPanel.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const CHECK_OPTIONS = [['done', 'أنجزه'], ['partial', 'جزئيًا'], ['not_done', 'لم ينجزه']];
@@ -187,6 +188,7 @@ export default function StudentProfilePage() {
           </>
         ) : <EmptyState>لا توجد متابعات مسجلة بعد.</EmptyState>}
       </Card>
+      <ReportExportPanel studentId={studentId} />
     </div>
   );
 }

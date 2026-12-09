@@ -141,6 +141,9 @@ export default function Thread({ conversationId, onChanged }) {
       }
     } else if (event === 'deleted') {
       setMessages((list) => list.map((m) => (String(m.id) === String(data.messageId) ? { ...m, deleted: true, text: null, attachment: null } : m)));
+    } else if (event === 'attachment') {
+      // نتيجة فحص الفيروسات وصلت: تحديث حالة المرفق في الرسائل المعروضة
+      setMessages((list) => list.map((m) => (m.attachment && String(m.attachment.id) === String(data.attachmentId) ? { ...m, attachment: { ...m.attachment, scanStatus: data.scanStatus } } : m)));
     } else if (event === 'read') {
       setConversation((c) => (c ? { ...c, otherReadAt: data.at } : c));
     } else if (event === 'conversations') {
