@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import LoginPage from './pages/LoginPage.jsx';
+import { loginWithNext, safeNext } from './utils/safeNext.js';
 import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 
 import DashboardLayout from './pages/dashboard/DashboardLayout.jsx';
@@ -42,7 +43,8 @@ import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
 import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 
 function ProtectedRoute({ children }) {
-  if (!hasSession()) return <Navigate to="/" replace />;
+  const location = useLocation();
+  if (!hasSession()) return <Navigate to={loginWithNext(location)} replace />;
   // كلمة المرور المؤقتة لازم تتغير الأول (والـbackend بيرفض باقي الطلبات لحد ما تتغير)
   if (mustChangePassword()) return <Navigate to="/change-password" replace />;
   return children;
@@ -81,6 +83,22 @@ function DocumentTitle() {
   return null;
 }
 
+// الضغط على إشعار الجهاز والتطبيق مفتوح: الـService Worker يطلب التنقل داخل التطبيق بلا إعادة تحميل
+function PushNavigation() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const onMessage = (event) => {
+      if (event.data?.type !== 'waed:navigate') return;
+      const next = safeNext(event.data.url);
+      if (next && next !== window.location.pathname + window.location.search) navigate(next);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [navigate]);
+  return null;
+}
+
 // انتهاء الجلسة أو طلب تغيير كلمة المرور من أي صفحة → توجيه واحد واضح بدون حلقات
 function SessionEvents() {
   const navigate = useNavigate();
@@ -88,7 +106,9 @@ function SessionEvents() {
 
   useEffect(() => {
     const onExpired = () => {
-      if (pathname !== '/') navigate('/', { replace: true, state: { sessionExpired: true } });
+      // بعد إعادة الدخول يعود المستخدم لنفس المكان (إن كان مسارًا داخليًا آمنًا)
+      // نقرأ المسار الحالي فعليًا: عدة طلبات قد تفشل معًا، وأولها ينقل لصفحة الدخول فلا نُسقط next بالثاني
+      if (window.location.pathname !== '/') navigate(loginWithNext(window.location), { replace: true, state: { sessionExpired: true } });
     };
     const onPasswordChange = () => {
       if (pathname !== '/change-password') navigate('/change-password', { replace: true });
@@ -111,6 +131,7 @@ export default function App() {
       <ConnectionBanner />
       <UpdateNotice />
       <SessionEvents />
+      <PushNavigation />
       <DocumentTitle />
       <Routes>
         <Route path="/" element={<LoginPage />} />

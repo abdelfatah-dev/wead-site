@@ -437,6 +437,8 @@ export const updateReminderSettings = (body) => request('/admin/ops/reminders', 
 export const getJobsStatus = () => request('/admin/ops/jobs');
 
 // ===== إشعارات الجهاز (Web Push) =====
-export const pushConfig = () => request('/push/config');
+export const pushConfig = (endpoint) => request(`/push/config${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ''}`);
+// إعداد هذا الجهاز فقط: إظهار نص الرسالة في الإشعار (مغلق افتراضيًا)
+export const pushPreferences = (endpoint, preview) => request('/push/preferences', withBody('POST', { endpoint, preview }));
 export const pushSubscribe = (subscription) => request('/push/subscribe', withBody('POST', { subscription }));
 export const pushUnsubscribe = (endpoint) => request('/push/unsubscribe', withBody('POST', { endpoint }));

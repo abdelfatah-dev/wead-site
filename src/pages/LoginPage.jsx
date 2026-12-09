@@ -10,6 +10,7 @@ import Footer from '../components/layout/Footer.jsx';
 import BrandPanel from '../components/layout/BrandPanel.jsx';
 import styles from './LoginPage.module.css';
 import { clearSession, login, saveSession } from '../services/api.js';
+import { safeNext } from '../utils/safeNext.js';
 
 function validate({ username, password }) {
   const errors = {};
@@ -55,7 +56,9 @@ export default function LoginPage() {
         setNotice('هذا الحساب لا يملك بوابة في المنصة. تواصل مع إدارة المركز.');
         return;
       }
-      navigate(data.user.passwordChangeRequired ? '/change-password' : '/dashboard', { replace: true });
+      // العودة للوجهة الأصلية (إشعار/رابط) بعد التحقق أنها مسار داخلي آمن؛ الصلاحية تتحقق منها الصفحة نفسها عبر الـAPI
+      const next = safeNext(new URLSearchParams(location.search).get('next'));
+      navigate(data.user.passwordChangeRequired ? '/change-password' : next || '/dashboard', { replace: true });
     } catch (error) {
       setNotice(error.message);
     } finally {

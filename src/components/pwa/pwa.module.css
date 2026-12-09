@@ -28,3 +28,7 @@
 .sep { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--color-border); }
 .pushRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .cardTitle { display: inline-flex; align-items: center; gap: 8px; }
+.previewRow { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; }
+.previewRow input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--color-teal); flex: none; }
+.previewRow > span { display: grid; gap: 2px; }
+.previewRow .hint { display: block; }

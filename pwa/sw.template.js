@@ -49,29 +49,56 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// إشعارات الجهاز: نص عام دائمًا (لا محتوى خاص على شاشة القفل)
+// ===== إشعارات الجهاز =====
+// الوجهة: مسار داخلي في واعد فقط (المعرفات يولدها الخادم). أي قيمة أخرى ← صفحة الإشعارات.
+const SAFE_PATH = /^\/dashboard(\/[A-Za-z0-9_-]+)*\/?$/;
+const SAFE_QUERY = /^(\?[A-Za-z0-9_=&-]{0,80})?$/;
+function safeTarget(raw) {
+  try {
+    const url = new URL(raw || '/dashboard', self.location.origin);
+    if (url.origin !== self.location.origin || !SAFE_PATH.test(url.pathname) || !SAFE_QUERY.test(url.search)) return '/dashboard/notifications';
+    return url.pathname + url.search;
+  } catch {
+    return '/dashboard/notifications';
+  }
+}
+
+// النص يأتي جاهزًا من الخادم (اسم المرسل والغرفة، دون محتوى إلا بإذن صريح للجهاز). لا تخزين لأي بيانات هنا.
 self.addEventListener('push', (event) => {
   let data;
   try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
-  event.waitUntil(self.registration.showNotification(data.title || 'واعد', {
-    body: data.body || 'لديك إشعار جديد',
+  const title = typeof data.title === 'string' && data.title ? data.title.slice(0, 80) : 'واعد';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: typeof data.body === 'string' ? data.body.slice(0, 240) : 'لديك إشعار جديد',
     icon: '/icons/icon-192.png',
     badge: '/icons/maskable-192.png',
-    tag: data.tag || 'waed',
+    tag: typeof data.tag === 'string' ? data.tag.slice(0, 80) : 'waed',
     renotify: true,
+    timestamp: Date.now(),
     lang: 'ar',
     dir: 'rtl',
-    data: { url: typeof data.url === 'string' && data.url.startsWith('/dashboard') ? data.url : '/dashboard' },
+    data: { url: safeTarget(data.url) },
   }));
 });
 
+// الضغط: نافذة واعد مفتوحة ← تركيز وتنقل داخلها بلا إعادة تحميل (لا تبويبات مكررة). لا نوافذ ← نافذة جديدة.
+// الوجهة تُفتح داخل التطبيق فقط؛ التحقق من الجلسة والصلاحية تقوم به الصفحة نفسها عبر الـAPI.
+async function openTarget(raw) {
+  const target = safeTarget(raw);
+  const windows = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+    .filter((client) => new URL(client.url).origin === self.location.origin);
+  // client.url لا يتحدث مع تنقل الـSPA، لذا لا نعتمد عليه: نرسل الوجهة للنافذة، والتطبيق يتجاهلها إن كان عليها بالفعل
+  const client = windows.find((c) => c.focused) || windows.find((c) => c.visibilityState === 'visible') || windows[0];
+  if (client) {
+    await client.focus().catch(() => {});
+    client.postMessage({ type: 'waed:navigate', url: target });
+    return 'navigated';
+  }
+  await self.clients.openWindow(target);
+  return 'opened';
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || '/dashboard', self.location.origin).href;
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find((client) => client.url.startsWith(self.location.origin));
-    if (existing) { await existing.focus(); return existing.navigate(target); }
-    return self.clients.openWindow(target);
-  })());
+  event.waitUntil(openTarget(event.notification.data?.url));
 });

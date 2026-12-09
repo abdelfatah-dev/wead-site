@@ -6,6 +6,7 @@ import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import { usePwa } from '../../pwa/usePwa.js';
 import { applyUpdate, promptInstall } from '../../pwa/pwa.js';
 import { currentSubscription, disablePush, enablePush, pushSupported } from '../../pwa/push.js';
+import { pushConfig, pushPreferences } from '../../services/api.js';
 import s from './pwa.module.css';
 
 // خطوات التثبيت على iPhone/iPad (Safari لا يدعم نافذة التثبيت التلقائية)
@@ -100,16 +101,42 @@ export function AppDevicePanel({ className }) {
   const { standalone, canInstall, ios } = usePwa();
   const { toast } = useDialogs();
   const [push, setPush] = useState({ checked: false, on: false, busy: false });
+  // معاينة المحتوى: إعداد لكل جهاز، مغلق افتراضيًا (null = غير معروف بعد)
+  const [preview, setPreview] = useState({ value: null, busy: false });
   const supported = pushSupported();
+  const loadPreview = async () => {
+    const sub = await currentSubscription().catch(() => null);
+    if (!sub) return setPreview({ value: null, busy: false });
+    const data = await pushConfig(sub.endpoint).catch(() => null);
+    setPreview({ value: data?.device ? Boolean(data.device.preview) : null, busy: false });
+  };
   useEffect(() => {
     if (!supported) return;
-    currentSubscription().then((sub) => setPush({ checked: true, on: Boolean(sub) && Notification.permission === 'granted', busy: false })).catch(() => setPush({ checked: true, on: false, busy: false }));
+    currentSubscription().then((sub) => {
+      const on = Boolean(sub) && Notification.permission === 'granted';
+      setPush({ checked: true, on, busy: false });
+      if (on) loadPreview();
+    }).catch(() => setPush({ checked: true, on: false, busy: false }));
   }, [supported]);
+  const togglePreview = async () => {
+    const sub = await currentSubscription().catch(() => null);
+    if (!sub) return;
+    const next = !preview.value;
+    setPreview((p) => ({ ...p, busy: true }));
+    try {
+      await pushPreferences(sub.endpoint, next);
+      setPreview({ value: next, busy: false });
+      toast(next ? 'سيظهر جزء من نص الرسالة في إشعارات هذا الجهاز' : 'أصبحت الإشعارات بنص عام لا يكشف المحتوى');
+    } catch (err) {
+      setPreview((p) => ({ ...p, busy: false }));
+      toast(err.message, 'error');
+    }
+  };
   const toggle = async () => {
     setPush((p) => ({ ...p, busy: true }));
     try {
-      if (push.on) { await disablePush(); setPush({ checked: true, on: false, busy: false }); toast('تم إيقاف إشعارات هذا الجهاز'); }
-      else { await enablePush(); setPush({ checked: true, on: true, busy: false }); toast('تم تفعيل إشعارات هذا الجهاز'); }
+      if (push.on) { await disablePush(); setPush({ checked: true, on: false, busy: false }); setPreview({ value: null, busy: false }); toast('تم إيقاف إشعارات هذا الجهاز'); }
+      else { await enablePush(); setPush({ checked: true, on: true, busy: false }); loadPreview(); toast('تم تفعيل إشعارات هذا الجهاز'); }
     } catch (err) {
       setPush((p) => ({ ...p, busy: false }));
       toast(err.message, 'error');
@@ -128,7 +155,7 @@ export function AppDevicePanel({ className }) {
         <div className={s.pushRow}>
           <div>
             <strong>إشعارات الجهاز</strong>
-            <p className={s.hint}>تنبيه عند وصول رسالة أو موعد واجب، بنص عام لا يكشف المحتوى على شاشة القفل.</p>
+            <p className={s.hint}>تنبيه عند وصول رسالة أو واجب أو طلب، يوضح المرسل ومكان الرسالة دون نصها. الضغط عليه يفتح الصفحة المعنية مباشرة.</p>
             {!supported && <p className={s.warn}>{ios && !standalone ? 'على iPhone تعمل الإشعارات بعد تثبيت واعد على الشاشة الرئيسية (iOS 16.4 أو أحدث).' : 'هذا المتصفح لا يدعم إشعارات الجهاز.'}</p>}
           </div>
           {supported && (
@@ -138,6 +165,15 @@ export function AppDevicePanel({ className }) {
             </button>
           )}
         </div>
+        {push.on && preview.value !== null && (
+          <label className={s.previewRow}>
+            <input type="checkbox" checked={preview.value} onChange={togglePreview} disabled={preview.busy} />
+            <span>
+              <strong>إظهار نص الرسالة في الإشعار</strong>
+              <span className={s.hint}>عند التفعيل يظهر جزء من نص الرسالة على هذا الجهاز فقط، وقد يراه من يرى شاشة القفل. اتركه مغلقًا إن كان الجهاز مشتركًا.</span>
+            </span>
+          </label>
+        )}
       </div>
     </Card>
   );
