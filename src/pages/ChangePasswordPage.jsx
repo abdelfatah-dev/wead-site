@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import PasswordField from '../components/ui/PasswordField.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -9,11 +9,13 @@ import Footer from '../components/layout/Footer.jsx';
 import BrandPanel from '../components/layout/BrandPanel.jsx';
 import { changePassword, logout, mustChangePassword } from '../services/api.js';
 import styles from './LoginPage.module.css';
+import { nextFromSearch } from '../utils/safeNext.js';
 
 const MIN_LENGTH = 8;
 
 export default function ChangePasswordPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   // إلزامي: كلمة مؤقتة صادرة من الإدارة. اختياري: المستخدم عايز يغيّر كلمته بنفسه.
   const [required] = useState(mustChangePassword);
   const [values, setValues] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -34,7 +36,8 @@ export default function ChangePasswordPage() {
     try {
       setLoading(true);
       await changePassword(values.currentPassword, values.newPassword);
-      navigate('/dashboard', { replace: true, state: { passwordChanged: true } });
+      // العودة للوجهة الأصلية (إشعار/رابط) إن كانت مسارًا داخليًا آمنًا، وإلا الرئيسية
+      navigate(nextFromSearch(location.search) || '/dashboard', { replace: true, state: { passwordChanged: true } });
     } catch (error) {
       // المدخلات تفضل كما هي علشان المستخدم يصحح بس الخطأ
       setNotice(error.message);

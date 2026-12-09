@@ -10,7 +10,7 @@ import Footer from '../components/layout/Footer.jsx';
 import BrandPanel from '../components/layout/BrandPanel.jsx';
 import styles from './LoginPage.module.css';
 import { clearSession, login, saveSession } from '../services/api.js';
-import { safeNext } from '../utils/safeNext.js';
+import { nextFromSearch, withNext } from '../utils/safeNext.js';
 
 function validate({ username, password }) {
   const errors = {};
@@ -57,8 +57,9 @@ export default function LoginPage() {
         return;
       }
       // العودة للوجهة الأصلية (إشعار/رابط) بعد التحقق أنها مسار داخلي آمن؛ الصلاحية تتحقق منها الصفحة نفسها عبر الـAPI
-      const next = safeNext(new URLSearchParams(location.search).get('next'));
-      navigate(data.user.passwordChangeRequired ? '/change-password' : next || '/dashboard', { replace: true });
+      // ولو كلمة المرور مؤقتة: الوجهة تنتقل مع صفحة التغيير وتُستعاد بعد نجاحه
+      const next = nextFromSearch(location.search);
+      navigate(data.user.passwordChangeRequired ? withNext('/change-password', next) : next || '/dashboard', { replace: true });
     } catch (error) {
       setNotice(error.message);
     } finally {

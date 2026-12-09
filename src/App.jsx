@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import LoginPage from './pages/LoginPage.jsx';
-import { loginWithNext, safeNext } from './utils/safeNext.js';
+import { loginWithNext, safeNext, withNext } from './utils/safeNext.js';
 import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 
 import DashboardLayout from './pages/dashboard/DashboardLayout.jsx';
@@ -46,7 +46,7 @@ function ProtectedRoute({ children }) {
   const location = useLocation();
   if (!hasSession()) return <Navigate to={loginWithNext(location)} replace />;
   // كلمة المرور المؤقتة لازم تتغير الأول (والـbackend بيرفض باقي الطلبات لحد ما تتغير)
-  if (mustChangePassword()) return <Navigate to="/change-password" replace />;
+  if (mustChangePassword()) return <Navigate to={withNext('/change-password', location.pathname + location.search)} replace />;
   return children;
 }
 
@@ -111,7 +111,7 @@ function SessionEvents() {
       if (window.location.pathname !== '/') navigate(loginWithNext(window.location), { replace: true, state: { sessionExpired: true } });
     };
     const onPasswordChange = () => {
-      if (pathname !== '/change-password') navigate('/change-password', { replace: true });
+      if (pathname !== '/change-password') navigate(withNext('/change-password', window.location.pathname + window.location.search), { replace: true });
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     window.addEventListener(PASSWORD_CHANGE_EVENT, onPasswordChange);
