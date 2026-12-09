@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
 
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, children, size }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(onClose);
 
@@ -27,7 +27,7 @@ export default function Modal({ title, onClose, children }) {
 
   return createPortal(
     <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+      <div ref={dialogRef} className={`${styles.dialog} ${size === 'sm' ? styles.small : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <header className={styles.head}>
           <h2 className={styles.title}>{title}</h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label="إغلاق">

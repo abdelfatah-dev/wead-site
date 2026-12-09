@@ -33,3 +33,5 @@
 }
 .close:hover { background: var(--color-field-bg); }
 .body { padding: 22px 24px 26px; overflow-y: auto; }
+/* نافذة تأكيد صغيرة */
+.small { width: min(440px, 100%); }

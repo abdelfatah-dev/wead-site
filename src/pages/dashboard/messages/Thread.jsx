@@ -2,6 +2,8 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight, BookOpenCheck, Search, Users, X } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal.jsx';
+import ConfirmDialog from '../../../components/dashboard/ConfirmDialog.jsx';
+import Toast from '../../../components/ui/Toast.jsx';
 import {
   deleteChatMessage, getConversation, getStoredUser, listMessages, markConversationRead, searchMessages, sendChatMessage, uploadChatAttachment,
 } from '../../../services/api.js';
@@ -25,6 +27,9 @@ export default function Thread({ conversationId, onChanged }) {
   const [membersOpen, setMembersOpen] = useState(false);
   const [search, setSearch] = useState(null); // null = مغلق
   const [highlight, setHighlight] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null); // { message, busy, error }
+  const [toast, setToast] = useState(null);
+  const clearToast = useCallback(() => setToast(null), []);
   const scroller = useRef(null);
   const topSentinel = useRef(null);
   const stickBottom = useRef(true);
@@ -221,14 +226,24 @@ export default function Thread({ conversationId, onChanged }) {
     setMessages((list) => list.filter((m) => m.clientKey !== message.clientKey || m.status === 'sent'));
   };
 
-  const remove = async (message) => {
-    if (!window.confirm('حذف هذه الرسالة؟ ستظهر للجميع "تم حذف هذه الرسالة".')) return;
+  // الحذف بعد تأكيد داخل المنصة فقط (نفس الـAPI ونفس قواعد الصلاحية في الخادم)
+  const remove = (message) => setPendingDelete({ message, busy: false, error: '' });
+  const deleting = useRef(false); // يمنع الطلب المكرر حتى لو تكرر الضغط قبل إعادة الرسم
+  const confirmDelete = async () => {
+    if (!pendingDelete || deleting.current) return;
+    deleting.current = true;
+    const { message } = pendingDelete;
+    setPendingDelete((p) => ({ ...p, busy: true, error: '' }));
     try {
       await deleteChatMessage(message.id);
       setMessages((list) => list.map((m) => (m.id === message.id ? { ...m, deleted: true, text: null, attachment: null } : m)));
+      setPendingDelete(null);
+      setToast({ type: 'success', text: 'تم حذف الرسالة' });
       onChanged?.();
     } catch (err) {
-      window.alert(err.message);
+      setPendingDelete((p) => (p ? { ...p, busy: false, error: err.message || 'تعذر حذف الرسالة. حاول مرة أخرى.' } : p));
+    } finally {
+      deleting.current = false;
     }
   };
 
@@ -321,6 +336,19 @@ export default function Thread({ conversationId, onChanged }) {
 
       <Composer key={conversation.id} conversation={conversation} replyTo={replyTo} onCancelReply={() => setReplyTo(null)}
         onSendText={sendText} onSendFile={(file, kind) => sendFile(file, kind)} onSendVoice={sendVoice} placeholder={placeholder} />
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="حذف الرسالة؟"
+          description="سيتم حذف هذه الرسالة من المحادثة وستختفي لدى جميع المشاركين."
+          confirmLabel="حذف الرسالة"
+          busy={pendingDelete.busy}
+          error={pendingDelete.error}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
+      <Toast toast={toast} onDone={clearToast} />
 
       {membersOpen && (
         <Modal title={`أعضاء ${conversation.title}`} onClose={() => setMembersOpen(false)}>

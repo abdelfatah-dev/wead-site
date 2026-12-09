@@ -1,0 +1,23 @@
+.box { display: grid; gap: 16px; }
+.message { display: flex; align-items: flex-start; gap: 12px; }
+.message p { margin: 0; color: var(--color-ink); font-size: 14.5px; line-height: 1.8; }
+.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--color-info-bg); color: var(--color-teal); }
+.danger { background: var(--color-danger-bg); color: var(--color-danger); }
+.error { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.cancel, .confirm { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 110px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.cancel { border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink); }
+.cancel:hover:not(:disabled) { border-color: var(--color-teal-light); color: var(--color-teal); }
+.confirm { border: 0; background: var(--color-teal); color: #fff; }
+.confirm:hover:not(:disabled) { background: var(--color-teal-light); }
+.confirmDanger { background: var(--color-danger); }
+.confirmDanger:hover:not(:disabled) { background: #a8370a; }
+.cancel:disabled, .confirm:disabled { cursor: not-allowed; opacity: 0.7; }
+.cancel:focus-visible, .confirm:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+@media (max-width: 480px) {
+  .actions { flex-direction: column-reverse; }
+  .cancel, .confirm { width: 100%; }
+}
