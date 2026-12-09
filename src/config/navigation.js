@@ -1,4 +1,5 @@
 import {
+  MessagesSquare,
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
   Bell, ClipboardList, TrendingUp, Layers,
@@ -18,6 +19,7 @@ export const STUDENT = ['student'];
 export const NAV_ITEMS = [
   { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
+  { key: 'messages', label: 'الرسائل', to: '/dashboard/messages', icon: MessagesSquare, ready: true, roles: ['admin', 'teacher', 'supervisor', 'parent'], badge: 'chat' },
   { key: 'requests', label: 'التواصل مع المركز', labels: { admin: 'طلبات أولياء الأمور', supervisor: 'طلبات أولياء الأمور' }, to: '/dashboard/requests', icon: MessageCircle, ready: true, roles: [...PARENT, 'admin', 'supervisor'] },
   // البرامج المتخصصة (Phase 04) — لكل الأدوار بمحتوى مختلف
   { key: 'programs', label: 'البرامج', labels: { teacher: 'برامجي', student: 'برامجي' }, to: '/dashboard/programs', icon: Layers, ready: true },
@@ -47,6 +49,8 @@ export const navItemsFor = (role) => NAV_ITEMS
 
 // عناوين الصفحات غير الموجودة في القائمة (للهيدر)
 export const PAGE_TITLES = [
+  ['/dashboard/messages/rooms', 'غرف المحادثة'],
+  ['/dashboard/messages/', 'المحادثة'],
   ['/dashboard/requests/new', 'طلب جديد'],
   ['/dashboard/programs/new', 'برنامج جديد'],
   ['/dashboard/programs/', 'البرنامج'],

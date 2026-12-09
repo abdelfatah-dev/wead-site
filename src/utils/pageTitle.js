@@ -22,6 +22,8 @@ const ADMIN_DETAIL = {
 
 // الأكثر تحديدًا أولًا
 const DETAIL_ROUTES = [
+  ['/dashboard/messages/rooms', 'غرف المحادثة'],
+  ['/dashboard/messages/:id', 'المحادثة'],
   ['/', 'تسجيل الدخول'],
   ['/change-password', 'تغيير كلمة المرور'],
   ['/dashboard/requests/new', 'طلب جديد'],
