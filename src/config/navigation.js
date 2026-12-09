@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
-  Bell, ClipboardList, TrendingUp,
+  Bell, ClipboardList, TrendingUp, Layers,
 } from 'lucide-react';
 
 /**
@@ -19,6 +19,8 @@ export const NAV_ITEMS = [
   { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
   { key: 'requests', label: 'التواصل مع المركز', labels: { admin: 'طلبات أولياء الأمور', supervisor: 'طلبات أولياء الأمور' }, to: '/dashboard/requests', icon: MessageCircle, ready: true, roles: [...PARENT, 'admin', 'supervisor'] },
+  // البرامج المتخصصة (Phase 04) — لكل الأدوار بمحتوى مختلف
+  { key: 'programs', label: 'البرامج', labels: { teacher: 'برامجي', student: 'برامجي' }, to: '/dashboard/programs', icon: Layers, ready: true },
   // الطالب
   { key: 'my-homework', label: 'واجباتي', to: '/dashboard/homework', icon: ClipboardList, ready: true, roles: STUDENT },
   { key: 'my-progress', label: 'حفظي وتقدمي', to: '/dashboard/progress', icon: TrendingUp, ready: true, roles: STUDENT },
@@ -46,6 +48,8 @@ export const navItemsFor = (role) => NAV_ITEMS
 // عناوين الصفحات غير الموجودة في القائمة (للهيدر)
 export const PAGE_TITLES = [
   ['/dashboard/requests/new', 'طلب جديد'],
+  ['/dashboard/programs/new', 'برنامج جديد'],
+  ['/dashboard/programs/', 'البرنامج'],
   ['/dashboard/requests/', 'تفاصيل الطلب'],
   ['/dashboard/notifications', 'الإشعارات'],
   ['/dashboard/account', 'حسابي'],

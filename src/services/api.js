@@ -275,4 +275,25 @@ export const sendAnnouncement = (body) => requestRaw('/notifications/announce', 
 // حساب الطالب (الإدارة)
 export const getStudentAccount = (id) => request(`/students/${id}/account`);
 export const issueStudentAccount = (id) => requestRaw(`/students/${id}/account`, { method: 'POST' });
+// ===== Phase 04: البرامج =====
+export const listProgramTypes = (params) => request(`/programs/types${toQuery(params)}`);
+export const createProgramType = (body) => request('/programs/types', withBody('POST', body));
+export const updateProgramType = (id, body) => request(`/programs/types/${id}`, withBody('PATCH', body));
+export const getProgramsOverview = () => request('/programs/overview');
+export const getProgramsReport = (params) => request(`/programs/report${toQuery(params)}`);
+export const listPrograms = (params) => request(`/programs${toQuery(params)}`);
+export const getProgram = (id) => request(`/programs/${id}`);
+export const createProgram = (body) => request('/programs', withBody('POST', body));
+export const updateProgram = (id, body) => request(`/programs/${id}`, withBody('PATCH', body));
+export const markProgramUnit = (id, unitId, done) => request(`/programs/${id}/plan/units/${unitId}`, withBody('PATCH', { done }));
+export const createProgramGroup = (id, body) => request(`/programs/${id}/groups`, withBody('POST', body));
+export const updateProgramGroup = (id, groupId, body) => request(`/programs/${id}/groups/${groupId}`, withBody('PATCH', body));
+export const addEnrollments = (id, body) => request(`/programs/${id}/enrollments`, withBody('POST', body));
+export const bulkEnrollments = (id, body) => request(`/programs/${id}/enrollments/bulk`, withBody('POST', body));
+export const getParentPrograms = () => request('/parent/programs');
+export const requestProgram = (id, body) => requestRaw(`/parent/programs/${id}/requests`, withBody('POST', body));
+export const replyEnrollment = (id, note) => requestRaw(`/parent/enrollments/${id}`, withBody('PATCH', { note }));
+export const cancelEnrollment = (id) => requestRaw(`/parent/enrollments/${id}/cancel`, { method: 'POST' });
+export const getMyPrograms = () => request('/student/programs');
+
 export const setStudentAccountStatus = (id, active) => requestRaw(`/students/${id}/account`, withBody('PATCH', { active }));
