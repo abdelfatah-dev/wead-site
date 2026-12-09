@@ -1,0 +1,44 @@
+/* البرامج (Phase 04) — تكمل family.module.css */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.card {
+  display: grid; gap: 8px; align-content: start; padding: 16px; min-width: 0;
+  border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); color: inherit;
+}
+a.card:hover { border-color: var(--color-teal-light); }
+.card h3 { font-size: 16px; line-height: 1.6; color: var(--color-ink); overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--color-text-muted); }
+.counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: var(--color-info-bg); color: var(--color-teal); font-size: 12px; font-weight: 600; }
+.formGrid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .formGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wide { grid-column: 1 / -1; } }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { padding: 10px 8px; border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+.table th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
+.tableWrap { overflow-x: auto; }
+.selectCell { width: 36px; }
+.selectCell input { width: 18px; height: 18px; accent-color: var(--color-teal); }
+.bulkBar {
+  position: sticky; bottom: 10px; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 10px 12px; border-radius: 14px; background: var(--color-ink); color: #fff; box-shadow: var(--shadow-soft);
+}
+.bulkBar .select, .bulkBar .input { min-height: 40px; }
+.previewList { display: grid; gap: 6px; max-height: 320px; overflow: auto; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.previewList li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--color-field-bg, #f5f8f8); }
+.skip { color: var(--color-danger); }
+.units { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.unit { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; }
+.unitDone { background: var(--color-info-bg); }
+.unit input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--color-teal); flex: 0 0 auto; }
+.unitEdit { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--color-border); border-radius: 12px; }
+.attention { display: grid; gap: 8px; }
+.attentionItem { display: grid; gap: 4px; padding: 10px 14px; border-radius: 12px; background: var(--color-warning-bg); font-size: 13.5px; }
+.attentionItem a { color: var(--color-teal); font-weight: 600; font-size: 12.5px; }
+.linkOut { display: inline-flex; align-items: center; gap: 6px; color: var(--color-teal); font-weight: 600; }
+@media (max-width: 759px) {
+  .responsive thead { display: none; }
+  .responsive tr { display: grid; grid-template-columns: 36px 1fr; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+  .responsive td { border: 0; padding: 2px 0; }
+  .responsive td:not(.selectCell) { grid-column: 2; }
+  .responsive td.selectCell { grid-row: span 4; }
+}

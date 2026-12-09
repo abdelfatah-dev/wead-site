@@ -28,6 +28,9 @@ import AccountPage from './pages/dashboard/AccountPage.jsx';
 import StudentHome from './pages/dashboard/student/StudentHome.jsx';
 import StudentHomeworkPage from './pages/dashboard/student/StudentHomeworkPage.jsx';
 import StudentProgressPage from './pages/dashboard/student/StudentProgressPage.jsx';
+import ProgramsPage from './pages/dashboard/programs/ProgramsPage.jsx';
+import NewProgramPage from './pages/dashboard/programs/ProgramForm.jsx';
+import ProgramDetailPage from './pages/dashboard/programs/ProgramDetailPage.jsx';
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
@@ -120,6 +123,9 @@ export default function App() {
           <Route path="account" element={<AccountPage />} />
           <Route path="homework" element={<RoleRoute roles={['student']}><StudentHomeworkPage /></RoleRoute>} />
           <Route path="progress" element={<RoleRoute roles={['student']}><StudentProgressPage /></RoleRoute>} />
+          <Route path="programs" element={<ProgramsPage />} />
+          <Route path="programs/new" element={<RoleRoute roles={['admin']}><NewProgramPage /></RoleRoute>} />
+          <Route path="programs/:programId" element={<RoleRoute roles={STAFF}><ProgramDetailPage /></RoleRoute>} />
           <Route path="system" element={<RoleRoute roles={['admin']}><SystemStatusPage /></RoleRoute>} />
           <Route path="audit" element={<RoleRoute roles={['admin']}><AuditPage /></RoleRoute>} />
           {/* المعلم والمشرف (والإدارة للصفحات التفصيلية والتقارير) — الصلاحيات الفعلية في الـbackend */}
