@@ -7,6 +7,7 @@ import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getAuditLog } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
 import styles from '../AdminDirectoryPage.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const TYPES = [
   ['', 'كل العمليات'],
@@ -64,9 +65,9 @@ export default function AuditPage() {
         <div className={styles.filters}>
           <label className={styles.statusFilter}>
             <span>النوع</span>
-            <select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}>
+            <Select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}>
               {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className={styles.statusFilter}><span>من</span><input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} /></label>
           <label className={styles.statusFilter}><span>إلى</span><input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} /></label>

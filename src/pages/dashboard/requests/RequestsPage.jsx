@@ -10,6 +10,7 @@ import { REQUEST_STATUS, REQUEST_TYPES, REQUEST_TYPE_LABELS, requestStatusLabel 
 import { formatDate } from '../../../utils/format.js';
 import { Pager, RequestRow, RequestStatus, Tabs } from '../family/shared.jsx';
 import s from '../family/family.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const PARENT_VIEWS = [{ key: '', label: 'كل الطلبات' }, { key: 'open', label: 'المفتوحة' }, { key: 'done', label: 'المنتهية' }];
 
@@ -45,14 +46,14 @@ function ParentRequests() {
       </div>
       <Tabs tabs={PARENT_VIEWS} value={query.view} onChange={(view) => set({ view })} label="تصفية الطلبات" />
       <div className={s.filters}>
-        <select className={s.select} value={query.type} onChange={(e) => set({ type: e.target.value })} aria-label="نوع الطلب">
+        <Select className={s.select} value={query.type} onChange={(e) => set({ type: e.target.value })} aria-label="نوع الطلب">
           <option value="">كل الأنواع</option>
           {REQUEST_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-        </select>
-        <select className={s.select} value={query.status} onChange={(e) => set({ status: e.target.value })} aria-label="الحالة">
+        </Select>
+        <Select className={s.select} value={query.status} onChange={(e) => set({ status: e.target.value })} aria-label="الحالة">
           <option value="">كل الحالات</option>
           {Object.keys(REQUEST_STATUS).map((key) => <option key={key} value={key}>{requestStatusLabel(key)}</option>)}
-        </select>
+        </Select>
       </div>
       <Card>
         {error ? <EmptyState>{error}</EmptyState> : !data ? <EmptyState>جاري التحميل...</EmptyState>
@@ -104,26 +105,26 @@ function StaffInbox() {
             <input className={s.input} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="رقم الطلب أو العنوان أو اسم ولي الأمر/الطالب" aria-label="بحث في الطلبات" />
           </label>
         </form>
-        <select className={s.select} value={query.type} onChange={(e) => set({ type: e.target.value })} aria-label="نوع الطلب">
+        <Select className={s.select} value={query.type} onChange={(e) => set({ type: e.target.value })} aria-label="نوع الطلب">
           <option value="">كل الأنواع</option>
           {REQUEST_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-        </select>
-        <select className={s.select} value={query.status} onChange={(e) => set({ status: e.target.value })} aria-label="الحالة">
+        </Select>
+        <Select className={s.select} value={query.status} onChange={(e) => set({ status: e.target.value })} aria-label="الحالة">
           <option value="">كل الحالات</option>
           {Object.keys(REQUEST_STATUS).map((key) => <option key={key} value={key}>{requestStatusLabel(key, true)}</option>)}
-        </select>
+        </Select>
         {role === 'admin' && (
-          <select className={s.select} value={query.assignee} onChange={(e) => set({ assignee: e.target.value })} aria-label="المسؤول">
+          <Select className={s.select} value={query.assignee} onChange={(e) => set({ assignee: e.target.value })} aria-label="المسؤول">
             <option value="">كل المسؤولين</option>
             <option value="none">بدون مسؤول</option>
             {(assignees.data || []).map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-          </select>
+          </Select>
         )}
-        <select className={s.select} value={query.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="الترتيب">
+        <Select className={s.select} value={query.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="الترتيب">
           <option value="">آخر تحديث</option>
           <option value="created">الأحدث إرسالًا</option>
           <option value="waiting">الأطول انتظارًا</option>
-        </select>
+        </Select>
       </div>
 
       <Card>
@@ -184,10 +185,10 @@ function AnnounceDialog({ onClose }) {
       ) : (
         <form className={s.form} onSubmit={submit}>
           <label className={s.field}>إلى
-            <select className={s.select} value={form.halaqa} onChange={(e) => setForm({ ...form, halaqa: e.target.value })}>
+            <Select className={s.select} value={form.halaqa} onChange={(e) => setForm({ ...form, halaqa: e.target.value })}>
               <option value="">كل أولياء الأمور</option>
               {(halaqas.data || []).map((h) => <option key={h._id} value={h._id}>أولياء أمور {h.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className={s.field}>العنوان
             <input className={s.input} value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} required />

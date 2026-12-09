@@ -7,6 +7,7 @@ import { createProgram, listProgramTypes, listUsers, updateProgram } from '../..
 import { DELIVERY, PROGRAM_STATUS } from './programLabels.js';
 import s from '../family/family.module.css';
 import p from './programs.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const idOf = (item) => item?._id ?? item;
 
@@ -65,21 +66,21 @@ export function ProgramForm({ program, onSaved, onCancel }) {
           <input className={s.input} value={form.name} onChange={set('name')} required maxLength={120} />
         </label>
         <label className={s.field}>نوع البرنامج
-          <select className={s.select} value={form.type} onChange={set('type')} required>
+          <Select className={s.select} value={form.type} onChange={set('type')} required>
             <option value="">اختر النوع</option>
             {(types.data || []).map((type) => <option key={type._id} value={type._id}>{type.name}</option>)}
             {program?.type && !(types.data || []).some((type) => type._id === idOf(program.type)) && <option value={idOf(program.type)}>{program.type.name}</option>}
-          </select>
+          </Select>
         </label>
         <label className={s.field}>طريقة التقديم
-          <select className={s.select} value={form.deliveryMode} onChange={set('deliveryMode')}>
+          <Select className={s.select} value={form.deliveryMode} onChange={set('deliveryMode')}>
             {Object.entries(DELIVERY).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={s.field}>الحالة
-          <select className={s.select} value={form.status} onChange={set('status')}>
+          <Select className={s.select} value={form.status} onChange={set('status')}>
             {Object.entries(PROGRAM_STATUS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={s.field}>السعة <small>(اختياري) أقصى عدد للمقبولين</small>
           <input className={s.input} type="number" min={1} max={5000} value={form.capacity} onChange={set('capacity')} />

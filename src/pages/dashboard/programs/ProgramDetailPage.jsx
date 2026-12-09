@@ -18,6 +18,7 @@ import ProgramsReport from './ProgramsReport.jsx';
 import { BULK_ACTIONS, DELIVERY, ENROLLMENT_STATUS, HISTORY_ACTIONS, PROGRAM_STATUS, datesText, statusLabel } from './programLabels.js';
 import s from '../family/family.module.css';
 import p from './programs.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 export default function ProgramDetailPage() {
   const { programId } = useParams();
@@ -160,21 +161,21 @@ function GroupModal({ program, group, onClose, onSaved }) {
       <form className={s.form} onSubmit={submit}>
         <label className={s.field}>اسم المجموعة<input className={s.input} value={form.name} onChange={set('name')} required maxLength={100} /></label>
         <label className={s.field}>المعلم
-          <select className={s.select} value={form.teacher} onChange={set('teacher')} required>
+          <Select className={s.select} value={form.teacher} onChange={set('teacher')} required>
             <option value="">اختر المعلم</option>
             {(teachers.data || []).map((user) => <option key={user._id} value={user._id}>{user.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={s.field}>المشرف
-          <select className={s.select} value={form.supervisor} onChange={set('supervisor')}>
+          <Select className={s.select} value={form.supervisor} onChange={set('supervisor')}>
             <option value="">بدون مشرف</option>
             {(supervisors.data || []).map((user) => <option key={user._id} value={user._id}>{user.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={s.field}>طريقة التقديم
-          <select className={s.select} value={form.deliveryMode} onChange={set('deliveryMode')}>
+          <Select className={s.select} value={form.deliveryMode} onChange={set('deliveryMode')}>
             {Object.entries(DELIVERY).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
         </label>
         <div className={s.field}>الأيام
           <div className={p.checks}>{DAY_NAMES.map((name, day) => <label key={name} className={s.check}><input type="checkbox" checked={form.days.includes(day)} onChange={() => toggleDay(day)} />{name}</label>)}</div>
@@ -234,15 +235,15 @@ function Enrollments({ program, admin, onChanged }) {
     <Card title="الطلاب والتسجيل" action={admin && <button type="button" className={`${s.btnPrimary} ${s.btnSmall}`} onClick={() => setAdding(true)}><UserPlus size={15} aria-hidden="true" />تسجيل طلاب</button>}>
       <div className={s.filters} style={{ marginBottom: 12 }}>
         <input className={`${s.input} ${s.search}`} placeholder="ابحث باسم الطالب" value={filter.q} onChange={setF('q')} aria-label="بحث" />
-        <select className={s.select} value={filter.status} onChange={setF('status')} aria-label="الحالة">
+        <Select className={s.select} value={filter.status} onChange={setF('status')} aria-label="الحالة">
           <option value="">كل الحالات</option>
           {Object.entries(ENROLLMENT_STATUS).map(([key, item]) => <option key={key} value={key}>{item.label}{program.enrollmentCounts[key] ? ` (${program.enrollmentCounts[key]})` : ''}</option>)}
-        </select>
-        <select className={s.select} value={filter.group} onChange={setF('group')} aria-label="المجموعة">
+        </Select>
+        <Select className={s.select} value={filter.group} onChange={setF('group')} aria-label="المجموعة">
           <option value="">كل المجموعات</option>
           <option value="none">بدون مجموعة</option>
           {program.groups.map((group) => <option key={group._id} value={group._id}>{group.name}</option>)}
-        </select>
+        </Select>
       </div>
       {state.message && <p className={s.success} role="status">{state.message}</p>}
       {rows.length ? (
@@ -280,15 +281,15 @@ function Enrollments({ program, admin, onChanged }) {
       {admin && selected.length > 0 && (
         <div className={p.bulkBar} role="region" aria-label="عملية جماعية">
           <strong style={{ fontSize: 13 }}>{selected.length} محدد</strong>
-          <select className={s.select} value={bulk.action} onChange={(e) => { setBulk({ action: e.target.value, group: '', message: '' }); setPreview(null); }} aria-label="العملية">
+          <Select className={s.select} value={bulk.action} onChange={(e) => { setBulk({ action: e.target.value, group: '', message: '' }); setPreview(null); }} aria-label="العملية">
             <option value="">اختر العملية</option>
             {BULK_ACTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
+          </Select>
           {spec?.group && (
-            <select className={s.select} value={bulk.group} onChange={(e) => setBulk((c) => ({ ...c, group: e.target.value }))} aria-label="المجموعة">
+            <Select className={s.select} value={bulk.group} onChange={(e) => setBulk((c) => ({ ...c, group: e.target.value }))} aria-label="المجموعة">
               <option value="">{spec.group === 'optional' ? 'بدون مجموعة (انتظار التوزيع)' : 'اختر المجموعة'}</option>
               {program.groups.filter((g) => g.active).map((g) => <option key={g._id} value={g._id}>{g.name}{g.capacity ? ` (${g.seatsLeft} مقعد متاح)` : ''}</option>)}
-            </select>
+            </Select>
           )}
           {spec?.message && <input className={s.input} style={{ flex: '1 1 200px', width: 'auto' }} value={bulk.message} onChange={(e) => setBulk((c) => ({ ...c, message: e.target.value }))} placeholder={spec.message === true ? 'المعلومات المطلوبة من ولي الأمر' : 'سبب الرفض (يظهر لولي الأمر)'} maxLength={500} aria-label="الرسالة" />}
           <button type="button" className={`${s.btnPrimary} ${s.btnSmall}`} style={{ background: 'var(--color-yellow)', borderColor: 'var(--color-yellow)', color: 'var(--color-ink)' }}
@@ -368,10 +369,10 @@ function AddStudentsModal({ program, onClose, onDone }) {
             {students.data && !list.length && <span className={s.note}>لا يوجد طلاب متاحون.</span>}
           </div>
           <label className={s.field}>المجموعة
-            <select className={s.select} value={group} onChange={(e) => setGroup(e.target.value)}>
+            <Select className={s.select} value={group} onChange={(e) => setGroup(e.target.value)}>
               <option value="">بدون مجموعة الآن (في انتظار التوزيع)</option>
               {program.groups.filter((g) => g.active).map((g) => <option key={g._id} value={g._id}>{g.name}{g.capacity ? ` (${g.seatsLeft} مقعد متاح)` : ''}</option>)}
-            </select>
+            </Select>
           </label>
           {state.error && <p className={s.error} role="alert">{state.error}</p>}
           <button type="button" className={s.btnPrimary} disabled={state.busy || !picked.length} onClick={() => run({ preview: true })}>معاينة ({picked.length})</button>

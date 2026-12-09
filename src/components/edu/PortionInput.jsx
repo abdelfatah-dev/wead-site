@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { SURAHS, ayahCount } from '../../utils/quran.js';
 import styles from './edu.module.css';
+import Select from '../ui/Select.jsx';
 
 const toNumber = (value) => (value === '' ? '' : Number(value));
 
@@ -21,10 +22,10 @@ export default function PortionInput({ value, onChange, disabled = false, label 
     <div className={styles.portion} role="group" aria-label={label}>
       <label htmlFor={`${id}-s`}>
         السورة
-        <select id={`${id}-s`} value={portion.surah ?? ''} onChange={onSurah} disabled={disabled}>
+        <Select id={`${id}-s`} value={portion.surah ?? ''} onChange={onSurah} disabled={disabled}>
           <option value="">اختر السورة</option>
           {SURAHS.map(([name], index) => <option key={name} value={index + 1}>{index + 1}. {name}</option>)}
-        </select>
+        </Select>
       </label>
       <label htmlFor={`${id}-f`}>
         من آية

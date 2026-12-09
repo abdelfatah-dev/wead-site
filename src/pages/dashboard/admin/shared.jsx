@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, KeyRound } from 'lucide-react';
 import styles from '../AdminDirectoryPage.module.css';
 import { DAY_NAMES } from '../../../utils/education.js';
+import Select from '../../../components/ui/Select.jsx';
 
 /**
  * فورم عام: fields = [{ name, label, type, options, required, placeholder, step, min, max, hint, full }]
@@ -56,11 +57,11 @@ export function FormFields({ fields, initialValues, onSubmit, onCancel, submitLa
               })}
             </span>
           ) : field.type === 'select' ? (
-            <select value={values[field.name]} onChange={set(field.name)} required={field.required}>
+            <Select value={values[field.name]} onChange={set(field.name)} required={field.required}>
               {!field.required && <option value="">{field.placeholder || '— بدون —'}</option>}
               {field.required && values[field.name] === '' && <option value="" disabled>اختر...</option>}
               {field.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </Select>
           ) : field.type === 'textarea' ? (
             <textarea value={values[field.name]} onChange={set(field.name)} rows={3} placeholder={field.placeholder} />
           ) : (

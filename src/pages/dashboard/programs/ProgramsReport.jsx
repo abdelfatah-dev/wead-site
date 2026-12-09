@@ -7,6 +7,7 @@ import { addDays, todayDay } from '../../../utils/education.js';
 import { DELIVERY, ENROLLMENT_STATUS, programStatusLabel } from './programLabels.js';
 import s from '../family/family.module.css';
 import p from './programs.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const pct = (value) => (value === null || value === undefined ? '—' : `${value}%`);
 
@@ -26,31 +27,31 @@ export default function ProgramsReport({ admin, fixedProgram }) {
     <Card title={fixedProgram ? 'تقرير البرنامج' : 'تقارير البرامج'}>
       <div className={s.filters} style={{ marginBottom: 14 }}>
         {!fixedProgram && (
-          <select className={s.select} value={filters.program} onChange={set('program')} aria-label="البرنامج">
+          <Select className={s.select} value={filters.program} onChange={set('program')} aria-label="البرنامج">
             <option value="">كل البرامج</option>
             {(programs.data || []).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-          </select>
+          </Select>
         )}
-        <select className={s.select} value={filters.group} onChange={set('group')} aria-label="المجموعة" disabled={!filters.program}>
+        <Select className={s.select} value={filters.group} onChange={set('group')} aria-label="المجموعة" disabled={!filters.program}>
           <option value="">كل المجموعات</option>
           {(groups.data || []).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-        </select>
+        </Select>
         {admin && (
           <>
-            <select className={s.select} value={filters.teacher} onChange={set('teacher')} aria-label="المعلم">
+            <Select className={s.select} value={filters.teacher} onChange={set('teacher')} aria-label="المعلم">
               <option value="">كل المعلمين</option>
               {(teachers.data || []).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-            </select>
-            <select className={s.select} value={filters.supervisor} onChange={set('supervisor')} aria-label="المشرف">
+            </Select>
+            <Select className={s.select} value={filters.supervisor} onChange={set('supervisor')} aria-label="المشرف">
               <option value="">كل المشرفين</option>
               {(supervisors.data || []).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-            </select>
+            </Select>
           </>
         )}
-        <select className={s.select} value={filters.status} onChange={set('status')} aria-label="حالة التسجيل">
+        <Select className={s.select} value={filters.status} onChange={set('status')} aria-label="حالة التسجيل">
           <option value="">كل حالات التسجيل</option>
           {Object.entries(ENROLLMENT_STATUS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
-        </select>
+        </Select>
         <label className={p.row}>من <input className={s.input} style={{ width: 'auto' }} type="date" value={filters.from} max={filters.to} onChange={set('from')} /></label>
         <label className={p.row}>إلى <input className={s.input} style={{ width: 'auto' }} type="date" value={filters.to} min={filters.from} onChange={set('to')} /></label>
       </div>
