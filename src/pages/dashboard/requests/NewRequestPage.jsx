@@ -6,6 +6,7 @@ import { useSelectedChild } from '../../../context/ChildContext.jsx';
 import { createRequest } from '../../../services/api.js';
 import { REQUEST_TYPES } from '../../../utils/labels.js';
 import s from '../family/family.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
@@ -62,10 +63,10 @@ export default function NewRequestPage() {
           {kids.length > 0 && (
             <label className={s.field}>
               {needsChild ? 'الابن المعني' : 'هل الطلب يخص أحد أبنائك؟'}
-              <select className={s.select} value={form.student} onChange={(e) => update({ student: e.target.value })}>
+              <Select className={s.select} value={form.student} onChange={(e) => update({ student: e.target.value })}>
                 <option value="">{needsChild ? 'اختر الابن' : 'لا، طلب عام'}</option>
                 {kids.map((kid) => <option key={kid.id} value={kid.id}>{kid.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
 

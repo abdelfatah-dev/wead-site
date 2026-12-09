@@ -11,6 +11,7 @@ import { relativeDay } from '../../../utils/education.js';
 import { CredentialsNotice, FormFields } from './shared.jsx';
 import { ACTIVE_OPTIONS, GENDER_LABELS, GENDER_OPTIONS, useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 // ملف المعلم أو المشرف (role)
 export default function TeacherDetail({ id, role = 'teacher' }) {
@@ -167,10 +168,10 @@ function TransferHalaqas({ teacher, onChanged }) {
       <div className={styles.inlineForm} style={{ marginTop: 12 }}>
         <label>
           المعلم الجديد
-          <select value={target} onChange={(event) => setTarget(event.target.value)}>
+          <Select value={target} onChange={(event) => setTarget(event.target.value)}>
             <option value="">اختر المعلم...</option>
             {(teachers.data ?? []).filter((t) => t._id !== teacher._id).map((t) => <option key={t._id} value={t._id}>{t.name} ({t.studentsCount} طالب)</option>)}
-          </select>
+          </Select>
         </label>
         <button type="button" className={styles.primaryButton} onClick={submit} disabled={!target || state.busy}>
           {state.busy ? 'جاري النقل...' : `نقل ${chosen.length || halaqas.length} حلقة`}

@@ -20,6 +20,7 @@ import CircleDetail from './admin/CircleDetail.jsx';
 import ParentDetail from './admin/ParentDetail.jsx';
 import BulkDialog from './admin/BulkDialog.jsx';
 import styles from './AdminDirectoryPage.module.css';
+import Select from '../../components/ui/Select.jsx';
 
 const activeBadge = (active, feminine = false) => (
   <Badge tone={active ? 'success' : 'neutral'}>{active ? (feminine ? 'نشطة' : 'نشط') : (feminine ? 'متوقفة' : 'متوقف')}</Badge>
@@ -222,39 +223,39 @@ function Filters({ section, params, set }) {
       {filters.includes('status') && (
         <label className={styles.statusFilter}>
           <span>الحالة</span>
-          <select value={params.get('active') ?? 'all'} onChange={(event) => set({ active: event.target.value === 'all' ? '' : event.target.value })}>
+          <Select value={params.get('active') ?? 'all'} onChange={(event) => set({ active: event.target.value === 'all' ? '' : event.target.value })}>
             <option value="all">الكل</option>
             <option value="true">نشط</option>
             <option value="false">متوقف</option>
-          </select>
+          </Select>
         </label>
       )}
       {filters.includes('halaqa') && (
         <label className={styles.statusFilter}>
           <span>الحلقة</span>
-          <select value={params.get('halaqa') ?? ''} onChange={(event) => set({ halaqa: event.target.value })}>
+          <Select value={params.get('halaqa') ?? ''} onChange={(event) => set({ halaqa: event.target.value })}>
             <option value="">كل الحلقات</option>
             <option value="none">بدون حلقة</option>
             {(halaqas.data ?? []).map((h) => <option key={h._id} value={h._id}>{h.name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {filters.includes('teacher') && (
         <label className={styles.statusFilter}>
           <span>المعلم</span>
-          <select value={params.get('teacher') ?? ''} onChange={(event) => set({ teacher: event.target.value })}>
+          <Select value={params.get('teacher') ?? ''} onChange={(event) => set({ teacher: event.target.value })}>
             <option value="">الكل</option>
             {(teachers.data ?? []).map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {filters.includes('supervisor') && (
         <label className={styles.statusFilter}>
           <span>المشرف</span>
-          <select value={params.get('supervisor') ?? ''} onChange={(event) => set({ supervisor: event.target.value })}>
+          <Select value={params.get('supervisor') ?? ''} onChange={(event) => set({ supervisor: event.target.value })}>
             <option value="">الكل</option>
             <option value="none">بدون مشرف</option>
-          </select>
+          </Select>
         </label>
       )}
       {filters.includes('withoutHalaqas') && (

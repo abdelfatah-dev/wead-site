@@ -14,6 +14,7 @@ import {
 import { INSUFFICIENT, followUpSentences, portionWords } from './helpers.js';
 import { formatDate } from '../../../utils/format.js';
 import s from './family.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 // ===== تبديل الأبناء (أزرار ظاهرة بدل قائمة مخفية) =====
 export function KidTabs({ kids, selectedId, onSelect }) {
@@ -188,9 +189,9 @@ export function AttendancePanel({ load }) {
   const { data, error } = useLoader(() => load({ from: addDays(to, -(period.days - 1)), to }), [periodKey]);
   return (
     <Card title="سجل الحضور" action={(
-      <select className={s.select} value={periodKey} onChange={(e) => setPeriodKey(e.target.value)} aria-label="الفترة">
+      <Select className={s.select} value={periodKey} onChange={(e) => setPeriodKey(e.target.value)} aria-label="الفترة">
         {ATT_PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-      </select>
+      </Select>
     )}>
       {error ? <EmptyState>{error}</EmptyState> : !data ? <EmptyState>جاري التحميل...</EmptyState> : data.insufficient ? <EmptyState>{INSUFFICIENT}</EmptyState> : (
         <>

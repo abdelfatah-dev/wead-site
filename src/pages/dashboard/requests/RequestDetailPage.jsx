@@ -11,6 +11,7 @@ import { REQUEST_STATUS, REQUEST_TYPE_LABELS, requestStatusLabel } from '../../.
 import { formatDate } from '../../../utils/format.js';
 import { RequestStatus } from '../family/shared.jsx';
 import s from '../family/family.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const dateTime = (value) => formatDate(value, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 const HISTORY_TEXT = {
@@ -188,20 +189,20 @@ function ManagePanel({ request, permissions, onUpdated }) {
       <div className={s.form}>
         <label className={s.field}>
           الحالة
-          <select className={s.select} value={closed ? 'closed' : request.status} disabled={closed || state.busy}
+          <Select className={s.select} value={closed ? 'closed' : request.status} disabled={closed || state.busy}
             onChange={(e) => run(() => updateRequest(request.id, { status: e.target.value, expectedStatus: request.status }))}>
             {closed && <option value="closed">مغلق</option>}
             {STATUS_CHOICES.map((key) => <option key={key} value={key}>{REQUEST_STATUS[key].staffLabel || REQUEST_STATUS[key].label}</option>)}
-          </select>
+          </Select>
         </label>
         {permissions.assign && (
           <label className={s.field}>
             مسؤول المتابعة
-            <select className={s.select} value={request.assignee?.id || ''} disabled={state.busy}
+            <Select className={s.select} value={request.assignee?.id || ''} disabled={state.busy}
               onChange={(e) => run(() => updateRequest(request.id, { assignee: e.target.value || null, expectedStatus: request.status }))}>
               <option value="">بدون مسؤول</option>
               {(assignees.data || []).map((user) => <option key={user.id} value={user.id}>{user.name}{user.role === 'supervisor' ? ' (مشرف)' : ''}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         {!permissions.assign && request.assignee && <p className={s.note}>المسؤول: {request.assignee.name}</p>}

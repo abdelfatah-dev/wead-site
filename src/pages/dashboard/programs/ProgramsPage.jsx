@@ -16,6 +16,7 @@ import ProgramsReport from './ProgramsReport.jsx';
 import { DELIVERY, ENROLLMENT_STATUS, PROGRAM_STATUS, datesText } from './programLabels.js';
 import s from '../family/family.module.css';
 import p from './programs.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 export default function ProgramsPage() {
   const role = getUserRole();
@@ -101,14 +102,14 @@ function ProgramList() {
     <Card title="البرامج">
       <div className={s.filters} style={{ marginBottom: 14 }}>
         <input className={`${s.input} ${s.search}`} placeholder="ابحث باسم البرنامج" value={filters.keyword} onChange={set('keyword')} aria-label="بحث" />
-        <select className={s.select} value={filters.status} onChange={set('status')} aria-label="الحالة">
+        <Select className={s.select} value={filters.status} onChange={set('status')} aria-label="الحالة">
           <option value="">كل الحالات</option>
           {Object.entries(PROGRAM_STATUS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
-        </select>
-        <select className={s.select} value={filters.type} onChange={set('type')} aria-label="النوع">
+        </Select>
+        <Select className={s.select} value={filters.type} onChange={set('type')} aria-label="النوع">
           <option value="">كل الأنواع</option>
           {(types.data || []).map((type) => <option key={type._id} value={type._id}>{type.name}</option>)}
-        </select>
+        </Select>
       </div>
       {error ? <EmptyState>{error}</EmptyState> : !data ? <EmptyState>جاري التحميل...</EmptyState> : data.length ? (
         <div className={p.cards}>
@@ -281,10 +282,10 @@ function RequestModal({ program, kids, onClose, onDone }) {
     <Modal title={`طلب تسجيل في ${program.name}`} onClose={onClose}>
       <form className={s.form} onSubmit={submit}>
         <label className={s.field}>الابن
-          <select className={s.select} value={student} onChange={(e) => setStudent(e.target.value)} required>
+          <Select className={s.select} value={student} onChange={(e) => setStudent(e.target.value)} required>
             <option value="">اختر</option>
             {kids.map((kid) => <option key={kid._id} value={kid._id}>{kid.fullName}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={s.field}>ملاحظة للمركز <small>(اختياري) مثل مستوى الحفظ الحالي</small>
           <textarea className={s.textarea} style={{ minHeight: 80 }} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />

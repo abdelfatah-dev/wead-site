@@ -10,6 +10,7 @@ import { ATTENDANCE_OPTIONS, ATTENDANCE_TONES, portionSummary, relativeDay } fro
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 
@@ -54,10 +55,10 @@ export default function StudentsPage() {
           {(halaqas.data?.length ?? 0) > 1 && (
             <label className={admin.statusFilter}>
               <span>الحلقة</span>
-              <select value={halaqa} onChange={(event) => setHalaqa(event.target.value)}>
+              <Select value={halaqa} onChange={(event) => setHalaqa(event.target.value)}>
                 <option value="">كل الحلقات</option>
                 {halaqas.data.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
         </div>

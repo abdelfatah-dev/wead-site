@@ -14,6 +14,7 @@ import {
 } from '../../../utils/education.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
+import Select from '../../../components/ui/Select.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const PRESETS = [['week', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['30', 'آخر 30 يومًا'], ['custom', 'فترة مخصصة']];
@@ -86,16 +87,16 @@ export default function ReportsPage() {
         <div className={s.periodRow}>
           <label>
             الحلقة
-            <select value={halaqaId} onChange={(event) => select({ halaqa: event.target.value, student: '' })}>
+            <Select value={halaqaId} onChange={(event) => select({ halaqa: event.target.value, student: '' })}>
               {(halaqas.data ?? []).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-            </select>
+            </Select>
           </label>
           {kind === 'student' && <StudentSelect halaqaId={halaqaId} value={studentId} onChange={(value) => select({ student: value })} />}
           <label>
             الفترة
-            <select value={preset} onChange={(event) => setPreset(event.target.value)}>
+            <Select value={preset} onChange={(event) => setPreset(event.target.value)}>
               {PRESETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
+            </Select>
           </label>
           {preset === 'custom' && (
             <>
@@ -122,10 +123,10 @@ function StudentSelect({ halaqaId, value, onChange }) {
   return (
     <label>
       الطالب
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
+      <Select value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">اختر الطالب</option>
         {(data ?? []).map((item) => <option key={item._id} value={item._id}>{item.fullName}</option>)}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -244,9 +245,9 @@ function PeriodFields({ preset, setPreset, custom, setCustom }) {
     <>
       <label>
         الفترة
-        <select value={preset} onChange={(event) => setPreset(event.target.value)}>
+        <Select value={preset} onChange={(event) => setPreset(event.target.value)}>
           {PRESETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
+        </Select>
       </label>
       {preset === 'custom' && (
         <>
@@ -277,29 +278,29 @@ function AdminReport({ params, select, period, preset, setPreset, custom, setCus
         <div className={s.periodRow}>
           <PeriodFields preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} />
           <label>الحلقة
-            <select value={filters.halaqa ?? ''} onChange={(event) => select({ halaqa: event.target.value })}>
+            <Select value={filters.halaqa ?? ''} onChange={(event) => select({ halaqa: event.target.value })}>
               <option value="">كل الحلقات النشطة</option>
               {halaqas.map((h) => <option key={h._id} value={h._id}>{h.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label>المعلم
-            <select value={filters.teacher ?? ''} onChange={(event) => select({ teacher: event.target.value })}>
+            <Select value={filters.teacher ?? ''} onChange={(event) => select({ teacher: event.target.value })}>
               <option value="">الكل</option>
               {(teachers.data ?? []).map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label>المشرف
-            <select value={filters.supervisor ?? ''} onChange={(event) => select({ supervisor: event.target.value })}>
+            <Select value={filters.supervisor ?? ''} onChange={(event) => select({ supervisor: event.target.value })}>
               <option value="">الكل</option>
               {(supervisors.data ?? []).map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label>حالة الطالب
-            <select value={filters.status} onChange={(event) => select({ status: event.target.value === 'active' ? '' : event.target.value })}>
+            <Select value={filters.status} onChange={(event) => select({ status: event.target.value === 'active' ? '' : event.target.value })}>
               <option value="active">نشط</option>
               <option value="inactive">متوقف</option>
               <option value="all">الكل</option>
-            </select>
+            </Select>
           </label>
         </div>
       </Card>

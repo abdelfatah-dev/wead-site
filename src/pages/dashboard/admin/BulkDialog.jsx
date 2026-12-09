@@ -7,6 +7,7 @@ import { useLoader } from '../../../hooks/useLoader.js';
 import styles from '../AdminDirectoryPage.module.css';
 
 import { BULK_LABELS } from './helpers.js';
+import Select from '../../../components/ui/Select.jsx';
 
 // عملية جماعية: (اختيار الحلقة) ← معاينة لكل طالب مع التحذيرات ← تأكيد ← نتيجة لكل سجل
 export default function BulkDialog({ action, ids, defaultHalaqa = '', excludeHalaqa = null, onClose, onDone }) {
@@ -50,12 +51,12 @@ export default function BulkDialog({ action, ids, defaultHalaqa = '', excludeHal
         {needsHalaqa && !result && (
           <label className={styles.field}>
             <span>الحلقة <b aria-hidden="true">*</b></span>
-            <select value={halaqa} onChange={(event) => { setHalaqa(event.target.value); setPreview(null); }}>
+            <Select value={halaqa} onChange={(event) => { setHalaqa(event.target.value); setPreview(null); }}>
               <option value="" disabled>اختر الحلقة...</option>
               {(halaqas.data ?? []).filter((h) => h._id !== excludeHalaqa).map((h) => (
                 <option key={h._id} value={h._id}>{h.name} — {h.teacher?.name ?? ''} ({h.studentsCount} طالب)</option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
 

@@ -35,6 +35,7 @@ import ProgramDetailPage from './pages/dashboard/programs/ProgramDetailPage.jsx'
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
 } from './services/api.js';
+import { pageTitle } from './utils/pageTitle.js';
 
 function ProtectedRoute({ children }) {
   if (!hasSession()) return <Navigate to="/" replace />;
@@ -66,6 +67,15 @@ function HomeByRole() {
   return <DashboardHome />;
 }
 
+// عنوان تاب المتصفح يتبع الصفحة الحالية (يتحدث مع كل تنقل بدون reload)
+function DocumentTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = pageTitle(pathname, getUserRole());
+  }, [pathname]);
+  return null;
+}
+
 // انتهاء الجلسة أو طلب تغيير كلمة المرور من أي صفحة → توجيه واحد واضح بدون حلقات
 function SessionEvents() {
   const navigate = useNavigate();
@@ -93,6 +103,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <SessionEvents />
+      <DocumentTitle />
       <Routes>
         <Route path="/" element={<LoginPage />} />
 
