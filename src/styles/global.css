@@ -51,3 +51,95 @@ input {
   outline: 2px solid var(--color-teal-light);
   outline-offset: 2px;
 }
+/* ===== عناصر النماذج الموحدة (Checkbox + التاريخ/الوقت) بهوية واعد ===== */
+input[type='checkbox'] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid #b7c9cc;
+  border-radius: 6px;
+  background: var(--color-surface) center / 14px 14px no-repeat;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+input[type='checkbox']:hover:not(:disabled) { border-color: var(--color-teal-light); box-shadow: 0 0 0 4px rgba(15, 121, 134, 0.08); }
+input[type='checkbox']:checked,
+input[type='checkbox']:indeterminate {
+  border-color: var(--color-teal);
+  background-color: var(--color-teal);
+}
+input[type='checkbox']:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:indeterminate {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
+input[type='checkbox']:disabled { cursor: not-allowed; opacity: 0.5; background-color: var(--color-field-bg); }
+
+/* التاريخ والوقت: يبقى input أصلي (تقويم الجهاز + min/max + القيمة YYYY-MM-DD كما هي) بشكل موحد */
+input[type='date'],
+input[type='time'] {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  /* الأرقام والفواصل بترتيب ثابت في الصفحة العربية بدل ما تنقلب */
+  direction: ltr;
+  text-align: right;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input[type='date']:hover:not(:disabled),
+input[type='time']:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-teal-light) 45%, var(--color-border)); }
+input[type='date']:focus-visible,
+input[type='time']:focus-visible {
+  outline: none;
+  border-color: var(--color-teal-light);
+  box-shadow: 0 0 0 4px rgba(15, 121, 134, 0.12);
+}
+input[type='date']:disabled,
+input[type='time']:disabled { cursor: not-allowed; background: var(--color-field-bg); color: var(--color-text-faint); }
+input[type='date']:user-invalid,
+input[type='time']:user-invalid { border-color: var(--color-error); box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.1); }
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  width: 18px;
+  height: 18px;
+  margin-inline-start: 6px;
+  padding: 3px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.75;
+  /* أيقونة بلون واعد (teal) بدل الرمادي الافتراضي */
+  filter: invert(23%) sepia(61%) saturate(1060%) hue-rotate(158deg) brightness(92%);
+}
+input[type='date']::-webkit-calendar-picker-indicator:hover,
+input[type='time']::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: var(--color-info-bg); }
+input[type='date']::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+
+@media (max-width: 600px) {
+  input[type='date'], input[type='time'] { font-size: 16px; min-height: 44px; } /* 16px يمنع تكبير iOS */
+}
+
+/* صفوف الجداول القابلة للتحديد: الصف كله يُضغط، مع حالات hover/selected (الـcheckbox يبقى عنصر الوصول بلوحة المفاتيح) */
+tr[data-selectable] { cursor: pointer; }
+tr[data-selectable] > td { transition: background-color 0.12s; }
+tr[data-selectable]:hover > td { background-color: rgba(15, 121, 134, 0.04); }
+tr[data-selected='true'] > td { background-color: var(--color-info-bg); }
+tr[data-selectable]:focus-within > td { background-color: rgba(15, 121, 134, 0.06); }
+@media (max-width: 700px) {
+  /* الجدول يصبح بطاقات: اللون على البطاقة كلها وليس على الخلايا */
+  tr[data-selectable]:hover > td, tr[data-selectable]:focus-within > td, tr[data-selected='true'] > td { background-color: transparent; }
+  tr[data-selected='true'] { border-color: var(--color-teal-light) !important; background-color: var(--color-info-bg) !important; }
+}

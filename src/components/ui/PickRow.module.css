@@ -1,0 +1,32 @@
+.list {
+  display: grid;
+  gap: 6px;
+  max-height: 320px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.row:hover { border-color: color-mix(in srgb, var(--color-teal-light) 40%, var(--color-border)); background: rgba(15, 121, 134, 0.03); }
+.row:focus-within { border-color: var(--color-teal-light); box-shadow: 0 0 0 3px rgba(15, 121, 134, 0.1); }
+.checked, .checked:hover { border-color: var(--color-teal-light); background: var(--color-info-bg); }
+.disabled { cursor: not-allowed; opacity: 0.6; }
+
+.text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.title { font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.meta { color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }

@@ -141,7 +141,7 @@
 .composer { display: grid; gap: 10px; }
 .modeSwitch { display: flex; flex-wrap: wrap; gap: 6px; }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; min-height: 36px; }
-.check input { width: 18px; height: 18px; accent-color: var(--color-teal); }
+.check input { flex: none; }
 
 /* سجل الحالة */
 .timeline { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }

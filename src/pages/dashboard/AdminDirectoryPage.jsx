@@ -21,6 +21,7 @@ import ParentDetail from './admin/ParentDetail.jsx';
 import BulkDialog from './admin/BulkDialog.jsx';
 import styles from './AdminDirectoryPage.module.css';
 import Select from '../../components/ui/Select.jsx';
+import { selectableRow } from '../../utils/rowSelect.js';
 
 const activeBadge = (active, feminine = false) => (
   <Badge tone={active ? 'success' : 'neutral'}>{active ? (feminine ? 'نشطة' : 'نشط') : (feminine ? 'متوقفة' : 'متوقف')}</Badge>
@@ -361,10 +362,10 @@ function DirectoryList({ section }) {
 
         {current.selectable && records.length > 0 && (
           <div className={styles.selectAllRow}>
-            <label className={styles.statusFilter}>
+            <label className={styles.selectAll}>
               <input type="checkbox" className={styles.checkbox} checked={allOnPage}
                 onChange={() => setSelected(allOnPage ? selected.filter((id) => !records.some((r) => r._id === id)) : [...new Set([...selected, ...records.map((r) => r._id)])])} />
-              <span>تحديد الصفحة</span>
+              <span>تحديد الصفحة{selected.length > 0 && <b> · {selected.length} محدد</b>}</span>
             </label>
             {total > records.length && (
               <button type="button" className={styles.linkButton} onClick={selectAllResults}>تحديد كل النتائج ({total})</button>
@@ -393,7 +394,7 @@ function DirectoryList({ section }) {
                 </thead>
                 <tbody>
                   {records.map((record) => (
-                    <tr key={record._id}>
+                    <tr key={record._id} {...(current.selectable ? selectableRow(selected.includes(record._id), () => toggle(record._id)) : {})}>
                       {current.selectable && (
                         <td className={styles.selectCell} data-label="">
                           <input type="checkbox" checked={selected.includes(record._id)} onChange={() => toggle(record._id)} aria-label={`تحديد ${record.fullName ?? record.name}`} />

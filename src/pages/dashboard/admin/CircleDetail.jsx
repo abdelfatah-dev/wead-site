@@ -7,6 +7,8 @@ import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getHalaqa, listStudentsPage, listUsers, updateHalaqa } from '../../../services/api.js';
 import BulkDialog from './BulkDialog.jsx';
 import { formatAge, formatDate, formatJuz } from '../../../utils/format.js';
+import { selectableRow } from '../../../utils/rowSelect.js';
+import PickRow, { PickList } from '../../../components/ui/PickRow.jsx';
 import { scheduleText } from '../../../utils/education.js';
 import { FormFields } from './shared.jsx';
 import { useLoader } from './helpers.js';
@@ -128,7 +130,7 @@ export default function CircleDetail({ id }) {
               <thead><tr><th className={styles.selectCell}><span className="srOnly">تحديد</span></th><th>الطالب</th><th>العمر</th><th>المحفوظ</th><th>المستوى</th><th>الحالة</th><th><span className="srOnly">تفاصيل</span></th></tr></thead>
               <tbody>
                 {students.map((s) => (
-                  <tr key={s._id}>
+                  <tr key={s._id} {...selectableRow(selected.includes(s._id) && bulk !== 'add', () => toggle(s._id))}>
                     <td className={styles.selectCell} data-label=""><input type="checkbox" checked={selected.includes(s._id) && bulk !== 'add'} onChange={() => toggle(s._id)} aria-label={`تحديد ${s.fullName}`} /></td>
                     <td data-label="الطالب"><strong>{s.fullName}</strong></td>
                     <td data-label="العمر">{formatAge(s.age)}</td>
@@ -188,17 +190,13 @@ function AddStudents({ halaqaId, onPick }) {
         </label>
       </div>
       {loading && !data ? <p className={styles.hintText}>جاري التحميل...</p> : list.length ? (
-        <ul className={styles.bulkList}>
+        <PickList label="الطلاب المتاحون للإضافة">
           {list.map((s) => (
-            <li key={s._id}>
-              <label className={styles.statusFilter} style={{ color: 'var(--color-ink)' }}>
-                <input type="checkbox" className={styles.checkbox} checked={picked.includes(s._id)}
-                  onChange={() => setPicked(picked.includes(s._id) ? picked.filter((x) => x !== s._id) : [...picked, s._id])} />
-                <span><strong>{s.fullName}</strong> <small>{s.halaqa?.name ?? 'بدون حلقة'}</small></span>
-              </label>
-            </li>
+            <PickRow key={s._id} checked={picked.includes(s._id)} title={s.fullName}
+              meta={[s.age ? formatAge(s.age) : null, s.halaqa?.name ?? 'بدون حلقة'].filter(Boolean).join(' · ')}
+              onChange={() => setPicked(picked.includes(s._id) ? picked.filter((x) => x !== s._id) : [...picked, s._id])} />
           ))}
-        </ul>
+        </PickList>
       ) : <p className={styles.hintText}>لا يوجد طلاب مطابقون.</p>}
       <div className={styles.formActions}>
         <button type="button" className={styles.primaryButton} disabled={!picked.length} onClick={() => onPick(picked)}>متابعة ({picked.length})</button>

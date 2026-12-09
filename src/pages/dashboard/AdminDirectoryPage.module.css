@@ -86,8 +86,14 @@
 .bulkBar strong { font-size: 13.5px; color: var(--color-teal); }
 .bulkActions { display: flex; flex-wrap: wrap; gap: 6px; }
 .selectCell { width: 44px; }
-.selectCell input, .checkbox { width: 20px; height: 20px; accent-color: var(--color-teal); cursor: pointer; }
-.selectAllRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; color: var(--color-text-muted); }
+.selectCell input, .checkbox { cursor: pointer; }
+.tableWrap td.selectCell, .tableWrap th.selectCell { width: 48px; padding-inline: 14px 6px; vertical-align: middle; }
+.selectAllRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; font-size: 13px; color: var(--color-text-muted); }
+.selectAll { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--color-border); border-radius: 11px; background: var(--color-surface); color: var(--color-ink); font-weight: 600; font-size: 13px; cursor: pointer; }
+.selectAll:hover { border-color: var(--color-teal-light); }
+.selectAll:has(input:checked) { border-color: var(--color-teal-light); background: var(--color-info-bg); }
+.selectAll b { color: var(--color-teal); }
+.selectAllRow .linkButton { font-size: 13px; font-weight: 600; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12.5px; color: var(--color-text-muted); }
 .pager div { display: flex; gap: 6px; }
 .warnBox { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; }
@@ -105,7 +111,8 @@
   .responsive td::before { content: attr(data-label); flex-shrink: 0; color: var(--color-text-muted); font-size: 12px; }
   .responsive td[data-label=""]::before { content: none; }
   .responsive td:first-child { padding-top: 0; }
-  .responsive td.selectCell { position: absolute; inset-inline-end: 12px; top: 12px; width: auto; padding: 0; }
-  .responsive td.selectCell + td { padding-inline-end: 34px; }
+  /* الـcheckbox في بداية الكارت بجانب اسم الطالب، والمحتوى يبدأ بعده */
+  .responsive tr:has(> td.selectCell) { padding-inline-start: 50px; }
+  .responsive td.selectCell { position: absolute; inset-inline-start: 16px; top: 14px; width: auto; padding: 0; }
   .responsive td > :is(span, div) { text-align: end; }
 }
