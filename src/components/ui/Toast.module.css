@@ -1,0 +1,23 @@
+.toast {
+  position: fixed;
+  z-index: 150;
+  /* فوق خانة الكتابة في صفحة المحادثات */
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 11px 18px;
+  border-radius: 14px;
+  background: var(--color-teal);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 14px 30px -12px rgba(12, 77, 97, 0.6);
+  animation: rise 0.18s ease-out;
+}
+.error { background: var(--color-danger); }
+@keyframes rise { from { opacity: 0; transform: translate(50%, 8px); } to { opacity: 1; transform: translateX(50%); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
