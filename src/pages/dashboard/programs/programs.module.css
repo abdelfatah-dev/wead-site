@@ -16,8 +16,7 @@ a.card:hover { border-color: var(--color-teal-light); }
 .table th, .table td { padding: 10px 8px; border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
 .table th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
 .tableWrap { overflow-x: auto; }
-.selectCell { width: 36px; }
-.selectCell input { width: 18px; height: 18px; accent-color: var(--color-teal); }
+.selectCell { width: 44px; vertical-align: middle; }
 .bulkBar {
   position: sticky; bottom: 10px; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   padding: 10px 12px; border-radius: 14px; background: var(--color-ink); color: #fff; box-shadow: var(--shadow-soft);

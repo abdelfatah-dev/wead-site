@@ -11,7 +11,9 @@ import {
   markProgramUnit, updateProgram, updateProgramGroup,
 } from '../../../services/api.js';
 import { DAY_NAMES, scheduleText } from '../../../utils/education.js';
-import { formatDate } from '../../../utils/format.js';
+import { formatAge, formatDate } from '../../../utils/format.js';
+import { selectableRow } from '../../../utils/rowSelect.js';
+import PickRow, { PickList } from '../../../components/ui/PickRow.jsx';
 import { Tabs } from '../family/shared.jsx';
 import { ProgramForm } from './ProgramForm.jsx';
 import ProgramsReport from './ProgramsReport.jsx';
@@ -257,7 +259,7 @@ function Enrollments({ program, admin, onChanged }) {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row._id}>
+                <tr key={row._id} {...(admin ? selectableRow(selected.includes(row._id), () => toggle(row._id)) : {})}>
                   {admin && <td className={p.selectCell}><input type="checkbox" aria-label={`تحديد ${row.student?.fullName}`} checked={selected.includes(row._id)} onChange={() => toggle(row._id)} /></td>}
                   <td><Link to={`/dashboard/students/${row.student?._id}`} style={{ color: 'var(--color-ink)', fontWeight: 600 }}>{row.student?.fullName}</Link>{row.source === 'parent' && <small className={s.note}> · طلب ولي أمر</small>}</td>
                   <td><Badge tone={ENROLLMENT_STATUS[row.status]?.tone}>{statusLabel(row.status)}</Badge></td>
@@ -364,10 +366,13 @@ function AddStudentsModal({ program, onClose, onDone }) {
       ) : (
         <div className={s.form}>
           <input className={s.input} placeholder="ابحث باسم الطالب" value={keyword} onChange={(e) => setKeyword(e.target.value)} aria-label="بحث عن طالب" />
-          <div style={{ maxHeight: 280, overflow: 'auto', display: 'grid', gap: 2 }}>
-            {list.map((student) => <label key={student._id} className={s.check}><input type="checkbox" checked={picked.includes(student._id)} onChange={() => toggle(student._id)} />{student.fullName}{student.halaqa?.name ? <small className={s.note}> · {student.halaqa.name}</small> : null}</label>)}
+          <PickList label="الطلاب المتاحون للتسجيل">
+            {list.map((student) => (
+              <PickRow key={student._id} checked={picked.includes(student._id)} onChange={() => toggle(student._id)} title={student.fullName}
+                meta={[student.age ? formatAge(student.age) : null, student.halaqa?.name].filter(Boolean).join(' · ')} />
+            ))}
             {students.data && !list.length && <span className={s.note}>لا يوجد طلاب متاحون.</span>}
-          </div>
+          </PickList>
           <label className={s.field}>المجموعة
             <Select className={s.select} value={group} onChange={(e) => setGroup(e.target.value)}>
               <option value="">بدون مجموعة الآن (في انتظار التوزيع)</option>
