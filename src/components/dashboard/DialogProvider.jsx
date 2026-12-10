@@ -23,7 +23,10 @@ export function DialogProvider({ children }) {
     resolver.current = null;
     setRequest(null);
   };
-  const toast = useCallback((text, type = 'success') => setNote({ text, type, at: Date.now() }), []);
+  const toast = useCallback((text, type = 'success', options = {}) => {
+    const detail = typeof text === 'object' ? text : { text, type, ...options };
+    setNote({ ...detail, type: detail.type || 'success', at: Date.now() });
+  }, []);
   const clear = useCallback(() => setNote(null), []);
   const value = useMemo(() => ({ confirm, toast }), [confirm, toast]);
 

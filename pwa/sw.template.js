@@ -32,7 +32,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     // التطبيق من الشبكة دائمًا (أحدث نسخة)، وعند انقطاع الاتصال صفحة توضيحية
     // no-store: لا نسخة قديمة من كاش المتصفح (توافق دائم مع الـAPI الحالي)
-    event.respondWith(fetch(request, { cache: 'no-store' }).catch(async () => (await caches.match('/offline.html')) || Response.error()));
+    event.respondWith(fetch(request, { cache: 'no-store' }).catch(async () => (
+      (await caches.match('/index.html')) || (await caches.match('/offline.html')) || Response.error()
+    )));
     return;
   }
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
