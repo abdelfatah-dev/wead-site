@@ -6,7 +6,7 @@ import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import { usePwa } from '../../pwa/usePwa.js';
 import { applyUpdate, promptInstall } from '../../pwa/pwa.js';
 import { currentSubscription, disablePush, enablePush, pushSupported } from '../../pwa/push.js';
-import { pushConfig, pushPreferences } from '../../services/api.js';
+import { getNotificationPreferences, pushConfig, pushPreferences, updateNotificationPreferences } from '../../services/api.js';
 import s from './pwa.module.css';
 
 // خطوات التثبيت على iPhone/iPad (Safari لا يدعم نافذة التثبيت التلقائية)
@@ -175,6 +175,43 @@ export function AppDevicePanel({ className }) {
           </label>
         )}
       </div>
+    </Card>
+  );
+}
+
+const PREFERENCE_LABELS = {
+  directMessages: 'الرسائل الخاصة', halaqaMessages: 'غرف الحلقات', programMessages: 'غرف البرامج',
+  homework: 'الواجبات', requests: 'الطلبات', complaints: 'الشكاوى', announcements: 'الإعلانات الإدارية',
+};
+
+export function NotificationPreferencesPanel({ className }) {
+  const { toast } = useDialogs();
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { getNotificationPreferences().then(setForm).catch((error) => toast(error.message, 'error')); }, [toast]);
+  const save = async () => {
+    setSaving(true);
+    try {
+      const saved = await updateNotificationPreferences(form);
+      setForm(saved);
+      window.dispatchEvent(new CustomEvent('waed:notification-preferences', { detail: saved }));
+      toast('تم حفظ تفضيلات الإشعارات');
+    } catch (error) { toast(error.message, 'error'); } finally { setSaving(false); }
+  };
+  if (!form) return <Card title="تفضيلات الإشعارات" className={className}><p className={s.hint}>جاري تحميل الإعدادات...</p></Card>;
+  return (
+    <Card title={<span className={s.cardTitle}><BellRing size={18} aria-hidden="true" />تفضيلات الإشعارات</span>} className={className}>
+      <div className={s.preferenceGrid}>
+        {Object.entries(PREFERENCE_LABELS).map(([key, label]) => (
+          <label className={s.preferenceItem} key={key}><input type="checkbox" checked={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.checked })} /><span>{label}</span></label>
+        ))}
+      </div>
+      <div className={s.quietBox}>
+        <label className={s.preferenceItem}><input type="checkbox" checked={form.quietHours.enabled} onChange={(event) => setForm({ ...form, quietHours: { ...form.quietHours, enabled: event.target.checked } })} /><span>تفعيل ساعات الهدوء</span></label>
+        {form.quietHours.enabled && <div className={s.timeRow}><label>من <input type="time" value={form.quietHours.start} onChange={(event) => setForm({ ...form, quietHours: { ...form.quietHours, start: event.target.value } })} /></label><label>إلى <input type="time" value={form.quietHours.end} onChange={(event) => setForm({ ...form, quietHours: { ...form.quietHours, end: event.target.value } })} /></label></div>}
+        <p className={s.hint}>أثناء ساعات الهدوء تبقى الرسائل والعدادات محدثة، لكن لا يظهر Push أو Toast.</p>
+      </div>
+      <button type="button" className={s.primary} onClick={save} disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ التفضيلات'}</button>
     </Card>
   );
 }

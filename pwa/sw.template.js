@@ -88,6 +88,9 @@ self.addEventListener('push', (event) => {
       dir: 'rtl',
       data: { url: safeTarget(data.url), eventId, unread: Math.max(1, Number(data.unread) || 1) },
     });
+    if (Number.isFinite(Number(data.badgeCount)) && self.navigator?.setAppBadge) {
+      await self.navigator.setAppBadge(Math.max(0, Number(data.badgeCount))).catch(() => {});
+    }
   });
   pushQueues.set(tag, task);
   event.waitUntil(task.finally(() => { if (pushQueues.get(tag) === task) pushQueues.delete(tag); }));

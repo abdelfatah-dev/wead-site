@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, BookOpenCheck, Search, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, BellOff, BellRing, BookOpenCheck, Search, Users, X } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import ConfirmDialog from '../../../components/dashboard/ConfirmDialog.jsx';
 import Toast from '../../../components/ui/Toast.jsx';
 import {
-  deleteChatMessage, getConversation, getStoredUser, listMessages, markConversationRead, searchMessages, sendChatMessage, uploadChatAttachment,
+  deleteChatMessage, getConversation, getStoredUser, listMessages, markConversationRead, muteConversation, searchMessages, sendChatMessage, uploadChatAttachment,
 } from '../../../services/api.js';
 import { useChat } from '../../../context/ChatContext.jsx';
 import MessageBubble from './MessageBubble.jsx';
@@ -25,11 +25,22 @@ export default function Thread({ conversationId, onChanged }) {
   const [replyTo, setReplyTo] = useState(null);
   const [newBelow, setNewBelow] = useState(0);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [muteOpen, setMuteOpen] = useState(false);
   const [search, setSearch] = useState(null); // null = مغلق
   const [highlight, setHighlight] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null); // { message, busy, error }
   const [toast, setToast] = useState(null);
   const clearToast = useCallback(() => setToast(null), []);
+  const setMute = async (duration) => {
+    try {
+      const result = await muteConversation(conversationId, duration);
+      setConversation((current) => ({ ...current, ...result }));
+      window.dispatchEvent(new CustomEvent('waed:chat-mute-changed', { detail: { conversationId, ...result } }));
+      setMuteOpen(false);
+      setToast({ type: 'success', text: result.muted ? 'تم كتم إشعارات المحادثة' : 'تم إلغاء كتم المحادثة' });
+      onChanged?.();
+    } catch (error) { setToast({ type: 'error', text: error.message }); }
+  };
   const scroller = useRef(null);
   const topSentinel = useRef(null);
   const stickBottom = useRef(true);
@@ -295,12 +306,16 @@ export default function Thread({ conversationId, onChanged }) {
             <button type="button" className={s.membersBtn} onClick={() => setMembersOpen(true)}>{conversation.subtitle} · {conversation.memberCount} عضو</button>
           ) : <span className={s.subtle}>{conversation.subtitle}</span>}
         </div>
+        <button type="button" className={s.iconBtn} onClick={() => setMuteOpen(true)} aria-label={conversation.muted ? 'إلغاء كتم المحادثة' : 'كتم المحادثة'} aria-pressed={conversation.muted}>
+          {conversation.muted ? <BellOff size={19} aria-hidden="true" /> : <BellRing size={19} aria-hidden="true" />}
+        </button>
         <button type="button" className={s.iconBtn} onClick={() => setSearch(search === null ? { q: '', results: null } : null)} aria-label="البحث في المحادثة" aria-pressed={search !== null}>
           {search === null ? <Search size={19} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}
         </button>
       </header>
 
       {search !== null && <SearchPanel conversationId={conversationId} search={search} setSearch={setSearch} onPick={(id) => { setSearch(null); jumpTo(id); }} />}
+      {conversation.muted && <div className={s.statusBanner} role="status">إشعارات هذه المحادثة مكتومة{conversation.mutedUntil ? ` حتى ${formatListTime(conversation.mutedUntil)}` : ''}.</div>}
       {conversation.status !== 'active' && <div className={s.statusBanner} role="status">{conversation.reason}</div>}
 
       <div className={s.messages} ref={scroller} onScroll={onScroll} aria-live="polite" aria-relevant="additions">
@@ -352,6 +367,18 @@ export default function Thread({ conversationId, onChanged }) {
         />
       )}
       <Toast toast={toast} onDone={clearToast} />
+      {muteOpen && (
+        <Modal title="كتم إشعارات المحادثة" size="sm" onClose={() => setMuteOpen(false)}>
+          <div className={s.muteOptions}>
+            {conversation.muted && <button type="button" className={s.secondaryBtn} onClick={() => setMute('off')}>إلغاء الكتم</button>}
+            <button type="button" className={s.secondaryBtn} onClick={() => setMute('hour')}>لمدة ساعة</button>
+            <button type="button" className={s.secondaryBtn} onClick={() => setMute('8hours')}>لمدة 8 ساعات</button>
+            <button type="button" className={s.secondaryBtn} onClick={() => setMute('24hours')}>لمدة 24 ساعة</button>
+            <button type="button" className={s.secondaryBtn} onClick={() => setMute('week')}>لمدة أسبوع</button>
+            <button type="button" className={s.secondaryBtn} onClick={() => setMute('forever')}>حتى ألغي الكتم</button>
+          </div>
+        </Modal>
+      )}
 
       {membersOpen && (
         <Modal title={`أعضاء ${conversation.title}`} onClose={() => setMembersOpen(false)}>
