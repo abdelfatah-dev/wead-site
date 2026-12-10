@@ -1,39 +1,37 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
-import LoginPage from './pages/LoginPage.jsx';
 import { loginWithNext, safeNext, withNext } from './utils/safeNext.js';
-import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
-
-import DashboardLayout from './pages/dashboard/DashboardLayout.jsx';
-import DashboardHome from './pages/dashboard/DashboardHome.jsx';
-
-import ChildrenPage from './pages/dashboard/ChildrenPage.jsx';
-import ChildProfilePage from './pages/dashboard/ChildProfilePage.jsx';
-import AdminDirectoryPage from './pages/dashboard/AdminDirectoryPage.jsx';
-import AdminOverviewPage from './pages/dashboard/admin/AdminOverviewPage.jsx';
-import SystemStatusPage from './pages/dashboard/admin/SystemStatusPage.jsx';
-import TeacherHome from './pages/dashboard/teacher/TeacherHome.jsx';
-import HalaqasPage from './pages/dashboard/teacher/HalaqasPage.jsx';
-import HalaqaPage from './pages/dashboard/teacher/HalaqaPage.jsx';
-import StudentsPage from './pages/dashboard/teacher/StudentsPage.jsx';
-import StudentProfilePage from './pages/dashboard/teacher/StudentProfilePage.jsx';
-import SessionPage from './pages/dashboard/teacher/SessionPage.jsx';
-import ReportsPage from './pages/dashboard/teacher/ReportsPage.jsx';
-import AuditPage from './pages/dashboard/admin/AuditPage.jsx';
-import RequestsPage from './pages/dashboard/requests/RequestsPage.jsx';
-import NewRequestPage from './pages/dashboard/requests/NewRequestPage.jsx';
-import RequestDetailPage from './pages/dashboard/requests/RequestDetailPage.jsx';
-import NotificationsPage from './pages/dashboard/NotificationsPage.jsx';
-import AccountPage from './pages/dashboard/AccountPage.jsx';
-import StudentHome from './pages/dashboard/student/StudentHome.jsx';
-import StudentHomeworkPage from './pages/dashboard/student/StudentHomeworkPage.jsx';
-import StudentProgressPage from './pages/dashboard/student/StudentProgressPage.jsx';
-import ProgramsPage from './pages/dashboard/programs/ProgramsPage.jsx';
-import NewProgramPage from './pages/dashboard/programs/ProgramForm.jsx';
-import ProgramDetailPage from './pages/dashboard/programs/ProgramDetailPage.jsx';
-import MessagesPage from './pages/dashboard/messages/MessagesPage.jsx';
-import ChatRoomsPage from './pages/dashboard/messages/ChatRoomsPage.jsx';
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage.jsx'));
+const DashboardLayout = lazy(() => import('./pages/dashboard/DashboardLayout.jsx'));
+const DashboardHome = lazy(() => import('./pages/dashboard/DashboardHome.jsx'));
+const ChildrenPage = lazy(() => import('./pages/dashboard/ChildrenPage.jsx'));
+const ChildProfilePage = lazy(() => import('./pages/dashboard/ChildProfilePage.jsx'));
+const AdminDirectoryPage = lazy(() => import('./pages/dashboard/AdminDirectoryPage.jsx'));
+const AdminOverviewPage = lazy(() => import('./pages/dashboard/admin/AdminOverviewPage.jsx'));
+const SystemStatusPage = lazy(() => import('./pages/dashboard/admin/SystemStatusPage.jsx'));
+const TeacherHome = lazy(() => import('./pages/dashboard/teacher/TeacherHome.jsx'));
+const HalaqasPage = lazy(() => import('./pages/dashboard/teacher/HalaqasPage.jsx'));
+const HalaqaPage = lazy(() => import('./pages/dashboard/teacher/HalaqaPage.jsx'));
+const StudentsPage = lazy(() => import('./pages/dashboard/teacher/StudentsPage.jsx'));
+const StudentProfilePage = lazy(() => import('./pages/dashboard/teacher/StudentProfilePage.jsx'));
+const SessionPage = lazy(() => import('./pages/dashboard/teacher/SessionPage.jsx'));
+const ReportsPage = lazy(() => import('./pages/dashboard/teacher/ReportsPage.jsx'));
+const AuditPage = lazy(() => import('./pages/dashboard/admin/AuditPage.jsx'));
+const RequestsPage = lazy(() => import('./pages/dashboard/requests/RequestsPage.jsx'));
+const NewRequestPage = lazy(() => import('./pages/dashboard/requests/NewRequestPage.jsx'));
+const RequestDetailPage = lazy(() => import('./pages/dashboard/requests/RequestDetailPage.jsx'));
+const NotificationsPage = lazy(() => import('./pages/dashboard/NotificationsPage.jsx'));
+const AccountPage = lazy(() => import('./pages/dashboard/AccountPage.jsx'));
+const StudentHome = lazy(() => import('./pages/dashboard/student/StudentHome.jsx'));
+const StudentHomeworkPage = lazy(() => import('./pages/dashboard/student/StudentHomeworkPage.jsx'));
+const StudentProgressPage = lazy(() => import('./pages/dashboard/student/StudentProgressPage.jsx'));
+const ProgramsPage = lazy(() => import('./pages/dashboard/programs/ProgramsPage.jsx'));
+const NewProgramPage = lazy(() => import('./pages/dashboard/programs/ProgramForm.jsx'));
+const ProgramDetailPage = lazy(() => import('./pages/dashboard/programs/ProgramDetailPage.jsx'));
+const MessagesPage = lazy(() => import('./pages/dashboard/messages/MessagesPage.jsx'));
+const ChatRoomsPage = lazy(() => import('./pages/dashboard/messages/ChatRoomsPage.jsx'));
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
@@ -65,6 +63,20 @@ const EDUCATORS = ['teacher', 'supervisor'];
 const STAFF = ['admin', 'teacher', 'supervisor'];
 const INBOX = ['parent', 'admin', 'supervisor'];
 const CHAT = ['admin', 'teacher', 'supervisor', 'parent'];
+
+function SplashReady() {
+  useEffect(() => {
+    const splash = document.getElementById('app-splash');
+    splash?.classList.add('is-ready');
+    const timer = setTimeout(() => splash?.remove(), 300);
+    return () => clearTimeout(timer);
+  }, []);
+  return null;
+}
+
+function RouteLoading() {
+  return <div className="route-loading" role="status"><span aria-hidden="true" />جاري تحميل الصفحة…</div>;
+}
 
 function HomeByRole() {
   const role = getUserRole();
@@ -133,7 +145,7 @@ export default function App() {
       <SessionEvents />
       <PushNavigation />
       <DocumentTitle />
-      <Routes>
+      <Suspense fallback={<RouteLoading />}><Routes>
         <Route path="/" element={<LoginPage />} />
 
         <Route
@@ -185,7 +197,7 @@ export default function App() {
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      </Routes><SplashReady /></Suspense>
       </DialogProvider>
     </BrowserRouter>
   );

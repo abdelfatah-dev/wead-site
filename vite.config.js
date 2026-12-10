@@ -29,9 +29,11 @@ function serviceWorker() {
     apply: 'build',
     generateBundle(_, bundle) {
       const files = Object.values(bundle)
-        .filter((item) => (item.type === 'chunk' && item.isEntry) || (item.type === 'asset' && /\.css$/.test(item.fileName)))
+        // كل chunks مطلوبة لتعمل المسارات الكسولة عند إعادة فتح الـPWA بلا شبكة.
+        // التثبيت يحدث بعد load، فلا يؤخر أول رسم للواجهة.
+        .filter((item) => item.type === 'chunk' || (item.type === 'asset' && /\.css$/.test(item.fileName)))
         .map((item) => `/${item.fileName}`)
-      const precache = ['/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', ...files]
+      const precache = ['/index.html', '/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', ...files]
       const version = `${CLIENT_VERSION}-${buildInfo.commit?.shortHash || 'dev'}-${Date.parse(buildInfo.builtAt).toString(36)}`
       const source = readFileSync(new URL('./pwa/sw.template.js', import.meta.url), 'utf8')
         .replace('/* global __PRECACHE__ */\n', '')
