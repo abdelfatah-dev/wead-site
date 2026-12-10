@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
-import { loginWithNext, safeNext, withNext } from './utils/safeNext.js';
+import { loginWithNext, withNext } from './utils/safeNext.js';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage.jsx'));
 const DashboardLayout = lazy(() => import('./pages/dashboard/DashboardLayout.jsx'));
@@ -39,6 +39,7 @@ import {
 import { pageTitle } from './utils/pageTitle.js';
 import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
 import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
+import { listenForPushNavigation } from './pwa/pushNavigation.js';
 
 function ProtectedRoute({ children }) {
   const location = useLocation();
@@ -100,13 +101,7 @@ function PushNavigation() {
   const navigate = useNavigate();
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined;
-    const onMessage = (event) => {
-      if (event.data?.type !== 'waed:navigate') return;
-      const next = safeNext(event.data.url);
-      if (next && next !== window.location.pathname + window.location.search) navigate(next);
-    };
-    navigator.serviceWorker.addEventListener('message', onMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+    return listenForPushNavigation(navigate);
   }, [navigate]);
   return null;
 }
