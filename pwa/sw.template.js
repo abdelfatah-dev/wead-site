@@ -95,16 +95,48 @@ self.addEventListener('push', (event) => {
 
 // الضغط: نافذة واعد مفتوحة ← تركيز وتنقل داخلها بلا إعادة تحميل (لا تبويبات مكررة). لا نوافذ ← نافذة جديدة.
 // الوجهة تُفتح داخل التطبيق فقط؛ التحقق من الجلسة والصلاحية تقوم به الصفحة نفسها عبر الـAPI.
+const NAVIGATION_ACK_TIMEOUT = 500;
+const NAVIGATION_ATTEMPTS = 8;
+
+function requestNavigation(client, target, requestId) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => { channel.port1.close(); resolve(false); }, NAVIGATION_ACK_TIMEOUT);
+    channel.port1.onmessage = (event) => {
+      if (event.data?.type !== 'waed:navigation-ack' || event.data.requestId !== requestId) return;
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(event.data.accepted === true);
+    };
+    try {
+      client.postMessage({ type: 'waed:navigate', url: target, requestId }, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(false);
+    }
+  });
+}
+
 async function openTarget(raw) {
   const target = safeTarget(raw);
   const windows = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
     .filter((client) => new URL(client.url).origin === self.location.origin);
-  // client.url لا يتحدث مع تنقل الـSPA، لذا لا نعتمد عليه: نرسل الوجهة للنافذة، والتطبيق يتجاهلها إن كان عليها بالفعل
-  const client = windows.find((c) => c.focused) || windows.find((c) => c.visibilityState === 'visible') || windows[0];
-  if (client) {
-    await client.focus().catch(() => {});
-    client.postMessage({ type: 'waed:navigate', url: target });
-    return 'navigated';
+  if (windows.length) {
+    const preferred = windows.find((c) => c.focused) || windows.find((c) => c.visibilityState === 'visible');
+    const candidates = preferred ? [preferred, ...windows.filter((c) => c !== preferred)] : windows;
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    for (let attempt = 0; attempt < NAVIGATION_ATTEMPTS; attempt += 1) {
+      for (const client of candidates) {
+        if (await requestNavigation(client, target, requestId)) {
+          await client.focus().catch(() => {});
+          return 'navigated';
+        }
+      }
+    }
+    // لا نفتح نافذة مكررة ولا نعيد التحميل عند وجود نافذة للتطبيق.
+    await candidates[0].focus().catch(() => {});
+    return 'unacknowledged';
   }
   await self.clients.openWindow(target);
   return 'opened';
