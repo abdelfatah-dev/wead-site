@@ -21,12 +21,13 @@ export default function NotificationsPage() {
   );
 
   const open = (item) => {
-    if (!item.read) markNotificationRead(item.id).catch(() => {});
+    if (!item.read) markNotificationRead(item.id).then(() => window.dispatchEvent(new Event('waed:notifications-refresh'))).catch(() => {});
     if (item.link && item.link !== '/dashboard/notifications') navigate(item.link);
     else setData({ ...data, data: data.data.map((n) => (n.id === item.id ? { ...n, read: true } : n)), unread: Math.max((data.unread || 1) - (item.read ? 0 : 1), 0) });
   };
   const markAll = async () => {
     await markAllNotificationsRead();
+    window.dispatchEvent(new Event('waed:notifications-refresh'));
     reload();
   };
 

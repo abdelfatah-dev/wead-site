@@ -9,6 +9,7 @@ function worker(clients = []) {
   const handlers = {};
   const notifications = [];
   const shown = [];
+  const badges = [];
   const registration = {
     async getNotifications({ tag }) { return notifications.filter((item) => item.tag === tag); },
     async showNotification(title, options) {
@@ -20,6 +21,7 @@ function worker(clients = []) {
   };
   const self = {
     location: { origin: 'https://waed.site' }, registration,
+    navigator: { async setAppBadge(value) { badges.push(value); } },
     clients: {
       async matchAll() { return clients; },
       async openWindow(url) { self.opened = url; },
@@ -40,14 +42,14 @@ function worker(clients = []) {
     handlers.notificationclick({ notification: { data: { url }, close() {} }, waitUntil(value) { pending = value; } });
     return pending;
   };
-  return { push, click, shown, notifications, self };
+  return { push, click, shown, notifications, badges, self };
 }
 
 const id = (n) => n.toString(16).padStart(24, '0');
 const payload = (n, conversation = 'a') => ({
   title: `واعد — الرسائل (${n})`, body: 'لديك رسالة جديدة',
   tag: `waed-msg-${conversation}`, eventId: id(n), unread: n,
-  url: `/dashboard/messages/${conversation}`,
+  url: `/dashboard/messages/${conversation}`, badgeCount: n,
 });
 
 test('sequential, duplicate and out-of-order message pushes', async () => {
@@ -55,6 +57,7 @@ test('sequential, duplicate and out-of-order message pushes', async () => {
   await sw.push(payload(1)); await sw.push(payload(2)); await sw.push(payload(3));
   assert.equal(sw.shown.length, 3);
   assert.equal(sw.notifications[0].data.unread, 3);
+  assert.equal(sw.badges.at(-1), 3);
   await sw.push(payload(3));
   await sw.push(payload(2));
   assert.equal(sw.shown.length, 3, 'duplicate and stale event ids are ignored');

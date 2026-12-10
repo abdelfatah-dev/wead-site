@@ -159,6 +159,7 @@
 .iconBtn:hover { background: rgba(23, 50, 58, 0.06); color: var(--color-ink); }
 .iconBtn:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 1px; }
 .iconBtn[aria-pressed='true'] { background: var(--color-info-bg); color: var(--color-teal); }
+.muteOptions { display: grid; gap: 8px; }
 .iconBtnSm { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: var(--color-surface); color: var(--color-teal); cursor: pointer; }
 .iconBtnSm:hover { background: var(--color-info-bg); }
 .replyBar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-inline-start: 3px solid var(--color-teal-light); border-radius: 10px; background: var(--color-info-bg); }

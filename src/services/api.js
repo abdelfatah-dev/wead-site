@@ -1,3 +1,5 @@
+import { clearAppBadge } from '../pwa/badge.js';
+
 // في الإنتاج لو VITE_API_URL مش متحدد بنستخدم دومين الـAPI الحقيقي بدل localhost
 export const API_URL = import.meta.env.VITE_API_URL
   || (import.meta.env.PROD ? 'https://api.waed.site/api' : 'http://localhost:3000/api');
@@ -28,6 +30,7 @@ export function clearSession() {
   localStorage.removeItem('waed:selectedChild');
   // مسودات المحادثات وأي بيانات جلسة مؤقتة لا تبقى للحساب التالي على نفس الجهاز
   try { sessionStorage.clear(); } catch { /* غير متاح */ }
+  clearAppBadge();
   window.dispatchEvent(new Event('waed:session-cleared'));
 }
 
@@ -320,6 +323,7 @@ export const listMessages = (id, params) => requestRaw(`/chat/conversations/${id
 export const searchMessages = (id, q) => request(`/chat/conversations/${id}/search${toQuery({ q })}`);
 export const sendChatMessage = (id, body) => request(`/chat/conversations/${id}/messages`, withBody('POST', body));
 export const markConversationRead = (id) => request(`/chat/conversations/${id}/read`, { method: 'POST' });
+export const muteConversation = (id, duration) => request(`/chat/conversations/${id}/mute`, withBody('PATCH', { duration }));
 export const deleteChatMessage = (id) => request(`/chat/messages/${id}`, { method: 'DELETE' });
 export const listChatRooms = (params) => request(`/chat/admin/rooms${toQuery(params)}`);
 export const createChatRoom = (body) => request('/chat/admin/rooms', withBody('POST', body));
@@ -442,3 +446,6 @@ export const pushConfig = (endpoint) => request(`/push/config${endpoint ? `?endp
 export const pushPreferences = (endpoint, preview) => request('/push/preferences', withBody('POST', { endpoint, preview }));
 export const pushSubscribe = (subscription) => request('/push/subscribe', withBody('POST', { subscription }));
 export const pushUnsubscribe = (endpoint) => request('/push/unsubscribe', withBody('POST', { endpoint }));
+export const getNotificationPreferences = () => request('/notifications/preferences');
+export const updateNotificationPreferences = (body) => request('/notifications/preferences', withBody('PATCH', body));
+export const getBadgeCount = () => request('/notifications/badge-count');

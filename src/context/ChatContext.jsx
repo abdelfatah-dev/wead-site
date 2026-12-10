@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getChatUnread, getUserRole, openChatStream } from '../services/api.js';
+import { getBadgeCount, getChatUnread, getNotificationPreferences, getUserRole, listConversations, openChatStream } from '../services/api.js';
+import { setAppBadge } from '../pwa/badge.js';
 
 // اتصال واحد للتحديث الفوري لكل التطبيق + عدد الرسائل غير المقروءة.
 // الصفحات تشترك في الأحداث عبر subscribe. الطالب لا يملك محادثات فلا يُفتح له اتصال.
-const ChatContext = createContext({ unread: 0, status: 'idle', subscribe: () => () => {}, refreshUnread: () => {} });
+const ChatContext = createContext({ unread: 0, status: 'idle', subscribe: () => () => {}, refreshUnread: () => {}, shouldToast: () => true });
 const CHAT_ROLES = ['admin', 'teacher', 'supervisor', 'parent'];
 
 export function ChatProvider({ children }) {
@@ -13,14 +14,55 @@ export function ChatProvider({ children }) {
   const [status, setStatus] = useState('idle');
   const listeners = useRef(new Set());
   const timer = useRef(null);
+  const requestVersion = useRef(0);
+  const [preferences, setPreferences] = useState(null);
+  const [muted, setMuted] = useState(() => new Map());
 
   const refreshUnread = useCallback(() => {
     if (!enabled) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      getChatUnread().then((data) => setUnread(data.unread)).catch(() => {});
+      const version = ++requestVersion.current;
+      Promise.all([getChatUnread(), getBadgeCount()]).then(([chat, badge]) => {
+        if (version !== requestVersion.current) return;
+        setUnread(chat.unread);
+        setAppBadge(badge.unread);
+      }).catch(() => {});
     }, 250);
   }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    Promise.all([getNotificationPreferences(), listConversations()]).then(([prefs, conversations]) => {
+      setPreferences(prefs);
+      setMuted(new Map(conversations.data.filter((item) => item.muted).map((item) => [String(item.id), { until: item.mutedUntil, forever: item.muteForever }])));
+    }).catch(() => {});
+    const onPreferences = (event) => setPreferences(event.detail);
+    const onMute = (event) => setMuted((current) => {
+      const next = new Map(current);
+      if (event.detail.muted) next.set(String(event.detail.conversationId), { until: event.detail.mutedUntil, forever: event.detail.muteForever }); else next.delete(String(event.detail.conversationId));
+      return next;
+    });
+    window.addEventListener('waed:notification-preferences', onPreferences);
+    window.addEventListener('waed:chat-mute-changed', onMute);
+    return () => {
+      window.removeEventListener('waed:notification-preferences', onPreferences);
+      window.removeEventListener('waed:chat-mute-changed', onMute);
+    };
+  }, [enabled]);
+
+  const shouldToast = useCallback((data) => {
+    const mute = muted.get(String(data?.conversationId));
+    if (mute?.forever || (mute?.until && new Date(mute.until).getTime() > Date.now())) return false;
+    if (data?.category && preferences?.[data.category] === false) return false;
+    const quiet = preferences?.quietHours;
+    if (!quiet?.enabled || quiet.start === quiet.end) return true;
+    const now = new Date();
+    const value = now.getHours() * 60 + now.getMinutes();
+    const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+    const start = minutes(quiet.start); const end = minutes(quiet.end);
+    return !(start < end ? value >= start && value < end : value >= start || value < end);
+  }, [muted, preferences]);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -50,7 +92,7 @@ export function ChatProvider({ children }) {
     return () => listeners.current.delete(fn);
   }, []);
 
-  const value = useMemo(() => ({ unread, status, subscribe, refreshUnread, enabled }), [unread, status, subscribe, refreshUnread, enabled]);
+  const value = useMemo(() => ({ unread, status, subscribe, refreshUnread, enabled, shouldToast }), [unread, status, subscribe, refreshUnread, enabled, shouldToast]);
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }
 

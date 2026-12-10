@@ -5,20 +5,21 @@ import { ChildProvider } from '../../context/ChildContext.jsx';
 import { ChatProvider } from '../../context/ChatContext.jsx';
 import { useChat } from '../../context/ChatContext.jsx';
 import { useDialogs } from '../../components/dashboard/DialogProvider.jsx';
-import { getStoredUser } from '../../services/api.js';
+import { getBadgeCount, getStoredUser } from '../../services/api.js';
+import { setAppBadge } from '../../pwa/badge.js';
 import Sidebar from '../../components/dashboard/Sidebar.jsx';
 import Header from '../../components/dashboard/Header.jsx';
 import styles from './DashboardLayout.module.css';
 
 function MessageToasts() {
-  const { subscribe } = useChat();
+  const { subscribe, shouldToast } = useChat();
   const { toast } = useDialogs();
   const navigate = useNavigate();
   const location = useLocation();
   const seen = useRef(new Set());
 
   useEffect(() => subscribe((event, data) => {
-    if (event !== 'message' || !data?.message?.id || !data.conversationId) return;
+    if (event !== 'message' || !data?.message?.id || !data.conversationId || !shouldToast(data)) return;
     const messageId = String(data.message.id);
     const me = String(getStoredUser()?.id || getStoredUser()?._id || '');
     if (String(data.message.sender?.id) === me || seen.current.has(messageId)) return;
@@ -32,8 +33,25 @@ function MessageToasts() {
       text: 'لديك رسالة جديدة — اضغط لفتح المحادثة',
       onClick: () => navigate(target),
     });
-  }), [location.pathname, navigate, subscribe, toast]);
+  }), [location.pathname, navigate, shouldToast, subscribe, toast]);
 
+  return null;
+}
+
+function BadgeSync() {
+  useEffect(() => {
+    let version = 0;
+    const sync = () => {
+      const current = ++version;
+      getBadgeCount().then((data) => { if (current === version) setAppBadge(data.unread); }).catch(() => {});
+    };
+    const onVisible = () => document.visibilityState === 'visible' && sync();
+    sync();
+    window.addEventListener('waed:notifications-refresh', sync);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(onVisible, 60000);
+    return () => { version += 1; clearInterval(timer); window.removeEventListener('waed:notifications-refresh', sync); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
   return null;
 }
 
@@ -52,6 +70,7 @@ export default function DashboardLayout() {
   return (
     <ChildProvider>
       <ChatProvider>
+      <BadgeSync />
       <MessageToasts />
       <div className={styles.shell}>
         <Sidebar

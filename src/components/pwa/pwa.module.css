@@ -32,3 +32,10 @@
 .previewRow input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--color-teal); flex: none; }
 .previewRow > span { display: grid; gap: 2px; }
 .previewRow .hint { display: block; }
+.preferenceGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:16px; }
+.preferenceItem { display:flex; align-items:center; gap:9px; min-height:40px; font-weight:600; cursor:pointer; }
+.preferenceItem input { width:18px; height:18px; accent-color:var(--color-teal); }
+.quietBox { padding:14px; margin-bottom:14px; border:1px solid var(--color-border); border-radius:14px; background:var(--color-field-bg); }
+.timeRow { display:flex; flex-wrap:wrap; gap:12px; margin:8px 0; }
+.timeRow label { display:flex; align-items:center; gap:6px; }
+.timeRow input { padding:7px; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); }
