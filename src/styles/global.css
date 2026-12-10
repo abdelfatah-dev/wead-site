@@ -29,6 +29,31 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.route-loading {
+  min-height: 45vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--color-teal);
+  font-weight: 600;
+}
+
+.route-loading > span {
+  width: 20px;
+  height: 20px;
+  border: 2px solid color-mix(in srgb, var(--color-teal) 20%, transparent);
+  border-top-color: var(--color-teal);
+  border-radius: 50%;
+  animation: route-spin .7s linear infinite;
+}
+
+@keyframes route-spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading > span { animation: none; }
+}
+
 h1,
 h2,
 h3,

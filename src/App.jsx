@@ -74,6 +74,10 @@ function SplashReady() {
   return null;
 }
 
+function RouteLoading() {
+  return <div className="route-loading" role="status"><span aria-hidden="true" />جاري تحميل الصفحة…</div>;
+}
+
 function HomeByRole() {
   const role = getUserRole();
   if (role === 'admin') return <AdminOverviewPage />;
@@ -141,7 +145,7 @@ export default function App() {
       <SessionEvents />
       <PushNavigation />
       <DocumentTitle />
-      <Suspense fallback={null}><Routes>
+      <Suspense fallback={<RouteLoading />}><Routes>
         <Route path="/" element={<LoginPage />} />
 
         <Route
