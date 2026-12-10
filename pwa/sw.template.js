@@ -66,21 +66,31 @@ function safeTarget(raw) {
 }
 
 // النص يأتي جاهزًا من الخادم (اسم المرسل والغرفة، دون محتوى إلا بإذن صريح للجهاز). لا تخزين لأي بيانات هنا.
+const pushQueues = new Map();
 self.addEventListener('push', (event) => {
   let data;
   try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
   const title = typeof data.title === 'string' && data.title ? data.title.slice(0, 80) : 'واعد';
-  event.waitUntil(self.registration.showNotification(title, {
-    body: typeof data.body === 'string' ? data.body.slice(0, 240) : 'لديك إشعار جديد',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/maskable-192.png',
-    tag: typeof data.tag === 'string' ? data.tag.slice(0, 80) : 'waed',
-    renotify: true,
-    timestamp: Date.now(),
-    lang: 'ar',
-    dir: 'rtl',
-    data: { url: safeTarget(data.url) },
-  }));
+  const tag = typeof data.tag === 'string' ? data.tag.slice(0, 80) : 'waed';
+  const eventId = typeof data.eventId === 'string' && /^[a-f\d]{24}$/i.test(data.eventId) ? data.eventId : null;
+  const task = (pushQueues.get(tag) || Promise.resolve()).catch(() => {}).then(async () => {
+    const current = eventId ? await self.registration.getNotifications({ tag }) : [];
+    if (current.some((item) => item.data?.eventId === eventId)) return;
+    if (current.some((item) => item.data?.eventId && item.data.eventId > eventId)) return;
+    await self.registration.showNotification(title, {
+      body: typeof data.body === 'string' ? data.body.slice(0, 240) : 'لديك إشعار جديد',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/maskable-192.png',
+      tag,
+      renotify: true,
+      timestamp: Date.now(),
+      lang: 'ar',
+      dir: 'rtl',
+      data: { url: safeTarget(data.url), eventId, unread: Math.max(1, Number(data.unread) || 1) },
+    });
+  });
+  pushQueues.set(tag, task);
+  event.waitUntil(task.finally(() => { if (pushQueues.get(tag) === task) pushQueues.delete(tag); }));
 });
 
 // الضغط: نافذة واعد مفتوحة ← تركيز وتنقل داخلها بلا إعادة تحميل (لا تبويبات مكررة). لا نوافذ ← نافذة جديدة.
