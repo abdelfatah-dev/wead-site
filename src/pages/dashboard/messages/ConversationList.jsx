@@ -24,9 +24,9 @@ export default function ConversationList({ conversations, loading, error, active
       <div className={s.listHead}>
         <h2>الرسائل</h2>
         <div className={s.row}>
-          {role === 'admin' && <Link to="/dashboard/messages/rooms?create=1" className={s.secondaryBtn} aria-label="إنشاء مجموعة جديدة"><Users size={17} aria-hidden="true" />مجموعة جديدة</Link>}
+          {role === 'admin' && <Link to="/dashboard/messages/rooms?create=1" className={s.secondaryBtn} aria-label="إنشاء مجموعة جديدة" title="إنشاء مجموعة جديدة"><Users size={17} aria-hidden="true" /><span className={s.actionLabel}>مجموعة جديدة</span></Link>}
           {role === 'admin' && <Link to="/dashboard/messages/rooms" className={s.iconBtn} aria-label="إدارة غرف المحادثة" title="إدارة الغرف"><Settings2 size={19} aria-hidden="true" /></Link>}
-          <button type="button" className={s.primaryBtnSm} onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />محادثة جديدة</button>
+          <button type="button" className={s.primaryBtnSm} onClick={() => setCreating(true)} title="محادثة جديدة"><Plus size={16} aria-hidden="true" /><span className={s.actionLabel}>محادثة جديدة</span></button>
         </div>
       </div>
       <label className={s.searchField}>

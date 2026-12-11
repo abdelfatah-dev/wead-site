@@ -306,12 +306,14 @@ export default function Thread({ conversationId, onChanged }) {
             <button type="button" className={s.membersBtn} onClick={() => setMembersOpen(true)}>{conversation.subtitle} · {conversation.memberCount} عضو</button>
           ) : <span className={s.subtle}>{conversation.subtitle}</span>}
         </div>
-        <button type="button" className={s.iconBtn} onClick={() => setMuteOpen(true)} aria-label={conversation.muted ? 'إلغاء كتم المحادثة' : 'كتم المحادثة'} aria-pressed={conversation.muted}>
-          {conversation.muted ? <BellOff size={19} aria-hidden="true" /> : <BellRing size={19} aria-hidden="true" />}
-        </button>
-        <button type="button" className={s.iconBtn} onClick={() => setSearch(search === null ? { q: '', results: null } : null)} aria-label="البحث في المحادثة" aria-pressed={search !== null}>
-          {search === null ? <Search size={19} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}
-        </button>
+        <div className={s.threadActions}>
+          <button type="button" className={s.iconBtn} onClick={() => setMuteOpen(true)} aria-label={conversation.muted ? 'إلغاء كتم المحادثة' : 'كتم المحادثة'} title={conversation.muted ? 'إلغاء الكتم' : 'كتم الإشعارات'} aria-pressed={conversation.muted}>
+            {conversation.muted ? <BellOff size={19} aria-hidden="true" /> : <BellRing size={19} aria-hidden="true" />}
+          </button>
+          <button type="button" className={s.iconBtn} onClick={() => setSearch(search === null ? { q: '', results: null } : null)} aria-label="البحث في المحادثة" title="البحث في المحادثة" aria-pressed={search !== null}>
+            {search === null ? <Search size={19} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}
+          </button>
+        </div>
       </header>
 
       {search !== null && <SearchPanel conversationId={conversationId} search={search} setSearch={setSearch} onPick={(id) => { setSearch(null); jumpTo(id); }} />}

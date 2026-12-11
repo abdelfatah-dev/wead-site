@@ -9,7 +9,10 @@
   max-width: 1240px;
   margin-inline: auto;
   padding: 24px 28px 44px;
+  min-width: 0;
+  container: dashboard / inline-size;
 }
+.content > * { min-width: 0; max-width: 100%; }
 .overlay { display: none; }
 
 @media (max-width: 900px) {
@@ -20,5 +23,9 @@
     z-index: 45;
     background: rgba(23, 50, 58, 0.45);
   }
-  .content { padding: 18px 16px 32px; }
+  .content { padding: 18px 16px calc(32px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 430px) {
+  .content { padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); gap: 16px; }
 }

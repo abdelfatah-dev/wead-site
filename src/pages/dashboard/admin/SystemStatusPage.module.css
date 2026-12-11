@@ -105,6 +105,15 @@
 /* المهام التشغيلية */
 .opsGrid { display: grid; gap: 16px; margin-top: 16px; }
 @media (min-width: 1000px) { .opsGrid { grid-template-columns: 1fr 1fr; } }
+
+@container dashboard (max-width: 760px) {
+  .grid, .opsGrid { grid-template-columns: 1fr; }
+  .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container dashboard (max-width: 380px) {
+  .counts { grid-template-columns: 1fr; }
+  .opsList div { grid-template-columns: 1fr; gap: 3px; }
+}
 .cardTitle { display: inline-flex; align-items: center; gap: 8px; }
 .opsForm { display: grid; gap: 12px; font-size: 13.5px; }
 .opsRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

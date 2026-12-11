@@ -15,6 +15,12 @@
 .steps ol { padding-inline-start: 22px; }
 @media (max-width: 600px) { .actions .btn { flex: 1 1 calc(50% - 8px); } }
 
+@container dashboard (max-width: 560px) {
+  .period { flex-wrap: wrap; }
+  .actions .btn { flex: 1 1 calc(50% - 8px); }
+  .printInfo, .printStats { grid-template-columns: 1fr; }
+}
+
 /* ===== نسخة الطباعة ===== */
 .print { display: none; }
 @media print {

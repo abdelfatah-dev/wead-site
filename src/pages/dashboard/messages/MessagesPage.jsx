@@ -31,6 +31,7 @@ export default function MessagesPage() {
   useEffect(() => () => clearAttachmentCache(), []);
 
   return (
+    <div className={s.chatContainer}>
     <div className={`${s.page} ${conversationId ? s.hasThread : ''}`}>
       <ConversationList
         conversations={conversations} loading={state.loading} error={state.error} activeId={conversationId}
@@ -47,6 +48,7 @@ export default function MessagesPage() {
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
