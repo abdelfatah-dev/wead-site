@@ -6,7 +6,8 @@ import Modal from '../../../components/dashboard/Modal.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
-import { listJoinRequests, updateJoinRequest } from '../../../services/siteApi.js';
+import { enrollJoinRequest, listJoinRequests, updateJoinRequest } from '../../../services/siteApi.js';
+import { getProgram, listHalaqas, listStudents, listUsers } from '../../../services/api.js';
 import s from './site.module.css';
 
 const JOIN_STATUS = {
@@ -22,14 +23,52 @@ function RequestDialog({ item, onClose, onSaved }) {
   const [status, setStatus] = useState(item.status);
   const [note, setNote] = useState(item.internalNote || '');
   const [saving, setSaving] = useState(false);
+  const [enrollment, setEnrollment] = useState({ target: '', joinedAt: new Date().toISOString().slice(0, 10), parent: '', student: '' });
+  const [targets, setTargets] = useState([]);
+  const [targetError, setTargetError] = useState('');
+  const [parentQuery, setParentQuery] = useState('');
+  const [studentQuery, setStudentQuery] = useState('');
+  const [parents, setParents] = useState([]);
+  const [students, setStudents] = useState([]);
+  const needsEnrollment = status === 'accepted' && item.status !== 'accepted';
+
+  useEffect(() => {
+    if (!needsEnrollment) return undefined;
+    let alive = true;
+    const programId = item.program?._id || item.program?.id;
+    const source = (item.registrationType === 'program' || programId)
+      ? getProgram(programId).then((program) => (program.groups || []).filter((g) => g.active !== false))
+      : listHalaqas({ active: 'true' }).then((rows) => rows.filter((h) => !h.program));
+    source.then((rows) => { if (alive) { setTargets(rows); setEnrollment((v) => ({ ...v, target: v.target || rows[0]?._id || '' })); } })
+      .catch((error) => { if (alive) setTargetError(error.message); });
+    return () => { alive = false; };
+  }, [item.program, item.registrationType, needsEnrollment]);
+
+  useEffect(() => {
+    if (!needsEnrollment || parentQuery.trim().length < 2) return undefined;
+    const timer = setTimeout(() => listUsers({ role: 'parent', q: parentQuery.trim(), limit: 10 }).then(setParents).catch(() => setParents([])), 300);
+    return () => clearTimeout(timer);
+  }, [needsEnrollment, parentQuery]);
+  useEffect(() => {
+    if (!needsEnrollment || studentQuery.trim().length < 2) return undefined;
+    const timer = setTimeout(() => listStudents({ q: studentQuery.trim(), limit: 10 }).then(setStudents).catch(() => setStudents([])), 300);
+    return () => clearTimeout(timer);
+  }, [needsEnrollment, studentQuery]);
   const save = async () => {
     if (status === 'rejected' && item.status !== 'rejected'
       && !(await confirm({ title: 'رفض الطلب', description: `هل تريد تغيير حالة طلب ${item.studentName} إلى «مرفوض»؟`, confirmLabel: 'رفض الطلب' }))) return;
     setSaving(true);
     try {
-      const result = await updateJoinRequest(item._id, { status, internalNote: note });
+      const result = needsEnrollment
+        ? await enrollJoinRequest(item._id, {
+          target: enrollment.target,
+          joinedAt: enrollment.joinedAt,
+          ...(enrollment.parent ? { parent: enrollment.parent } : {}),
+          ...(enrollment.student ? { student: enrollment.student } : {}),
+        })
+        : await updateJoinRequest(item._id, { status, internalNote: note });
       toast(result.message || 'تم تحديث الطلب');
-      onSaved(result.data);
+      onSaved(result.data?.request || result.data);
     } catch (err) {
       toast(err.message, 'error');
     } finally {
@@ -54,11 +93,31 @@ function RequestDialog({ item, onClose, onSaved }) {
             {Object.entries(JOIN_STATUS).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
           </Select>
         </label>
+        {needsEnrollment && (
+          <fieldset className={s.enrollmentBox}>
+            <legend>{item.registrationType === 'program' || item.program ? 'إسناد مجموعة البرنامج' : 'إسناد الحلقة'}</legend>
+            {targetError && <p className={s.error} role="alert">{targetError}</p>}
+            <label className={s.field}><span className={s.label}>الحلقة / المجموعة النشطة</span>
+              <Select value={enrollment.target} onChange={(e) => setEnrollment({ ...enrollment, target: e.target.value })} required>
+                <option value="">اختر</option>
+                {targets.map((target) => <option key={target._id} value={target._id}>{target.name}{target.capacity ? ` — السعة ${target.capacity}` : ''}</option>)}
+              </Select>
+            </label>
+            <label className={s.field}><span className={s.label}>تاريخ الانضمام</span><input type="date" value={enrollment.joinedAt} onChange={(e) => setEnrollment({ ...enrollment, joinedAt: e.target.value })} /></label>
+            <label className={s.field}><span className={s.label}>ربط ولي أمر موجود (اختياري)</span><input type="search" value={parentQuery} onChange={(e) => setParentQuery(e.target.value)} placeholder="ابحث بالاسم أو الهاتف" />
+              {parentQuery.trim().length >= 2 && parents.length > 0 && <Select value={enrollment.parent} onChange={(e) => setEnrollment({ ...enrollment, parent: e.target.value })}><option value="">إنشاء/استخدام البيانات الحالية</option>{parents.map((p) => <option key={p._id} value={p._id}>{p.name} — {p.phone}</option>)}</Select>}
+            </label>
+            <label className={s.field}><span className={s.label}>ربط طالب موجود (اختياري)</span><input type="search" value={studentQuery} onChange={(e) => setStudentQuery(e.target.value)} placeholder="ابحث باسم الطالب" />
+              {studentQuery.trim().length >= 2 && students.length > 0 && <Select value={enrollment.student} onChange={(e) => setEnrollment({ ...enrollment, student: e.target.value })}><option value="">إنشاء/استخدام البيانات الحالية</option>{students.map((student) => <option key={student._id} value={student._id}>{student.fullName}</option>)}</Select>}
+            </label>
+            <p className={s.hint}>لن يصبح الطلب مقبولًا إلا بعد نجاح الإسناد. إعادة المحاولة آمنة ولا تنشئ عضوية مكررة.</p>
+          </fieldset>
+        )}
         <label className={s.field}>
           <span className={s.label}>ملاحظة داخلية (لا تظهر لولي الأمر)</span>
           <textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        <p className={s.hint}>قبول الطلب لا يُنشئ حسابًا تلقائيًا. أنشئ حساب ولي الأمر والطالب من «إدارة الطلاب» بعد التأكد من البيانات.</p>
+        {status !== 'accepted' && <p className={s.hint}>عند اختيار «مقبول» ستظهر خطوة الإسناد الإلزامية قبل اعتماد الطلب.</p>}
         {item.history?.length > 0 && (
           <details className={s.history}>
             <summary>سجل الطلب ({item.history.length})</summary>
@@ -67,7 +126,7 @@ function RequestDialog({ item, onClose, onSaved }) {
         )}
         <div className={s.actionsEnd}>
           <button type="button" className={s.btn} onClick={onClose} disabled={saving}>إغلاق</button>
-          <button type="button" className={s.btnPrimary} onClick={save} disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ'}</button>
+          <button type="button" className={s.btnPrimary} onClick={save} disabled={saving || (needsEnrollment && (!enrollment.target || !enrollment.joinedAt))}>{saving ? 'جاري الحفظ...' : needsEnrollment ? 'قبول وإسناد' : 'حفظ'}</button>
         </div>
       </div>
     </Modal>

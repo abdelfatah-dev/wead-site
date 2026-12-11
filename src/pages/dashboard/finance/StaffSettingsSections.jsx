@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calculator, Check, Plus, Wallet, X, XCircle } from 'lucide-react';
+import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import Card from '../../../components/dashboard/Card.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import Modal from '../../../components/dashboard/Modal.jsx';
@@ -8,16 +9,17 @@ import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { useLoader } from '../../../hooks/useLoader.js';
 import {
   adjustPayout, approvePayout, computePayouts, createFeePlan, createStaffRule, listFeePlans, listPayouts, listStaff,
-  payPayout, saveFinanceSettings, setStaffRuleActive, updateFeePlan, voidPayout,
+  bulkPayPayouts, getPayoutReceipt, newIdempotencyKey, payPayout, saveFinanceSettings, setStaffRuleActive, updateFeePlan, voidPayout, voidPayoutPayment,
 } from '../../../services/financeApi.js';
+import { payoutReceiptModel } from '../../../utils/export/payoutReceipt.js';
 import { formatDate } from '../../../utils/format.js';
 import admin from '../AdminDirectoryPage.module.css';
 import { Badge, ReasonModal, Status } from './shared.jsx';
 import { isoDay, money, monthKey, monthLabel } from './financeUtils.js';
 import s from './finance.module.css';
 
-const BASIS = [['fixed_monthly', 'مبلغ شهري ثابت'], ['per_session', 'لكل جلسة مكتملة'], ['per_student', 'لكل طالب نشط']];
-const STATE = { draft: ['مسودة', 'info'], approved: ['معتمد', 'warning'], paid: ['مصروف', 'success'] };
+const BASIS = [['fixed_monthly', 'مبلغ شهري ثابت'], ['per_session', 'لكل جلسة مكتملة'], ['per_hour', 'لكل ساعة معتمدة'], ['per_student', 'لكل طالب نشط'], ['manual', 'يدوي']];
+const STATE = { draft: ['مسودة', 'info'], approved: ['معتمد', 'warning'], partial: ['مصروف جزئيًا', 'warning'], paid: ['مصروف', 'success'] };
 const CYCLES = [['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['yearly', 'سنوي'], ['once', 'مرة واحدة']];
 
 function RuleForm({ staff, onDone, onCancel }) {
@@ -78,12 +80,43 @@ function AdjustModal({ payout, onClose, onDone }) {
   );
 }
 
+function PayModal({ payouts, settings, onClose, onDone }) {
+  const bulk = payouts.length > 1;
+  const [values, setValues] = useState({ day: isoDay(), method: settings.paymentMethods[0] || '', treasury: '', amount: bulk ? '' : String(payouts[0].remaining) });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const submit = async (event) => {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      if (bulk) await bulkPayPayouts({ day: values.day, method: values.method, treasury: values.treasury, items: payouts.map((p) => ({ id: p.id, idempotencyKey: newIdempotencyKey() })) });
+      else await payPayout(payouts[0].id, { ...values, amount: values.amount, idempotencyKey: newIdempotencyKey() });
+      onDone(); onClose();
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  return <Modal title={bulk ? `صرف ${payouts.length} مستحقات` : `صرف مستحق ${payouts[0].user.name}`} size="sm" onClose={onClose}>
+    <form className={s.mini} onSubmit={submit}>
+      {!bulk && <label>المبلغ (المتبقي {money(payouts[0].remaining)})<input required inputMode="decimal" value={values.amount} onChange={(e) => setValues((v) => ({ ...v, amount: e.target.value }))} /></label>}
+      {bulk && <p className={s.hint}>سيُصرف المتبقي كاملًا لكل مستحق محدد، بمفاتيح مستقلة تمنع التكرار.</p>}
+      <div className={s.grid2}>
+        <label>تاريخ الصرف<input required type="date" value={values.day} onChange={(e) => setValues((v) => ({ ...v, day: e.target.value }))} /></label>
+        <label>طريقة الدفع<Select required value={values.method} onChange={(e) => setValues((v) => ({ ...v, method: e.target.value }))}>{settings.paymentMethods.map((m) => <option key={m}>{m}</option>)}</Select></label>
+        <label>الخزينة<input maxLength={80} value={values.treasury} onChange={(e) => setValues((v) => ({ ...v, treasury: e.target.value }))} placeholder="اختياري" /></label>
+      </div>
+      {error && <p className={admin.formError} role="alert">{error}</p>}
+      <div className={s.actions}><button type="button" className={admin.secondaryButton} onClick={onClose}>إلغاء</button><button type="submit" className={admin.primaryButton} disabled={busy}>{busy ? 'جاري الصرف…' : 'تأكيد الصرف'}</button></div>
+    </form>
+  </Modal>;
+}
+
 export function StaffSection({ settings }) {
   const { confirm, toast } = useDialogs();
   const [periodKey, setPeriodKey] = useState(monthKey());
   const [adding, setAdding] = useState(false);
   const [adjusting, setAdjusting] = useState(null);
   const [voiding, setVoiding] = useState(null);
+  const [paying, setPaying] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [manualUnits, setManualUnits] = useState({});
   const staff = useLoader(() => listStaff(), []);
   const payouts = useLoader(() => listPayouts({ periodKey }), [periodKey]);
   const act = async (fn, message) => { try { await fn(); toast(message); payouts.reload(); } catch (err) { toast(err.message, 'error'); } };
@@ -94,8 +127,10 @@ export function StaffSection({ settings }) {
         <div className={s.section}>
           <div className={s.toolbar}>
             <label>الشهر<input type="month" value={periodKey} onChange={(e) => setPeriodKey(e.target.value)} /></label>
-            <button type="button" className={admin.primaryButton} onClick={() => act(() => computePayouts(periodKey), 'تم حساب المسودات')}><Calculator size={16} aria-hidden="true" />حساب المستحقات</button>
+            <button type="button" className={admin.primaryButton} onClick={() => act(() => computePayouts(periodKey, Object.fromEntries(Object.entries(manualUnits).map(([id, value]) => [id, Number(value)]))), 'تم حساب المسودات')}><Calculator size={16} aria-hidden="true" />حساب المستحقات</button>
           </div>
+          {(staff.data || []).filter((u) => ['per_hour', 'manual'].includes(u.rules.find((r) => r.active)?.basis)).map((u) => <label className={s.inlineField} key={u.id}>{u.name} — {u.rules.find((r) => r.active)?.basisLabel}<input type="number" min="0" step="0.25" value={manualUnits[u.id] || ''} onChange={(e) => setManualUnits((v) => ({ ...v, [u.id]: e.target.value }))} placeholder="الوحدات المعتمدة" /></label>)}
+          {selected.length > 0 && <div className={s.bulkBar}><span>تم تحديد {selected.length}</span><button type="button" className={admin.primaryButton} onClick={() => setPaying((payouts.data || []).filter((p) => selected.includes(p.id)))}><Wallet size={14} />صرف المتبقي جماعيًا</button></div>}
           <p className={s.hint}>الحساب من القواعد التي حددتها الإدارة فقط: الجلسات المكتملة في الشهر، أو الطلاب النشطين في الحلقات وقت الحساب. المسودة تُراجع وتُعتمد ثم تُصرف.</p>
           <Status loading={payouts.loading && !payouts.data} error={payouts.error} onRetry={payouts.reload} />
           {payouts.data && !payouts.data.length && <EmptyState>لا توجد مستحقات لهذا الشهر بعد.</EmptyState>}
@@ -105,11 +140,14 @@ export function StaffSection({ settings }) {
               return (
                 <div key={p.id} className={s.card}>
                   <div className={s.cardTop}><strong>{p.user.name} · {money(p.net)}</strong><Badge tone={tone}>{label}</Badge></div>
-                  <span className={s.cardMeta}>{p.basisLabel}: {p.units} × {money(p.rate)} = {money(p.base)}{p.adjustments.map((a) => ` · ${a.label} ${money(a.amount)}`).join('')}{p.paidDay ? ` · صُرف ${formatDate(p.paidDay)} (${p.method})` : ''}</span>
+                  <span className={s.cardMeta}>{p.basisLabel}: {p.units} × {money(p.rate)} = {money(p.base)}{p.adjustments.map((a) => ` · ${a.label} ${money(a.amount)}`).join('')}</span>
+                  <span className={s.cardMeta}>الإجمالي {money(p.net)} · المدفوع {money(p.paid)} · المتبقي {money(p.remaining)}</span>
+                  {['approved', 'partial'].includes(p.state) && <label className={s.selectRow}><input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected((items) => e.target.checked ? [...items, p.id] : items.filter((id) => id !== p.id))} />تحديد للصرف الجماعي</label>}
+                  {(p.payments || []).map((payment) => <div key={payment.id} className={s.paymentRow}><span>{formatDate(payment.day)} · {money(payment.amount)} · {payment.method}{payment.treasury ? ` · ${payment.treasury}` : ''}</span><div className={s.actions}><PdfReportButton className={s.smallButton} label="سند PDF" model={async () => payoutReceiptModel(await getPayoutReceipt(payment.id))} /><button type="button" className={admin.dangerLink} onClick={async () => { const reason = window.prompt('سبب عكس الدفعة'); if (reason) { await voidPayoutPayment(payment.id, reason); payouts.reload(); } }}>عكس</button></div></div>)}
                   <div className={s.actions}>
                     {p.state === 'draft' && <button type="button" className={admin.linkButton} onClick={() => setAdjusting(p)}>تسويات</button>}
                     {p.state === 'draft' && <button type="button" className={admin.linkButton} onClick={async () => { if (await confirm({ title: 'اعتماد المستحق؟', description: `${p.user.name}: ${money(p.net)}. لا يمكن تعديله بعد الاعتماد.`, confirmLabel: 'اعتماد', tone: 'primary' })) act(() => approvePayout(p.id), 'تم الاعتماد'); }}><Check size={14} aria-hidden="true" />اعتماد</button>}
-                    {p.state === 'approved' && <button type="button" className={admin.linkButton} onClick={async () => { if (await confirm({ title: 'تسجيل الصرف؟', description: `صرف ${money(p.net)} لـ${p.user.name} اليوم (${settings.paymentMethods[0]}).`, confirmLabel: 'تم الصرف', tone: 'primary' })) act(() => payPayout(p.id, { day: isoDay(), method: settings.paymentMethods[0] }), 'تم تسجيل الصرف'); }}><Wallet size={14} aria-hidden="true" />تسجيل الصرف</button>}
+                    {['approved', 'partial'].includes(p.state) && <button type="button" className={admin.linkButton} onClick={() => setPaying([p])}><Wallet size={14} aria-hidden="true" />صرف</button>}
                     <button type="button" className={`${admin.linkButton} ${admin.dangerLink}`} onClick={() => setVoiding(p)}><XCircle size={14} aria-hidden="true" />إلغاء</button>
                   </div>
                 </div>
@@ -139,6 +177,7 @@ export function StaffSection({ settings }) {
       </Card>
       {adjusting && <AdjustModal payout={adjusting} onClose={() => setAdjusting(null)} onDone={payouts.reload} />}
       {voiding && <ReasonModal title="إلغاء المستحق" onConfirm={async (reason) => { await voidPayout(voiding.id, reason); payouts.reload(); }} onClose={() => setVoiding(null)} />}
+      {paying && <PayModal payouts={paying} settings={settings} onClose={() => setPaying(null)} onDone={() => { setSelected([]); payouts.reload(); }} />}
     </div>
   );
 }

@@ -15,6 +15,8 @@ import {
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
+import { halaqaPdfModel } from '../../../utils/export/educationReports.js';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const PRESETS = [['week', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['30', 'آخر 30 يومًا'], ['custom', 'فترة مخصصة']];
@@ -153,6 +155,7 @@ function HalaqaReport({ halaqaId, period }) {
   return (
     <>
       <Card title={`${data.halaqa.name} · ${periodText}`}>
+        <div className={s.reportActions}><PdfReportButton model={() => halaqaPdfModel(data)} className={admin.secondaryButton} /></div>
         <p className={s.muted}>
           بناءً على {data.sessionsCount.total} جلسة ({data.sessionsCount.completed} مكتملة{data.sessionsCount.open ? `، ${data.sessionsCount.open} جارية` : ''}).
         </p>

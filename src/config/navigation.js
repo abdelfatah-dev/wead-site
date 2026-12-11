@@ -41,6 +41,7 @@ export const NAV_ITEMS = [
   { key: 'quran', label: 'المصحف', to: '/dashboard/quran', icon: BookOpen, ready: true },
   { key: 'initiatives', label: 'المبادرات', to: '/dashboard/initiatives', icon: Sunrise, ready: true },
   { key: 'finance', label: 'الماليات', to: '/dashboard/finance', icon: Wallet, ready: true, permission: 'finance' },
+  { key: 'my-salary', label: 'مستحقاتي', to: '/dashboard/my-salary', icon: CreditCard, ready: true, roles: EDUCATORS },
   { key: 'awards', label: 'التكريم', to: '/dashboard/awards', icon: Award, ready: true, permission: 'student_affairs' },
   { key: 'site', label: 'الموقع العام', to: '/dashboard/site', icon: Globe, ready: true, permission: 'site_content' },
   { key: 'admin-audit', label: 'سجل العمليات', to: '/dashboard/audit', icon: History, roles: ADMIN, ready: true },

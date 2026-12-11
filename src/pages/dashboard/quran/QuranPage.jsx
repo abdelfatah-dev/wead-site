@@ -95,9 +95,10 @@ export default function QuranPage() {
         <p className={styles.loading} role="status">جاري فتح المصحف على آخر موضع قراءة…</p>
       )}
       <p className={styles.credit}>
-        نص المصحف بالرسم العثماني برواية حفص عن عاصم، وترقيم صفحات مصحف المدينة النبوية — المصدر:{' '}
-        <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">مشروع تنزيل (Tanzil.net)</a>
-        {' '}· <a href="/quran/v1/LICENSE.txt" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a>.
+        صفحات مصحف المدينة النبوية برواية حفص — المصدر الرسمي:{' '}
+        <a href="https://qurancomplex.gov.sa/mushaf-printing/" target="_blank" rel="noopener noreferrer">مجمع الملك فهد لطباعة المصحف الشريف</a>.
+        {' '}مضلعات الآيات الموثقة: <a href="https://github.com/quran-ws/quran-svg" target="_blank" rel="noopener noreferrer">quran-svg (CC BY 4.0)</a>.
+        {' '}يُستخدم <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">Tanzil</a> لفهرس البحث فقط دون تعديل الصفحة المطبوعة.
         اضغط على أي آية لتحديدها كموضع قراءتك.
       </p>
     </div>
