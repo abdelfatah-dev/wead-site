@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { User, ArrowLeft } from 'lucide-react';
 import TextField from '../components/ui/TextField.jsx';
 import PasswordField from '../components/ui/PasswordField.jsx';
@@ -142,6 +142,7 @@ export default function LoginPage() {
                 والمعلمين والإدارة). في حال وجود أي استفسار، يُرجى التواصل مع إدارة
                 المركز أو الدعم الفني.
               </Notice>
+              <p className={styles.homeLink}><Link to="/">تعرّف على مركز واعد وبرامجه</Link></p>
             </div>
           </section>
 

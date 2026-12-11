@@ -5,6 +5,8 @@
 const VERSION = '__VERSION__';
 const STATIC_CACHE = `waed-static-${VERSION}`;
 const PRECACHE = __PRECACHE__;
+// صفحات المصحف (ملفات ثابتة مُرقّمة الإصدار /quran/v1/) — كاش مستقل يبقى بين تحديثات التطبيق ويُملأ عند القراءة فقط
+const QURAN_CACHE = 'waed-quran-v1';
 
 self.addEventListener('install', (event) => {
   // لا skipWaiting تلقائي: المستخدم يختار وقت التحديث حتى لا يُقطع أثناء عمل
@@ -14,7 +16,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith('waed-') && key !== STATIC_CACHE).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key.startsWith('waed-') && key !== STATIC_CACHE && key !== QURAN_CACHE).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -35,6 +37,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request, { cache: 'no-store' }).catch(async () => (
       (await caches.match('/index.html')) || (await caches.match('/offline.html')) || Response.error()
     )));
+    return;
+  }
+  if (url.pathname.startsWith('/quran/v1/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(QURAN_CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    })());
     return;
   }
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {

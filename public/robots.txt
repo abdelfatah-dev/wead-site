@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /change-password
+
+Sitemap: https://waed.site/sitemap.xml

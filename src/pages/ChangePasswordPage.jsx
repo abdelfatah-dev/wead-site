@@ -48,7 +48,7 @@ export default function ChangePasswordPage() {
 
   const signOut = async () => {
     await logout();
-    navigate('/', { replace: true });
+    navigate('/login', { replace: true });
   };
 
   return (

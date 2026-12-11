@@ -10,10 +10,11 @@ const MUTED = '#6b8187';
 const BORDER = '#dce6e8';
 const STRIPE = '#f5f9f9';
 const PAGE = { w: 1240, h: 1754, margin: 72 };
-const PERIOD_LABELS = { month: 'الشهر الحالي', week: 'آخر 7 أيام', '3months': 'آخر 3 أشهر', custom: 'فترة مخصصة' };
+const PERIOD_LABELS = { day: 'تقرير الجلسة اليومي', month: 'الشهر الحالي', week: 'آخر 7 أيام', '3months': 'آخر 3 أشهر', custom: 'فترة مخصصة' };
 
 const dateText = (day) => (day ? new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${day}T12:00:00Z`)) : '—');
-const portionText = (p) => (p ? [p.text, p.grade, p.mistakes !== null && p.mistakes !== undefined ? `أخطاء ${p.mistakes}` : null].filter(Boolean).join(' · ') : '—');
+const portionText = (p) => (p ? [p.text, p.pages, p.grade, p.mistakes !== null && p.mistakes !== undefined ? `أخطاء ${p.mistakes}` : null].filter(Boolean).join(' · ') : '—');
+const withPages = (count) => (count ? ` (${count} صفحة تقريبًا)` : '');
 
 export function reportModel(data) {
   const s = data.summary;
@@ -35,15 +36,18 @@ export function reportModel(data) {
       ['الجلسات', String(s.sessions)],
       ['الحضور', att.recorded ? `${attended} من ${att.recorded} (${att.percent ?? 0}%)` : '—'],
       ['الغياب', att.recorded ? `${att.absent || 0} (بعذر ${att.excused || 0})` : '—'],
-      ['آيات الحفظ', String(s.memorization.ayahs)],
-      ['آيات المراجعة', String(s.review.ayahs)],
+      ['الحفظ الجديد', `${s.memorization.ayahs} آية${withPages(s.memorization.pages)}`],
+      ['المراجعة القريبة', `${s.review.ayahs} آية`],
+      ['المراجعة البعيدة', s.farReview ? `${s.farReview.ayahs} آية` : '—'],
+      ['متوسط التقييم', s.averageGradeLabel || '—'],
+      ['أخطاء مسجلة', s.loggedMistakes && (s.loggedMistakes.hifz || s.loggedMistakes.tajweed) ? `حفظ ${s.loggedMistakes.hifz} · تجويد ${s.loggedMistakes.tajweed}` : '—'],
       ['الواجبات المنجزة', s.homework.total ? `${s.homework.done} من ${s.homework.total}` : '—'],
     ],
     tables: [
       {
         title: 'سجل الجلسات (الحضور والحفظ والمراجعة والتقييم)',
-        columns: [['التاريخ', 0.13], ['الحضور', 0.11], ['الحفظ', 0.29], ['المراجعة', 0.29], ['التقييم العام', 0.18]],
-        rows: data.sessions.map((r) => [dateText(r.day), r.attendance || '—', portionText(r.memorization), portionText(r.review), r.overallGrade || '—']),
+        columns: [['التاريخ', 0.12], ['الحضور', 0.09], ['الحفظ', 0.23], ['المراجعة القريبة', 0.21], ['المراجعة البعيدة', 0.21], ['التقييم', 0.14]],
+        rows: data.sessions.map((r) => [dateText(r.day), r.attendance || '—', portionText(r.memorization), portionText(r.review), portionText(r.farReview), r.overallGrade || '—']),
         empty: 'لا توجد جلسات مسجلة في هذه الفترة.',
       },
       {
@@ -52,6 +56,12 @@ export function reportModel(data) {
         rows: data.homework.map((h) => [dateText(h.dueDay), h.type, h.task, `${h.status}${h.reportedDone ? ' (أُبلغ بالإنجاز)' : ''}`]),
         empty: 'لا توجد واجبات في هذه الفترة.',
       },
+      ...(data.sessions.some((r) => r.mistakes?.length) ? [{
+        title: 'أخطاء الحفظ والتجويد',
+        columns: [['التاريخ', 0.16], ['النوع', 0.14], ['الآية', 0.3], ['ملاحظة', 0.4]],
+        rows: data.sessions.flatMap((r) => (r.mistakes || []).map((m) => [dateText(r.day), m.kind, m.ayah, m.note || '—'])),
+        empty: '',
+      }] : []),
       ...(data.sessions.some((r) => r.note) ? [{
         title: 'ملاحظات المعلم لولي الأمر',
         columns: [['التاريخ', 0.16], ['الملاحظة', 0.84]],
@@ -194,6 +204,12 @@ export async function renderPages(model) {
   return pages.map((p) => p.canvas);
 }
 
+// صورة قابلة للمشاركة (PNG) من الصفحة الأولى للتقرير — نفس التصميم والبيانات
+export async function toPng(model) {
+  const [first] = await renderPages(model);
+  return new Promise((resolve, reject) => first.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('تعذر تجهيز الصورة'))), 'image/png'));
+}
+
 export async function toPdf(model) {
   const canvases = await renderPages(model);
   const pages = await Promise.all(canvases.map((canvas) => new Promise((resolve) => canvas.toBlob(async (blob) => {
@@ -207,6 +223,10 @@ export function toXlsx(model, data) {
     { name: 'الملخص', columns: [{ header: 'البند', width: 24 }, { header: 'القيمة', width: 44 }], rows: [...model.info, ['الفترة', model.subtitle], ...model.stats] },
     { name: 'الجلسات', columns: [{ header: 'التاريخ', width: 14 }, { header: 'الحضور', width: 12 }, { header: 'الحفظ', width: 26 }, { header: 'تقييم الحفظ', width: 14 }, { header: 'أخطاء الحفظ', width: 12 }, { header: 'المراجعة', width: 26 }, { header: 'تقييم المراجعة', width: 14 }, { header: 'أخطاء المراجعة', width: 12 }, { header: 'التقييم العام', width: 14 }, { header: 'ملاحظة لولي الأمر', width: 40 }],
       rows: data.sessions.map((r) => [r.day, r.attendance || '', r.memorization?.text || '', r.memorization?.grade || '', r.memorization?.mistakes ?? '', r.review?.text || '', r.review?.grade || '', r.review?.mistakes ?? '', r.overallGrade || '', r.note || '']) },
+    { name: 'المراجعة البعيدة', columns: [{ header: 'التاريخ', width: 14 }, { header: 'المقطع', width: 30 }, { header: 'الصفحات', width: 12 }, { header: 'التقييم', width: 14 }],
+      rows: data.sessions.filter((r) => r.farReview).map((r) => [r.day, r.farReview.text, r.farReview.pages || '', r.farReview.grade || '']) },
+    { name: 'الأخطاء', columns: [{ header: 'التاريخ', width: 14 }, { header: 'النوع', width: 10 }, { header: 'الآية', width: 24 }, { header: 'ملاحظة', width: 40 }],
+      rows: data.sessions.flatMap((r) => (r.mistakes || []).map((m) => [r.day, m.kind, m.ayah, m.note || ''])) },
     { name: 'الواجبات', columns: [{ header: 'موعد التسليم', width: 14 }, { header: 'النوع', width: 12 }, { header: 'الواجب', width: 40 }, { header: 'الحالة', width: 18 }, { header: 'أُبلغ بالإنجاز', width: 14 }],
       rows: data.homework.map((h) => [h.dueDay, h.type, h.task, h.status, h.reportedDone ? 'نعم' : 'لا']) },
   ]);
@@ -221,7 +241,7 @@ export function shareText(data) {
     `تقرير ${data.student.fullName} — ${PERIOD_LABELS[data.period.kind] || ''} (${data.period.from} إلى ${data.period.to})`,
     data.student.halaqa ? `الحلقة: ${data.student.halaqa}` : null,
     att.recorded ? `الحضور: ${attended} من ${att.recorded} جلسة (${att.percent ?? 0}%)` : 'لا توجد جلسات مسجلة في هذه الفترة',
-    `الحفظ: ${s.memorization.ayahs} آية · المراجعة: ${s.review.ayahs} آية`,
+    `الحفظ: ${s.memorization.ayahs} آية · المراجعة: ${s.review.ayahs} آية${s.farReview?.ayahs ? ` · المراجعة البعيدة: ${s.farReview.ayahs} آية` : ''}`,
     s.homework.total ? `الواجبات: أنجز ${s.homework.done} من ${s.homework.total}` : null,
     '— مركز واعد',
   ].filter(Boolean).join('\n');

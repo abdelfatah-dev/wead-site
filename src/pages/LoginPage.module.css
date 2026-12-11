@@ -180,3 +180,6 @@
   margin-top: 4px;
   color: var(--color-text-muted);
 }
+
+.homeLink { margin: 14px 0 0; text-align: center; font-size: 14px; }
+.homeLink a { color: var(--color-teal); font-weight: 600; text-underline-offset: 4px; }

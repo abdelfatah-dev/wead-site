@@ -277,6 +277,7 @@ export default function SessionPage() {
                     <StudentEditor
                       row={row}
                       attendance={effective[row.student._id]}
+                      sessionId={session._id}
                       sessionDay={session.day}
                       defaultDueDay={defaultDueDay}
                       saving={savingStudent}

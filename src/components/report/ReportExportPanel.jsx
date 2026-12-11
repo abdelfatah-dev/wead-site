@@ -1,30 +1,36 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, FileSpreadsheet, Printer, Send, Share2 } from 'lucide-react';
+import { Download, FileSpreadsheet, Image as ImageIcon, Printer, Send, Share2 } from 'lucide-react';
 import Card from '../dashboard/Card.jsx';
 import Modal from '../dashboard/Modal.jsx';
 import Select from '../ui/Select.jsx';
 import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import { getStudentReportExport } from '../../services/api.js';
-import { downloadBlob, reportModel, shareText, toPdf, toXlsx, whatsappNumber } from '../../utils/export/studentReport.js';
+import { downloadBlob, reportModel, shareText, toPdf, toPng, toXlsx, whatsappNumber } from '../../utils/export/studentReport.js';
 import PrintReport from './PrintReport.jsx';
 import s from './report.module.css';
 
-const PERIODS = [['month', 'الشهر الحالي'], ['week', 'آخر 7 أيام'], ['3months', 'آخر 3 أشهر']];
+const PERIODS = [['day', 'تقرير يوم (جلسة)'], ['week', 'آخر 7 أيام'], ['month', 'الشهر الحالي'], ['3months', 'آخر 3 أشهر'], ['custom', 'فترة مخصصة']];
+const pad = (n) => String(n).padStart(2, '0');
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 // تصدير وطباعة ومشاركة تقرير الطالب. البيانات من الخادم بصلاحيات المستخدم، وآمنة للمشاركة مع ولي الأمر.
 // المشاركة يدوية بالكامل: نفتح التطبيق بالرسالة جاهزة، والمستخدم يراجع ويرسل بنفسه.
 export default function ReportExportPanel({ studentId, allowShare = true }) {
   const { toast } = useDialogs();
   const [period, setPeriod] = useState('month');
+  const [day, setDay] = useState(todayIso);
+  const [range, setRange] = useState(() => ({ from: `${todayIso().slice(0, 8)}01`, to: todayIso() }));
   const [busy, setBusy] = useState('');
   const [printModel, setPrintModel] = useState(null);
   const [manualShare, setManualShare] = useState(false);
   const cache = useRef({});
 
+  const params = period === 'day' ? { period, day } : period === 'custom' ? range : { period };
   const load = async () => {
-    if (!cache.current[period]) cache.current[period] = await getStudentReportExport(studentId, { period });
-    return cache.current[period];
+    const key = JSON.stringify(params);
+    if (!cache.current[key]) cache.current[key] = await getStudentReportExport(studentId, params);
+    return cache.current[key];
   };
   const exec = async (name, fn) => {
     if (busy) return;
@@ -45,6 +51,19 @@ export default function ReportExportPanel({ studentId, allowShare = true }) {
     toast('تم تنزيل ملف Excel');
   });
   const print = () => exec('print', async () => setPrintModel(reportModel(await load())));
+  // صورة للمشاركة السريعة (واتساب/تيليجرام) — مشاركة الملف إن دعمها الجهاز، وإلا تنزيل
+  const image = () => exec('image', async () => {
+    const data = await load();
+    const model = reportModel(data);
+    const blob = await toPng(model);
+    const file = new File([blob], `${model.fileName}.png`, { type: 'image/png' });
+    if (allowShare && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: model.title }); toast('تم فتح نافذة المشاركة'); } catch (err) { if (err?.name !== 'AbortError') throw err; }
+      return;
+    }
+    downloadBlob(blob, file.name);
+    toast('تم تنزيل صورة التقرير');
+  });
   const shareFile = () => exec('share', async () => {
     const data = await load();
     const model = reportModel(data);
@@ -82,10 +101,20 @@ export default function ReportExportPanel({ studentId, allowShare = true }) {
             {PERIODS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </Select>
         </label>
+        {period === 'day' && (
+          <label className={s.period}><span>اليوم</span><input type="date" value={day} max={todayIso()} onChange={(e) => setDay(e.target.value)} /></label>
+        )}
+        {period === 'custom' && (
+          <>
+            <label className={s.period}><span>من</span><input type="date" value={range.from} max={range.to} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} /></label>
+            <label className={s.period}><span>إلى</span><input type="date" value={range.to} min={range.from} max={todayIso()} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></label>
+          </>
+        )}
         <div className={s.actions}>
           <button type="button" className={s.btn} onClick={pdf} disabled={Boolean(busy)}>{busy === 'pdf' ? <span className={s.spinner} /> : <Download size={16} aria-hidden="true" />}تنزيل PDF</button>
           <button type="button" className={s.btn} onClick={excel} disabled={Boolean(busy)}>{busy === 'excel' ? <span className={s.spinner} /> : <FileSpreadsheet size={16} aria-hidden="true" />}Excel</button>
           <button type="button" className={s.btn} onClick={print} disabled={Boolean(busy)}>{busy === 'print' ? <span className={s.spinner} /> : <Printer size={16} aria-hidden="true" />}طباعة</button>
+          <button type="button" className={s.btn} onClick={image} disabled={Boolean(busy)}>{busy === 'image' ? <span className={s.spinner} /> : <ImageIcon size={16} aria-hidden="true" />}صورة للمشاركة</button>
           {allowShare && (
             <>
               <button type="button" className={s.btn} onClick={shareFile} disabled={Boolean(busy)}>{busy === 'share' ? <span className={s.spinner} /> : <Share2 size={16} aria-hidden="true" />}مشاركة ملف التقرير</button>

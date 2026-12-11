@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { BookOpen, Check, Plus, X } from 'lucide-react';
+import MushafViewer from '../../../components/quran/MushafViewer.jsx';
+import Modal from '../../../components/dashboard/Modal.jsx';
 import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
 import PortionInput from '../../../components/edu/PortionInput.jsx';
 import MistakesStepper from '../../../components/edu/MistakesStepper.jsx';
-import { continuationOf, formatPortion, portionError } from '../../../utils/quran.js';
+import { continuationOf, formatPortion, portionError, surahName } from '../../../utils/quran.js';
 import {
   ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, formatDay, addDays,
 } from '../../../utils/education.js';
@@ -30,6 +32,9 @@ function initialDraft(row, attendance, defaultDueDay) {
     memorization: record.memorization?.surah ? { ...record.memorization } : (row.suggestions.memorization ? { ...row.suggestions.memorization } : null),
     revOn: Boolean(record.review?.surah),
     review: record.review?.surah ? { ...record.review } : (row.suggestions.review ? { ...row.suggestions.review } : null),
+    farOn: Boolean(record.farReview?.surah),
+    farReview: record.farReview?.surah ? { ...record.farReview } : null,
+    mistakeLog: (record.mistakeLog || []).map((item) => ({ ...item })),
     overallGrade: record.overallGrade || null,
     parentNote: record.parentNote || '',
     teacherNotes: record.teacherNotes || '',
@@ -44,11 +49,37 @@ function initialDraft(row, attendance, defaultDueDay) {
   };
 }
 
+const MISTAKE_KINDS = { hifz: 'خطأ حفظ', tajweed: 'خطأ تجويد' };
+const PARTS = [['memorization', 'الحفظ الجديد', 'memOn'], ['review', 'المراجعة القريبة', 'revOn'], ['farReview', 'المراجعة البعيدة', 'farOn']];
+
+// مسودة آمنة: تُحفظ تلقائيًا في sessionStorage (تُمسح عند الخروج من الحساب) وتُسترجع بعد انقطاع أو إعادة تحميل
+const draftKey = (sessionId, studentId) => `waed:recitation-draft:${sessionId}:${studentId}`;
+function readDraft(key) {
+  try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+}
+const wideQuery = '(min-width: 1100px)';
+const subscribeWide = (cb) => { const mq = window.matchMedia(wideQuery); mq.addEventListener('change', cb); return () => mq.removeEventListener('change', cb); };
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(wideQuery).matches, () => false);
+
 // محرر متابعة طالب واحد داخل الجلسة
-export default function StudentEditor({ row, attendance, sessionDay, defaultDueDay, onSave, onSaveNext, onCancel, saving }) {
-  const [draft, setDraft] = useState(() => initialDraft(row, attendance, defaultDueDay));
+export default function StudentEditor({ row, attendance, sessionId, sessionDay, defaultDueDay, onSave, onSaveNext, onCancel, saving }) {
+  const storageKey = draftKey(sessionId, row.student._id);
+  const [restored] = useState(() => readDraft(storageKey));
+  const [draft, setDraft] = useState(() => (restored ? { ...initialDraft(row, attendance, defaultDueDay), ...restored } : initialDraft(row, attendance, defaultDueDay)));
+  const [dirty, setDirty] = useState(Boolean(restored));
   const [error, setError] = useState('');
-  const set = (patch) => { setDraft((current) => ({ ...current, ...patch })); setError(''); };
+  const [quranOpen, setQuranOpen] = useState(false);
+  const [focusPart, setFocusPart] = useState(() => (draft.memOn ? 'memorization' : draft.revOn ? 'review' : draft.farOn ? 'farReview' : 'memorization'));
+  const [pendingAyah, setPendingAyah] = useState(null);
+  const [mistakeNote, setMistakeNote] = useState('');
+  const wide = useWide();
+  const set = (patch) => { setDraft((current) => ({ ...current, ...patch })); setDirty(true); setError(''); };
+
+  useEffect(() => {
+    if (!dirty) return;
+    try { sessionStorage.setItem(storageKey, JSON.stringify(draft)); } catch { /* التخزين غير متاح */ }
+  }, [draft, dirty, storageKey]);
+  const discardDraft = () => { try { sessionStorage.removeItem(storageKey); } catch { /* */ } };
   const attended = ATTENDED.includes(draft.attendance);
   const maxDue = addDays(sessionDay, 60);
 
@@ -77,7 +108,10 @@ export default function StudentEditor({ row, attendance, sessionDay, defaultDueD
       return existing?.surah ? null : undefined;
     };
     body.memorization = portion(draft.memOn, draft.memorization, record.memorization, 'الحفظ الجديد');
-    body.review = portion(draft.revOn, draft.review, record.review, 'المراجعة');
+    body.review = portion(draft.revOn, draft.review, record.review, 'المراجعة القريبة');
+    body.farReview = portion(draft.farOn, draft.farReview, record.farReview, 'المراجعة البعيدة');
+    const mistakes = attended ? draft.mistakeLog : [];
+    body.mistakeLog = mistakes.length ? mistakes : (record.mistakeLog?.length ? null : undefined);
     body.overallGrade = draft.overallGrade ?? (record.overallGrade ? null : undefined);
     body.parentNote = draft.parentNote.trim() || (record.parentNote ? null : undefined);
     body.teacherNotes = draft.teacherNotes.trim() || (record.teacherNotes ? null : undefined);
@@ -118,11 +152,47 @@ export default function StudentEditor({ row, attendance, sessionDay, defaultDueD
     }
     try {
       await (next ? onSaveNext : onSave)(body);
+      discardDraft();
+      setDirty(false);
     } catch (err) {
       // المدخلات تبقى كما هي لتصحيح الخطأ فقط
       setError(err.message);
     }
   };
+
+  const focusPortion = draft[focusPart]?.surah ? stripPortion(draft[focusPart]) : null;
+  const addMistake = (kind) => {
+    if (!pendingAyah) return;
+    const note = mistakeNote.trim();
+    set({ mistakeLog: [...draft.mistakeLog, { kind, part: focusPart, surah: pendingAyah.surah, ayah: pendingAyah.ayah, ...(note ? { note } : {}) }].slice(0, 50) });
+    setPendingAyah(null);
+    setMistakeNote('');
+  };
+  const quranPanel = (
+    <div className={s.quranSide}>
+      <div className={edu.sectionHead}>
+        <span>المصحف</span>
+        <button type="button" className={s.toggleLink} onClick={() => setQuranOpen(false)}><X size={15} aria-hidden="true" />إغلاق</button>
+      </div>
+      <div className={edu.row} role="group" aria-label="المقطع المعروض في المصحف">
+        {PARTS.filter(([, , on]) => draft[on]).map(([key, label]) => (
+          <button key={key} type="button" className={`${s.partChip} ${focusPart === key ? s.partChipOn : ''}`} aria-pressed={focusPart === key} onClick={() => setFocusPart(key)}>{label}</button>
+        ))}
+      </div>
+      <MushafViewer compact focus={focusPortion} selectedAyah={pendingAyah} onAyahSelect={({ surah, ayah }) => setPendingAyah({ surah, ayah })} />
+      {pendingAyah ? (
+        <div className={s.mistakeBox}>
+          <p>تسجيل خطأ في {surahName(pendingAyah.surah)} آية {pendingAyah.ayah}</p>
+          <input className={edu.input} value={mistakeNote} maxLength={120} placeholder="ملاحظة قصيرة (اختياري) — تظهر لولي الأمر" onChange={(e) => setMistakeNote(e.target.value)} />
+          <div className={edu.row}>
+            <button type="button" className={admin.secondaryButton} onClick={() => addMistake('hifz')}>خطأ حفظ</button>
+            <button type="button" className={admin.secondaryButton} onClick={() => addMistake('tajweed')}>خطأ تجويد</button>
+            <button type="button" className={s.toggleLink} onClick={() => setPendingAyah(null)}>إلغاء</button>
+          </div>
+        </div>
+      ) : <p className={edu.inlineHint}>اضغط على آية لتسجيل خطأ مرتبط بها.</p>}
+    </div>
+  );
 
   const portionSection = (key, label, onKey, hint) => (
     <section className={edu.section}>
@@ -181,8 +251,9 @@ export default function StudentEditor({ row, attendance, sessionDay, defaultDueD
     </div>
   );
 
-  return (
+  const form = (
     <div className={s.recBody}>
+      {restored && dirty && <p className={edu.inlineHint} role="status">تم استرجاع مسودة غير محفوظة لهذا الطالب.</p>}
       <div className={edu.fieldLabel}>
         الحضور
         <ChoiceGroup label={`حضور ${row.student.fullName}`} options={ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES} value={draft.attendance}
@@ -206,7 +277,24 @@ export default function StudentEditor({ row, attendance, sessionDay, defaultDueD
       {attended ? (
         <>
           {portionSection('memorization', 'الحفظ الجديد', 'memOn', row.suggestions.memorization ? `المقترح: ${formatPortion(row.suggestions.memorization)}` : null)}
-          {portionSection('review', 'المراجعة', 'revOn', row.suggestions.review ? `المقترح: ${formatPortion(row.suggestions.review)}` : null)}
+          {portionSection('review', 'المراجعة القريبة', 'revOn', row.suggestions.review ? `المقترح: ${formatPortion(row.suggestions.review)}` : null)}
+          {portionSection('farReview', 'المراجعة البعيدة', 'farOn', null)}
+          <section className={edu.section}>
+            <div className={edu.sectionHead}>
+              <span>أخطاء مرتبطة بالآيات (اختياري)</span>
+              {!quranOpen && <button type="button" className={s.toggleLink} onClick={() => setQuranOpen(true)}><BookOpen size={15} aria-hidden="true" />فتح المصحف</button>}
+            </div>
+            {draft.mistakeLog.length ? (
+              <div className={s.mistakeChips}>
+                {draft.mistakeLog.map((m, i) => (
+                  <span key={`${m.surah}-${m.ayah}-${i}`} className={m.kind === 'tajweed' ? s.chipTajweed : s.chipHifz}>
+                    {MISTAKE_KINDS[m.kind]} · {surahName(m.surah)} {m.ayah}{m.note ? ` · ${m.note}` : ''}
+                    <button type="button" aria-label="حذف الخطأ" onClick={() => set({ mistakeLog: draft.mistakeLog.filter((_, j) => j !== i) })}><X size={13} /></button>
+                  </span>
+                ))}
+              </div>
+            ) : <p className={edu.inlineHint}>افتح المصحف واضغط على الآية لتسجيل خطأ حفظ أو تجويد عليها.</p>}
+          </section>
           <div className={edu.fieldLabel}>
             التقييم العام للجلسة (اختياري)
             <ChoiceGroup label="التقييم العام" options={GRADE_OPTIONS} tones={GRADE_TONES} value={draft.overallGrade}
@@ -248,5 +336,15 @@ export default function StudentEditor({ row, attendance, sessionDay, defaultDueD
         </button>
       </div>
     </div>
+  );
+
+  // الشاشات الواسعة: المصحف بجانب النموذج. الموبايل: نافذة فوق النموذج (النموذج يبقى محمّلًا فلا تضيع المدخلات)
+  if (!quranOpen) return form;
+  if (wide) return <div className={s.recSplit}>{form}{quranPanel}</div>;
+  return (
+    <>
+      {form}
+      <Modal title="المصحف" onClose={() => setQuranOpen(false)}>{quranPanel}</Modal>
+    </>
   );
 }

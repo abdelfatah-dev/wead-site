@@ -122,3 +122,8 @@
   .responsive td.selectCell { position: absolute; inset-inline-start: 16px; top: 14px; width: auto; padding: 0; }
   .responsive td > :is(span, div) { text-align: end; }
 }
+/* صلاحيات إضافية */
+.checkRow { display: flex; align-items: flex-start; gap: 10px; grid-column: 1 / -1; padding: 10px 12px; border-radius: 11px; background: var(--color-field-bg); cursor: pointer; }
+.checkRow input { width: 18px; height: 18px; margin-top: 2px; flex: 0 0 auto; }
+.checkRow strong { display: block; font-size: 13.5px; }
+.checkRow small { display: block; margin-top: 3px; color: var(--color-text-muted); font-size: 12px; }

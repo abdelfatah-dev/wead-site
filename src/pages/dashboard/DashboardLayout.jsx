@@ -5,7 +5,7 @@ import { ChildProvider } from '../../context/ChildContext.jsx';
 import { ChatProvider } from '../../context/ChatContext.jsx';
 import { useChat } from '../../context/ChatContext.jsx';
 import { useDialogs } from '../../components/dashboard/DialogProvider.jsx';
-import { getBadgeCount, getStoredUser } from '../../services/api.js';
+import { getBadgeCount, getStoredUser, refreshStoredUser } from '../../services/api.js';
 import { setAppBadge } from '../../pwa/badge.js';
 import Sidebar from '../../components/dashboard/Sidebar.jsx';
 import Header from '../../components/dashboard/Header.jsx';
@@ -59,6 +59,11 @@ export default function DashboardLayout() {
   // على الشاشات المتوسطة تبدأ القائمة مطوية لتوفير مساحة للمحتوى
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1100);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // صلاحيات محددة جديدة (أو سحبها) تظهر في القائمة دون إعادة تسجيل الدخول
+  const [, setUserVersion] = useState(0);
+  useEffect(() => {
+    refreshStoredUser().then((changed) => changed && setUserVersion((v) => v + 1)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;

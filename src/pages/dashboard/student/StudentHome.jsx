@@ -9,6 +9,7 @@ import { ayahsText, formatDay, relativeDay } from '../../../utils/education.js';
 import { HomeworkItem } from '../family/shared.jsx';
 import { portionWords } from '../family/helpers.js';
 import s from '../family/family.module.css';
+import MyAwardsCard from '../../../components/awards/MyAwardsCard.jsx';
 
 // الصفحة الرئيسية للطالب: الواجب القادم وآخر إنجاز أولًا، بلغة مشجعة وبدون أدوات إدارية
 export default function StudentHome() {
@@ -63,6 +64,7 @@ export default function StudentHome() {
             ))}</ul>
           ) : <EmptyState icon={Trophy}>أكمل حفظ سورة كاملة لتظهر هنا أول إنجازاتك.</EmptyState>}
         </Card>
+        <MyAwardsCard className={s.span12} />
       </div>
     </div>
   );
