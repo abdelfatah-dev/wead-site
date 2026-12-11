@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, MessageSquareText, Plus, Search, UserMinus, UserPlus, Users } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
@@ -7,25 +7,26 @@ import Modal from '../../../components/dashboard/Modal.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import PickRow, { PickList } from '../../../components/ui/PickRow.jsx';
 import {
-  addRoomMember, createChatRoom, getChatRoom, listChatRooms, listRoomCandidates, listUsers, removeRoomMember, updateChatRoom,
+  addRoomMembers, createChatRoom, getChatRoom, listChatRooms, listCustomGroupCandidates, listRoomCandidates, removeRoomMember, updateChatRoom,
 } from '../../../services/api.js';
 import { formatDate } from '../../../utils/format.js';
 import s from './messages.module.css';
 import r from './rooms.module.css';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 
-const TYPE_LABELS = { halaqa: 'غرفة حلقة', admin_teachers: 'الإدارة والمعلمون', admin_supervisors: 'الإدارة والمشرفون' };
-const STATUS_TONE = { active: 'success', paused: 'warning', closed: 'neutral' };
-const STATUS_LABEL = { active: 'نشطة', paused: 'موقوفة مؤقتًا', closed: 'مغلقة' };
+const TYPE_LABELS = { halaqa: 'غرفة حلقة', admin_teachers: 'الإدارة والمعلمون', admin_supervisors: 'الإدارة والمشرفون', custom: 'مجموعة مخصصة' };
+const STATUS_TONE = { active: 'success', paused: 'warning', closed: 'neutral', archived: 'neutral' };
+const STATUS_LABEL = { active: 'نشطة', paused: 'موقوفة مؤقتًا', closed: 'مغلقة', archived: 'مؤرشفة' };
 const ROLE_LABEL = { admin: 'الإدارة', teacher: 'معلم', supervisor: 'مشرف', parent: 'ولي أمر' };
 
 // إدارة الغرف والأعضاء (الإدارة فقط — الخادم يفرض ذلك أيضًا)
 export default function ChatRoomsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState({ q: '', type: '', status: '' });
   const [rooms, setRooms] = useState(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(searchParams.get('create') === '1');
 
   const load = useCallback(() => {
     listChatRooms({ q: filters.q.trim() || undefined, type: filters.type || undefined, status: filters.status || undefined })
@@ -44,7 +45,7 @@ export default function ChatRoomsPage() {
           <h2>غرف المحادثة</h2>
           <p className={s.subtle}>غرف الحلقات تُنشأ تلقائيًا مع كل حلقة. من هنا تدير الأعضاء وحالة كل غرفة.</p>
         </div>
-        <button type="button" className={s.primaryBtnSm} onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />غرفة إدارية جديدة</button>
+        <button type="button" className={s.primaryBtnSm} onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />مجموعة جديدة</button>
       </header>
       <Card>
         <div className={r.filters}>
@@ -80,7 +81,7 @@ export default function ChatRoomsPage() {
           </ul>
         )}
       </Card>
-      {creating && <CreateRoomDialog onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); setSelected(id); }} />}
+      {creating && <CreateRoomDialog onClose={() => { setCreating(false); setSearchParams({}, { replace: true }); }} onCreated={(id) => { setCreating(false); setSearchParams({}, { replace: true }); setSelected(id); }} />}
     </div>
   );
 }
@@ -92,17 +93,22 @@ function RoomDetail({ id, onBack }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [candidates, setCandidates] = useState([]);
-  const [candidate, setCandidate] = useState('');
+  const [candidateQuery, setCandidateQuery] = useState('');
+  const [picked, setPicked] = useState([]);
+  const [title, setTitle] = useState('');
 
   const load = useCallback(() => {
-    getChatRoom(id).then((data) => { setRoom(data); setError(''); }).catch((err) => setError(err.message));
-    listRoomCandidates(id).then(setCandidates).catch(() => setCandidates([]));
+    getChatRoom(id).then((data) => { setRoom(data); setTitle(data.title); setError(''); }).catch((err) => setError(err.message));
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = setTimeout(() => listRoomCandidates(id, candidateQuery.trim() || undefined).then(setCandidates).catch(() => setCandidates([])), 250);
+    return () => clearTimeout(timer);
+  }, [id, candidateQuery, room?.members.length]);
 
   const act = async (fn, message) => {
     setBusy(true); setError(''); setNotice('');
-    try { await fn(); setNotice(message); setCandidate(''); load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+    try { await fn(); setNotice(message); setPicked([]); load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
 
   if (!room) return <div className={r.page}>{error ? <p className={s.composerError} role="alert">{error}</p> : <p className={s.listState}><span className={s.spinner} aria-hidden="true" />جاري التحميل...</p>}</div>;
@@ -121,23 +127,27 @@ function RoomDetail({ id, onBack }) {
       {error && <p className={s.composerError} role="alert">{error}</p>}
       {notice && <p className={r.notice} role="status">{notice}</p>}
 
+      {room.type === 'custom' && <Card title="اسم المجموعة">
+        <div className={r.addRow}>
+          <input className={r.input} value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={100} aria-label="اسم المجموعة" />
+          <button type="button" className={s.primaryBtnSm} disabled={busy || title.trim() === room.title} onClick={() => act(() => updateChatRoom(id, { title: title.trim() }), 'تم تغيير اسم المجموعة')}>حفظ الاسم</button>
+        </div>
+      </Card>}
+
       <Card title="حالة الغرفة">
         <div className={s.row}>
           {room.status !== 'active' && <button type="button" className={s.secondaryBtn} disabled={busy || halaqaStopped} onClick={() => act(() => updateChatRoom(id, { status: 'active' }), 'تم تفعيل الغرفة')}>تفعيل الغرفة</button>}
           {room.status === 'active' && <button type="button" className={s.secondaryBtn} disabled={busy} onClick={() => act(() => updateChatRoom(id, { status: 'paused' }), 'تم إيقاف الغرفة مؤقتًا. الأعضاء يقرؤون فقط.')}>إيقاف مؤقت</button>}
           {room.status !== 'closed' && <button type="button" className={`${s.secondaryBtn} ${r.danger}`} disabled={busy} onClick={async () => (await confirm({ title: 'إغلاق الغرفة؟', description: 'إغلاق الغرفة؟ يبقى السجل للاطلاع ولا يمكن الإرسال.', confirmLabel: 'إغلاق الغرفة' })) && act(() => updateChatRoom(id, { status: 'closed' }), 'تم إغلاق الغرفة')}>إغلاق الغرفة</button>}
+          {room.type === 'custom' && room.status !== 'archived' && <button type="button" className={s.secondaryBtn} disabled={busy} onClick={async () => (await confirm({ title: 'أرشفة المجموعة؟', description: 'تبقى الرسائل متاحة للقراءة فقط ويمكن إعادة تفعيل المجموعة لاحقًا.', confirmLabel: 'أرشفة' })) && act(() => updateChatRoom(id, { status: 'archived' }), 'تمت أرشفة المجموعة')}>أرشفة</button>}
         </div>
         <p className={s.hint}>الإيقاف والإغلاق يجعلان الغرفة للقراءة فقط، والرسائل لا تُحذف. {room.type === 'halaqa' ? 'غرفة الحلقة تُغلق تلقائيًا عند إيقاف الحلقة وتعود عند تفعيلها.' : ''}</p>
       </Card>
 
       <Card title={`الأعضاء الحاليون (${room.members.length})`}>
-        <div className={r.addRow}>
-          <Select value={candidate} onChange={(e) => setCandidate(e.target.value)} aria-label="اختر عضوًا لإضافته" searchPlaceholder="ابحث بالاسم...">
-            <option value="">اختر عضوًا لإضافته...</option>
-            {candidates.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.roleLabel}</option>)}
-          </Select>
-          <button type="button" className={s.primaryBtnSm} disabled={!candidate || busy} onClick={() => act(() => addRoomMember(id, candidate), 'تمت إضافة العضو')}><UserPlus size={16} aria-hidden="true" />إضافة</button>
-        </div>
+        <label className={s.searchField}><Search size={16} aria-hidden="true" /><input value={candidateQuery} onChange={(e) => setCandidateQuery(e.target.value)} placeholder="ابحث بالاسم أو رقم الهاتف" aria-label="البحث عن أعضاء لإضافتهم" /></label>
+        {!!candidates.length && <PickList label="نتائج البحث">{candidates.map((c) => <PickRow key={c.id} checked={picked.includes(c.id)} onChange={() => setPicked((p) => p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id])} title={c.name} meta={`${c.roleLabel} · ${c.phone}`} />)}</PickList>}
+        <div className={r.addActions}><span>{picked.length} محدد</span><button type="button" className={s.primaryBtnSm} disabled={!picked.length || busy} onClick={() => act(() => addRoomMembers(id, picked), `تمت إضافة ${picked.length} عضو`)}><UserPlus size={16} aria-hidden="true" />إضافة المحددين</button></div>
         <p className={s.hint}>لا يمكن إضافة الطلاب إلى أي غرفة.</p>
         <ul className={r.members}>
           {room.members.map((m) => (
@@ -145,7 +155,7 @@ function RoomDetail({ id, onBack }) {
               <span className={s.avatarSm} aria-hidden="true">{m.user?.name?.trim().charAt(0)}</span>
               <span className={s.itemBody}>
                 <strong>{m.user?.name}</strong>
-                <small className={s.subtle}>{m.user?.roleLabel} · {m.source === 'manual' ? `أضافه ${m.addedBy || 'الإدارة'}` : 'تلقائي'}{m.user && !m.user.active ? ' · حساب موقوف' : ''}</small>
+                <small className={s.subtle}>{m.user?.roleLabel}{m.user?.phone ? ` · ${m.user.phone}` : ''} · {m.source === 'manual' ? `أضافه ${m.addedBy || 'الإدارة'}` : 'تلقائي'}{m.user && !m.user.active ? ' · حساب موقوف' : ''}</small>
               </span>
               <button type="button" className={`${s.iconBtnSm} ${r.danger}`} disabled={busy}
                 onClick={async () => (await confirm({ title: 'إزالة العضو من الغرفة؟', description: `إزالة ${m.user?.name} من الغرفة؟ يفقد الوصول للرسائل، ويبقى السجل.`, confirmLabel: 'إزالة' })) && act(() => removeRoomMember(id, m.user.id), `تمت إزالة ${m.user?.name}`)}
@@ -172,40 +182,47 @@ function RoomDetail({ id, onBack }) {
 }
 
 function CreateRoomDialog({ onClose, onCreated }) {
-  const [form, setForm] = useState({ title: '', type: 'admin_teachers' });
+  const [form, setForm] = useState({ title: '', type: 'custom' });
+  const [query, setQuery] = useState('');
   const [users, setUsers] = useState(null);
   const [picked, setPicked] = useState([]);
+  const [pickedUsers, setPickedUsers] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const role = form.type === 'admin_teachers' ? 'teacher' : 'supervisor';
   useEffect(() => {
-    listUsers({ role, active: 'true', limit: 200 }).then((data) => setUsers(Array.isArray(data) ? data : data?.data || [])).catch((err) => setError(err.message));
-  }, [role]);
+    const timer = setTimeout(() => listCustomGroupCandidates(query.trim() || undefined).then(setUsers).catch((err) => setError(err.message)), 250);
+    return () => clearTimeout(timer);
+  }, [query]);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
     try { const room = await createChatRoom({ ...form, members: picked }); onCreated(room.id); } catch (err) { setError(err.message); setBusy(false); }
   };
-  const toggle = (uid) => setPicked((p) => (p.includes(uid) ? p.filter((x) => x !== uid) : [...p, uid]));
+  const toggle = (user) => {
+    setPicked((current) => current.includes(user.id) ? current.filter((id) => id !== user.id) : [...current, user.id]);
+    setPickedUsers((current) => {
+      if (!current[user.id]) return { ...current, [user.id]: user };
+      const next = { ...current }; delete next[user.id]; return next;
+    });
+  };
   return (
-    <Modal title="غرفة إدارية جديدة" onClose={onClose}>
+    <Modal title="إنشاء مجموعة جديدة" onClose={onClose}>
       <form className={r.form} onSubmit={submit}>
         <label className={r.field}>اسم الغرفة
           <input className={r.input} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required minLength={3} maxLength={100} placeholder="مثال: لجنة الاختبارات" />
         </label>
-        <label className={r.field}>مع من؟
-          <Select value={form.type} onChange={(e) => { setForm({ ...form, type: e.target.value }); setUsers(null); setPicked([]); }}>
-            <option value="admin_teachers">معلمون</option>
-            <option value="admin_supervisors">مشرفون</option>
-          </Select>
-        </label>
+        <label className={`${s.searchField} ${r.memberSearch}`}><Search size={16} aria-hidden="true" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث بالاسم أو رقم الهاتف" aria-label="البحث عن أعضاء" /></label>
         <div className={r.field}>
           <span>الأعضاء ({picked.length})</span>
-          {!users ? <p className={s.listState}><span className={s.spinner} aria-hidden="true" /></p> : !users.length ? <p className={s.hint}>لا يوجد {role === 'teacher' ? 'معلمون' : 'مشرفون'} نشطون.</p> : (
+          {!users ? <p className={s.listState}><span className={s.spinner} aria-hidden="true" /></p> : !users.length ? <p className={s.hint}>لا توجد نتائج مطابقة.</p> : (
             <PickList label="الأعضاء">
-              {users.map((u) => <PickRow key={u._id} checked={picked.includes(u._id)} onChange={() => toggle(u._id)} title={u.name} meta={ROLE_LABEL[u.role]} />)}
+              {users.map((u) => <PickRow key={u.id} checked={picked.includes(u.id)} onChange={() => toggle(u)} title={u.name} meta={`${u.roleLabel} · ${u.phone}`} />)}
             </PickList>
           )}
+          {!!picked.length && <div className={r.selectedBox}>
+            <strong>{picked.length} عضو محدد</strong>
+            <ul>{picked.map((id) => <li key={id}>{pickedUsers[id]?.name} <button type="button" onClick={() => toggle(pickedUsers[id])} aria-label={`إلغاء اختيار ${pickedUsers[id]?.name}`}>×</button></li>)}</ul>
+          </div>}
         </div>
         {error && <p className={s.composerError} role="alert">{error}</p>}
         <button type="submit" className={s.primaryBtnSm} disabled={busy || !picked.length}>{busy ? 'جاري الإنشاء...' : 'إنشاء الغرفة'}</button>
