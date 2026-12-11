@@ -326,11 +326,13 @@ export const markConversationRead = (id) => request(`/chat/conversations/${id}/r
 export const muteConversation = (id, duration) => request(`/chat/conversations/${id}/mute`, withBody('PATCH', { duration }));
 export const deleteChatMessage = (id) => request(`/chat/messages/${id}`, { method: 'DELETE' });
 export const listChatRooms = (params) => request(`/chat/admin/rooms${toQuery(params)}`);
+export const listCustomGroupCandidates = (q) => request(`/chat/admin/candidates${toQuery({ q })}`);
 export const createChatRoom = (body) => request('/chat/admin/rooms', withBody('POST', body));
 export const getChatRoom = (id) => request(`/chat/admin/rooms/${id}`);
 export const updateChatRoom = (id, body) => request(`/chat/admin/rooms/${id}`, withBody('PATCH', body));
 export const listRoomCandidates = (id, q) => request(`/chat/admin/rooms/${id}/candidates${toQuery({ q })}`);
 export const addRoomMember = (id, userId) => request(`/chat/admin/rooms/${id}/members`, withBody('POST', { userId }));
+export const addRoomMembers = (id, userIds) => request(`/chat/admin/rooms/${id}/members/batch`, withBody('POST', { userIds }));
 export const removeRoomMember = (id, userId) => request(`/chat/admin/rooms/${id}/members/${userId}`, { method: 'DELETE' });
 
 // تنزيل مرفق كـBlob بالتوكن (المرفقات ليست روابط عامة أبدًا)
