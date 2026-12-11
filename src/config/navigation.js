@@ -2,8 +2,9 @@ import {
   MessagesSquare,
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
-  Bell, ClipboardList, TrendingUp, Layers,
+  Bell, ClipboardList, TrendingUp, Layers, BookOpen, Wallet, Award, Sunrise, Globe,
 } from 'lucide-react';
+import { getStoredUser } from '../services/api.js';
 
 /**
  * مصدر واحد للقائمة الجانبية وعناوين الصفحات.
@@ -36,6 +37,12 @@ export const NAV_ITEMS = [
   { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
   { key: 'admin-supervisors', label: 'إدارة المشرفين', to: '/dashboard/admin/supervisors', icon: ShieldCheck, roles: ADMIN, ready: true },
   { key: 'admin-parents', label: 'أولياء الأمور', to: '/dashboard/admin/parents', icon: UserRound, roles: ADMIN, ready: true },
+  // Next Generation: المصحف للجميع، والميزات الإدارية حسب الصلاحية المحددة (permission) أو الإدارة
+  { key: 'quran', label: 'المصحف', to: '/dashboard/quran', icon: BookOpen, ready: true },
+  { key: 'initiatives', label: 'المبادرات', to: '/dashboard/initiatives', icon: Sunrise, ready: true },
+  { key: 'finance', label: 'الماليات', to: '/dashboard/finance', icon: Wallet, ready: true, permission: 'finance' },
+  { key: 'awards', label: 'التكريم', to: '/dashboard/awards', icon: Award, ready: true, permission: 'student_affairs' },
+  { key: 'site', label: 'الموقع العام', to: '/dashboard/site', icon: Globe, ready: true, permission: 'site_content' },
   { key: 'admin-audit', label: 'سجل العمليات', to: '/dashboard/audit', icon: History, roles: ADMIN, ready: true },
   { key: 'system', label: 'حالة النظام', to: '/dashboard/system', icon: Activity, roles: ADMIN, ready: true },
   // حسابي (للجميع): البيانات الشخصية وكلمة المرور وتطبيق واعد وإشعارات الجهاز
@@ -44,8 +51,13 @@ export const NAV_ITEMS = [
   { key: 'payments', label: 'الاشتراكات والمدفوعات', to: '/dashboard/payments', icon: CreditCard, phase: 4, roles: PARENT },
 ];
 
-export const navItemsFor = (role) => NAV_ITEMS
-  .filter((item) => item.ready && (!item.roles || item.roles.includes(role)))
+const allowedBy = (item, role, permissions) => {
+  if (!item.permission) return !item.roles || item.roles.includes(role);
+  return role === 'admin' || (['teacher', 'supervisor'].includes(role) && permissions.includes(item.permission));
+};
+
+export const navItemsFor = (role, permissions = getStoredUser()?.permissions || []) => NAV_ITEMS
+  .filter((item) => item.ready && allowedBy(item, role, permissions))
   .map((item) => ({ ...item, label: item.labels?.[role] ?? item.label }));
 
 // عناوين الصفحات غير الموجودة في القائمة (للهيدر)
@@ -59,6 +71,10 @@ export const PAGE_TITLES = [
   ['/dashboard/notifications', 'الإشعارات'],
   ['/dashboard/account', 'حسابي'],
   ['/dashboard/sessions/', 'الجلسة'],
+  ['/dashboard/initiatives/', 'المبادرة'],
+  ['/dashboard/finance/', 'الماليات'],
+  ['/dashboard/awards/', 'التكريم'],
+  ['/dashboard/site/', 'الموقع العام'],
   ['/dashboard/students/', 'الملف التعليمي'],
   ['/dashboard/halaqas/', 'الحلقة'],
 ];

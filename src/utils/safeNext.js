@@ -8,6 +8,6 @@ export const withNext = (page, next) => {
   const safe = safeNext(next);
   return safe && safe !== '/dashboard' ? `${page}?next=${encodeURIComponent(safe)}` : page;
 };
-export const loginWithNext = (location) => withNext('/', location.pathname + location.search);
+export const loginWithNext = (location) => withNext('/login', location.pathname + location.search);
 // قراءة next من رابط الصفحة الحالية (null لو غير آمن)
 export const nextFromSearch = (search) => safeNext(new URLSearchParams(search).get('next'));

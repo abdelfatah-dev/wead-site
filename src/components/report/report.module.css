@@ -45,3 +45,4 @@
 .printSection tr { break-inside: avoid; }
 .printFoot { margin-top: 16px; color: #6b8187; font-size: 10px; }
 @page { size: A4; margin: 14mm; }
+.period input[type="date"] { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-ink); font: inherit; }

@@ -91,7 +91,7 @@ export default function Sidebar({
           aria-label={collapsed ? "تسجيل الخروج" : undefined}
           onClick={async () => {
             await logout();
-            navigate("/", { replace: true });
+            navigate("/login", { replace: true });
           }}
         >
           <LogOut size={20} className={styles.icon} aria-hidden="true" />

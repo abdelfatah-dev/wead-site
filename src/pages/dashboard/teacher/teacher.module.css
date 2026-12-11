@@ -81,3 +81,16 @@
   .toolbar, .footerBar, .todayHead { align-items: flex-start; }
   .periodRow > * { flex: 1 1 180px; min-width: 0; }
 }
+/* المصحف بجانب نموذج التسميع (الشاشات الواسعة) */
+.recSplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 44%); gap: 14px; align-items: start; }
+.quranSide { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.recSplit .quranSide { position: sticky; top: 76px; margin-inline-end: 12px; }
+.partChip { min-height: 34px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.partChipOn { border-color: var(--color-teal); background: var(--color-teal); color: #fff; }
+.mistakeBox { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: var(--color-field-bg); }
+.mistakeBox p { font-size: 13px; font-weight: 600; }
+.mistakeChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chipHifz, .chipTajweed { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; overflow-wrap: anywhere; }
+.chipHifz { background: #fdecec; color: #9b1c1c; }
+.chipTajweed { background: #fff5dc; color: #7a5200; }
+.chipHifz button, .chipTajweed button { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }

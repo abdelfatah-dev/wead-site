@@ -3,6 +3,13 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from
 
 import { loginWithNext, withNext } from './utils/safeNext.js';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const PublicHome = lazy(() => import('./pages/public/PublicHome.jsx'));
+const QuranPage = lazy(() => import('./pages/dashboard/quran/QuranPage.jsx'));
+const FinancePage = lazy(() => import('./pages/dashboard/finance/FinancePage.jsx'));
+const AwardsPage = lazy(() => import('./pages/dashboard/awards/AwardsPage.jsx'));
+const InitiativesPage = lazy(() => import('./pages/dashboard/initiatives/InitiativesPage.jsx'));
+const InitiativeDetailPage = lazy(() => import('./pages/dashboard/initiatives/InitiativeDetailPage.jsx'));
+const SiteContentPage = lazy(() => import('./pages/dashboard/site/SiteContentPage.jsx'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage.jsx'));
 const DashboardLayout = lazy(() => import('./pages/dashboard/DashboardLayout.jsx'));
 const DashboardHome = lazy(() => import('./pages/dashboard/DashboardHome.jsx'));
@@ -34,7 +41,7 @@ const MessagesPage = lazy(() => import('./pages/dashboard/messages/MessagesPage.
 const ChatRoomsPage = lazy(() => import('./pages/dashboard/messages/ChatRoomsPage.jsx'));
 
 import {
-  PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, mustChangePassword,
+  PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, hasPermission, mustChangePassword,
 } from './services/api.js';
 import { pageTitle } from './utils/pageTitle.js';
 import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
@@ -50,7 +57,13 @@ function ProtectedRoute({ children }) {
 }
 
 function SessionRoute({ children }) {
-  if (!hasSession()) return <Navigate to="/" replace />;
+  if (!hasSession()) return <Navigate to="/login" replace />;
+  return children;
+}
+
+// صفحة لصلاحية محددة (الإدارة أو من مُنح الصلاحية)
+function PermissionRoute({ permission, children }) {
+  if (!hasPermission(permission)) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
@@ -115,7 +128,7 @@ function SessionEvents() {
     const onExpired = () => {
       // بعد إعادة الدخول يعود المستخدم لنفس المكان (إن كان مسارًا داخليًا آمنًا)
       // نقرأ المسار الحالي فعليًا: عدة طلبات قد تفشل معًا، وأولها ينقل لصفحة الدخول فلا نُسقط next بالثاني
-      if (window.location.pathname !== '/') navigate(loginWithNext(window.location), { replace: true, state: { sessionExpired: true } });
+      if (window.location.pathname !== '/login') navigate(loginWithNext(window.location), { replace: true, state: { sessionExpired: true } });
     };
     const onPasswordChange = () => {
       if (pathname !== '/change-password') navigate(withNext('/change-password', window.location.pathname + window.location.search), { replace: true });
@@ -141,7 +154,8 @@ export default function App() {
       <PushNavigation />
       <DocumentTitle />
       <Suspense fallback={<RouteLoading />}><Routes>
-        <Route path="/" element={<LoginPage />} />
+        <Route path="/" element={<PublicHome />} />
+        <Route path="/login" element={<LoginPage />} />
 
         <Route
           path="/change-password"
@@ -176,6 +190,15 @@ export default function App() {
           <Route path="programs" element={<ProgramsPage />} />
           <Route path="programs/new" element={<RoleRoute roles={['admin']}><NewProgramPage /></RoleRoute>} />
           <Route path="programs/:programId" element={<RoleRoute roles={STAFF}><ProgramDetailPage /></RoleRoute>} />
+          <Route path="quran" element={<QuranPage />} />
+          <Route path="finance" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
+          <Route path="finance/:section" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
+          <Route path="awards" element={<PermissionRoute permission="student_affairs"><AwardsPage /></PermissionRoute>} />
+          <Route path="awards/:section" element={<PermissionRoute permission="student_affairs"><AwardsPage /></PermissionRoute>} />
+          <Route path="initiatives" element={<InitiativesPage />} />
+          <Route path="initiatives/:initiativeId" element={<InitiativeDetailPage />} />
+          <Route path="site" element={<PermissionRoute permission="site_content"><SiteContentPage /></PermissionRoute>} />
+          <Route path="site/:section" element={<PermissionRoute permission="site_content"><SiteContentPage /></PermissionRoute>} />
           <Route path="system" element={<RoleRoute roles={['admin']}><SystemStatusPage /></RoleRoute>} />
           <Route path="audit" element={<RoleRoute roles={['admin']}><AuditPage /></RoleRoute>} />
           {/* المعلم والمشرف (والإدارة للصفحات التفصيلية والتقارير) — الصلاحيات الفعلية في الـbackend */}

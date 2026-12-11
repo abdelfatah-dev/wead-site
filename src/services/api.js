@@ -144,6 +144,23 @@ const toQuery = (params = {}) => {
 
 const withBody = (method, body) => ({ method, body: JSON.stringify(body ?? {}) });
 
+// للخدمات الخاصة بكل ميزة (src/services/*Api.js) — نفس التجديد والأخطاء الموحدة
+export { request, requestRaw, toQuery, withBody };
+
+// صلاحية محددة للمستخدم الحالي (الإدارة تملك الكل) — للعرض فقط؛ الحماية في الـbackend
+export const hasPermission = (permission, user = getStoredUser()) => user?.role === 'admin'
+  || (['teacher', 'supervisor'].includes(user?.role) && (user?.permissions || []).includes(permission));
+
+// تحديث بيانات المستخدم المخزنة (الدور والصلاحيات) من الخادم — يرجع true لو تغيّرت
+export async function refreshStoredUser() {
+  const user = await request('/auth/me');
+  const before = getStoredUser();
+  if (!user) return false;
+  const changed = before?.role !== user.role || JSON.stringify(before?.permissions || []) !== JSON.stringify(user.permissions || []) || before?.name !== user.name;
+  saveSession({ user });
+  return changed;
+}
+
 export const login = (phone, password) => request('/auth/login', {
   method: 'POST',
   body: JSON.stringify({ phone, password }),
@@ -207,7 +224,7 @@ export const updateStudentProgress = (id, body) => request(`/students/${id}/prog
 export const getStudentSubscription = (id) => request(`/students/${id}/subscription`);
 export const saveStudentSubscription = (id, body) => request(`/students/${id}/subscription`, withBody('PUT', body));
 export const recordPayment = (id, body) => request(`/students/${id}/subscription/payments`, withBody('POST', body));
-export const deletePayment = (id, paymentId) => request(`/students/${id}/subscription/payments/${paymentId}`, { method: 'DELETE' });
+export const deletePayment = (id, paymentId, reason) => request(`/students/${id}/subscription/payments/${paymentId}`, withBody('DELETE', { reason }));
 
 // المستخدمون — createUser بيرجع { data, credentials }
 export const listUsers = (params) => request(`/users${toQuery(params)}`);

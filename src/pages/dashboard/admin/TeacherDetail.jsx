@@ -126,10 +126,53 @@ export default function TeacherDetail({ id, role = 'teacher' }) {
           </>
         )}
       </Card>
+      {teacher.active && <PermissionsCard user={teacher} onSaved={(user) => setData({ ...teacher, permissions: user.permissions })} />}
       {isSupervisor
         ? <SuperviseHalaqas supervisor={teacher} onChanged={reload} />
         : <TransferHalaqas teacher={teacher} onChanged={reload} />}
     </div>
+  );
+}
+
+const PERMISSION_OPTIONS = [
+  ['finance', 'الماليات', 'الاشتراكات والدفعات والمصروفات ومستحقات الطاقم والتقارير المالية'],
+  ['student_affairs', 'شؤون الطلاب', 'التكريم (فارس الحلقة والشهر) وإدارة المبادرات ومراجعة المشاركات'],
+  ['site_content', 'الموقع العام', 'محتوى الموقع العام وطلبات الانضمام'],
+];
+
+// صلاحيات محددة إضافية (بدل منح صلاحيات الإدارة الكاملة) — تُطبق فعليًا في الـbackend وتُسجل في سجل العمليات
+function PermissionsCard({ user, onSaved }) {
+  const { toast } = useDialogs();
+  const [selected, setSelected] = useState(() => new Set(user.permissions || []));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const changed = [...selected].sort().join() !== [...(user.permissions || [])].sort().join();
+  const save = async () => {
+    setBusy(true); setError('');
+    try {
+      onSaved(await updateUser(user._id || user.id, { permissions: [...selected] }));
+      toast('تم حفظ الصلاحيات');
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  return (
+    <Card title="صلاحيات إضافية">
+      <div className={styles.form}>
+        {PERMISSION_OPTIONS.map(([key, label, hint]) => (
+          <label key={key} className={styles.checkRow}>
+            <input type="checkbox" checked={selected.has(key)} onChange={(e) => setSelected((current) => {
+              const next = new Set(current);
+              if (e.target.checked) next.add(key); else next.delete(key);
+              return next;
+            })} />
+            <span><strong>{label}</strong><small>{hint}</small></span>
+          </label>
+        ))}
+        {error && <p className={styles.formError} role="alert">{error}</p>}
+        <div className={styles.rowActions}>
+          <button type="button" className={styles.primaryButton} onClick={save} disabled={busy || !changed}>{busy ? 'جاري الحفظ...' : 'حفظ الصلاحيات'}</button>
+        </div>
+      </div>
+    </Card>
   );
 }
 

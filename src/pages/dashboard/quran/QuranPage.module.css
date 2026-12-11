@@ -1,0 +1,4 @@
+.wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.loading { margin: 0; padding: 48px 12px; text-align: center; color: var(--color-text-muted, #6b8187); }
+.credit { margin: 0; font-size: 12px; line-height: 1.7; color: var(--color-text-muted, #6b8187); text-align: center; }
+.credit a { color: var(--color-teal-deep, #0c4d61); font-weight: 600; }

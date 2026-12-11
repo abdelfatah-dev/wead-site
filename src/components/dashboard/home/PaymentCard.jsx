@@ -42,6 +42,7 @@ export default function PaymentCard({ payments, childName, className }) {
           ['موعد التجديد', formatDate(payments.renewalDate)],
           ['آخر دفعة', formatDate(payments.lastPayment?.date)],
           ['المبلغ المستحق', payments.dueAmount > 0 ? formatCurrency(payments.dueAmount) : 'لا يوجد', payments.dueAmount > 0 ? s.due : ''],
+          ...(payments.credit > 0 ? [['رصيد مقدم', formatCurrency(payments.credit)]] : []),
         ]}
       />
 

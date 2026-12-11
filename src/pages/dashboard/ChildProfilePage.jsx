@@ -21,6 +21,8 @@ import teacherStyles from './teacher/teacher.module.css';
 import c from '../../components/dashboard/children/children.module.css';
 import s from './family/family.module.css';
 import ReportExportPanel from '../../components/report/ReportExportPanel.jsx';
+import MyAwardsCard from '../../components/awards/MyAwardsCard.jsx';
+import ParentStatement from '../../components/finance/ParentStatement.jsx';
 
 const TABS = [
   { key: 'overview', label: 'نظرة عامة' },
@@ -29,6 +31,7 @@ const TABS = [
   { key: 'homework', label: 'الواجبات' },
   { key: 'report', label: 'التقارير' },
   { key: 'records', label: 'سجل المتابعة' },
+  { key: 'payments', label: 'المدفوعات' },
   { key: 'requests', label: 'الطلبات' },
 ];
 
@@ -91,12 +94,14 @@ export default function ChildProfilePage() {
       <Tabs tabs={TABS} value={tab} onChange={setTab} label="أقسام ملف الابن" />
 
       {tab === 'overview' && <OverviewTab overview={overview} />}
+      {tab === 'overview' && <MyAwardsCard key={`awards-${child.id}`} studentId={child.id} />}
       {tab === 'progress' && <ProgressTab childId={child.id} />}
       {tab === 'attendance' && <AttendancePanel key={child.id} load={(q) => getChildAttendance(child.id, q)} />}
       {tab === 'homework' && <HomeworkPanel key={child.id} load={(q) => getChildHomework(child.id, q)} />}
       {tab === 'report' && <ReportPanel key={child.id} load={(q) => getChildReport(child.id, q)} />}
       {tab === 'report' && <ReportExportPanel key={`export-${child.id}`} studentId={child.id} />}
       {tab === 'records' && <ChildHistory key={child.id} childId={child.id} />}
+      {tab === 'payments' && <ParentStatement key={`pay-${child.id}`} studentId={child.id} />}
       {tab === 'requests' && <ChildRequests key={child.id} childId={child.id} />}
     </div>
   );

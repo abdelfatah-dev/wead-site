@@ -24,7 +24,12 @@ const ADMIN_DETAIL = {
 const DETAIL_ROUTES = [
   ['/dashboard/messages/rooms', 'غرف المحادثة'],
   ['/dashboard/messages/:id', 'المحادثة'],
-  ['/', 'تسجيل الدخول'],
+  ['/', 'مركز واعد لتعليم القرآن الكريم'],
+  ['/login', 'تسجيل الدخول'],
+  ['/dashboard/initiatives/:id', 'المبادرة'],
+  ['/dashboard/finance/:section', 'الماليات'],
+  ['/dashboard/awards/:section', 'التكريم'],
+  ['/dashboard/site/:section', 'الموقع العام'],
   ['/change-password', 'تغيير كلمة المرور'],
   ['/dashboard/requests/new', 'طلب جديد'],
   ['/dashboard/requests/:id', 'تفاصيل الطلب'],
