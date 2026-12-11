@@ -6,6 +6,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const PublicHome = lazy(() => import('./pages/public/PublicHome.jsx'));
 const QuranPage = lazy(() => import('./pages/dashboard/quran/QuranPage.jsx'));
 const FinancePage = lazy(() => import('./pages/dashboard/finance/FinancePage.jsx'));
+const MySalaryPage = lazy(() => import('./pages/dashboard/finance/MySalaryPage.jsx'));
 const AwardsPage = lazy(() => import('./pages/dashboard/awards/AwardsPage.jsx'));
 const InitiativesPage = lazy(() => import('./pages/dashboard/initiatives/InitiativesPage.jsx'));
 const InitiativeDetailPage = lazy(() => import('./pages/dashboard/initiatives/InitiativeDetailPage.jsx'));
@@ -193,6 +194,7 @@ export default function App() {
           <Route path="quran" element={<QuranPage />} />
           <Route path="finance" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
           <Route path="finance/:section" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
+          <Route path="my-salary" element={<RoleRoute roles={['teacher', 'supervisor']}><MySalaryPage /></RoleRoute>} />
           <Route path="awards" element={<PermissionRoute permission="student_affairs"><AwardsPage /></PermissionRoute>} />
           <Route path="awards/:section" element={<PermissionRoute permission="student_affairs"><AwardsPage /></PermissionRoute>} />
           <Route path="initiatives" element={<InitiativesPage />} />

@@ -1,26 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, Plus, RefreshCw, Search, X } from 'lucide-react';
 import Select from '../ui/Select.jsx';
+import { API_URL } from '../../services/api.js';
 import {
   JUZ_COUNT, PAGE_COUNT, SURAHS, ayahCount, clampPage, juzOf, pageOf, pageOfJuz, pageUrl, surahName,
 } from './quranIndex.js';
 import styles from './MushafViewer.module.css';
 
 /*
- * عارض المصحف (نص عثماني برواية حفص من Tanzil، بترقيم صفحات مصحف المدينة 604).
+ * عارض صفحات مصحف المدينة الرسمية (حفص، مجمع الملك فهد) مع مضلعات آيات موثقة.
  *   <MushafViewer page={n} focus={{ surah, fromAyah, toAyah }} selectedAyah={{ surah, ayah }}
  *     onAyahSelect={({ surah, ayah, page }) => …} onPageChange={(page, firstAyah) => …} compact />
  * - page: الصفحة الابتدائية/المطلوبة (تغييرها من الخارج ينقل العارض إليها).
  * - focus: مقطع يُميَّز بصريًا؛ تغييره ينقل تلقائيًا لصفحة بدايته.
- * - النص يُحمَّل صفحةً صفحة عند الطلب (مع تحميل مسبق للصفحتين المجاورتين) ولا يدخل في حزمة التطبيق.
+ * - SVG ومضلعات الآيات تُحمّل صفحةً صفحة من خادم WAED بعد تحقق SHA-256.
  */
-const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
-const FONT_ID = 'waed-quran-font';
 const SCALE_KEY = 'waed:quran:scale';
 const MIN_SCALE = 0.8;
 const MAX_SCALE = 1.8;
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
+const mushafAsset = (page, extension) => `${API_URL}/quran/mushaf/pages/${String(clampPage(page)).padStart(3, '0')}/${extension}`;
 
 // ذاكرة صغيرة فقط: لا نحتفظ بالمصحف كاملًا في المتصفح أثناء جلسة طويلة.
 const cache = new Map();
@@ -28,26 +28,16 @@ const CACHE_LIMIT = 8;
 function loadPage(page) {
   const p = clampPage(page);
   if (!cache.has(p)) {
-    const promise = fetch(pageUrl(p)).then((res) => {
-      if (!res.ok) throw new Error('page');
-      return res.json();
+    const promise = Promise.all([fetch(pageUrl(p)), fetch(mushafAsset(p, 'json'))]).then(async ([textResponse, polygonsResponse]) => {
+      if (!textResponse.ok || !polygonsResponse.ok) throw new Error('page');
+      const [textData, polygons] = await Promise.all([textResponse.json(), polygonsResponse.json()]);
+      return { ...textData, polygons };
     });
     promise.catch(() => cache.delete(p));
     cache.set(p, promise);
     if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
   }
   return cache.get(p);
-}
-
-function useQuranFont() {
-  useEffect(() => {
-    if (document.getElementById(FONT_ID)) return;
-    const link = document.createElement('link');
-    link.id = FONT_ID;
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap';
-    document.head.appendChild(link);
-  }, []);
 }
 
 const readScale = () => {
@@ -60,7 +50,6 @@ const inFocus = (focus, s, a) => Boolean(focus?.surah) && s === Number(focus.sur
   && a >= Number(focus.fromAyah || 1) && a <= Number(focus.toAyah || focus.fromAyah || ayahCount(s));
 
 export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, onAyahSelect, onPageChange, compact = false }) {
-  useQuranFont();
   const initial = focus?.surah ? pageOf(focus.surah, focus.fromAyah || 1) : clampPage(page);
   const [current, setCurrent] = useState(initial);
   // تغيّر page أو focus من الخارج ← انتقال (تعديل الحالة أثناء العرض بدل effect)
@@ -107,15 +96,6 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   const pages = state.key === expectedKey ? state.pages : [];
   const data = pages[0] || null;
   const error = state.key === expectedKey && state.error;
-
-  // تمرير المقطع المميز إلى منطقة الرؤية داخل العارض فقط (بدون تحريك الصفحة كلها)
-  useEffect(() => {
-    if (!data || !textRef.current) return;
-    const target = textRef.current.querySelector('[data-focus="true"]');
-    const box = textRef.current;
-    if (target && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, target.offsetTop - box.offsetTop - 48);
-    else box.scrollTop = 0;
-  }, [data, nextFocus]);
 
   const goTo = useCallback((target) => {
     const p = clampPage(target);
@@ -174,43 +154,22 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) goTo(current + (dx > 0 ? 1 : -1));
   };
 
-  const select = (s, a) => onAyahSelect?.({ surah: s, ayah: a, page: current });
+  const select = (s, a, shownPage) => onAyahSelect?.({ surah: s, ayah: a, page: shownPage });
 
-  const renderAyahs = (pageData) => pageData.ayahs.map(({ s, a, t }) => {
-    const opening = a === 1;
-    const hasBasmala = opening && s !== 1 && s !== 9 && t.startsWith(BASMALA);
-    const text = hasBasmala ? t.slice(BASMALA.length).trimStart() : t;
-    const focused = inFocus(focus, s, a);
-    const selected = selectedAyah?.surah === s && selectedAyah?.ayah === a;
-    const interactive = Boolean(onAyahSelect);
-    return (
-      <span key={`${s}:${a}`} className={styles.unit}>
-        {opening && (
-          <span className={styles.surahHead} role="heading" aria-level={3}>
-            <span>سورة {surahName(s)}</span>
-          </span>
-        )}
-        {hasBasmala && <span className={styles.basmala}>{BASMALA}</span>}
-        <span
-          className={`${styles.ayah} ${focused ? styles.focus : ''} ${selected ? styles.selected : ''} ${interactive ? styles.interactive : ''}`}
-          data-focus={focused && (a === Number(focus.fromAyah || 1) || (pageData.ayahs[0].s === s && pageData.ayahs[0].a === a)) ? 'true' : undefined}
-          {...(interactive ? {
-            role: 'button',
-            tabIndex: 0,
-            'aria-pressed': selected,
-            'aria-label': `${surahName(s)} آية ${a}`,
-            onClick: () => select(s, a),
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(s, a); }
-            },
-          } : {})}
-        >
-          {text}
-          <span className={styles.marker} aria-hidden="true">{`﴿${arabicNumber(a)}﴾`}</span>
-        </span>{' '}
-      </span>
-    );
-  });
+  const renderPage = (pageData) => (
+    <article className={styles.page} key={pageData.page} aria-label={`صفحة ${pageData.page}`}>
+      <div className={styles.sheet}>
+        <img src={mushafAsset(pageData.page, 'svg')} alt={`صفحة ${pageData.page} من مصحف المدينة برواية حفص`} loading="lazy" decoding="async" draggable="false" />
+        <svg className={styles.ayahLayer} viewBox="-53.3109 -198.4777 345 550" aria-label="حدود الآيات التفاعلية">
+          {(pageData.polygons || []).map((item) => {
+            const focused = inFocus(focus, item.surahNumber, item.ayahNumber);
+            const selected = selectedAyah?.surah === item.surahNumber && selectedAyah?.ayah === item.ayahNumber;
+            return <polygon key={`${item.surahNumber}:${item.ayahNumber}`} points={item.polygon} className={`${focused ? styles.focusPolygon : ''} ${selected ? styles.selectedPolygon : ''}`} role={onAyahSelect ? 'button' : undefined} tabIndex={onAyahSelect ? 0 : undefined} aria-label={`${surahName(item.surahNumber)} آية ${item.ayahNumber}`} onClick={onAyahSelect ? () => select(item.surahNumber, item.ayahNumber, pageData.page) : undefined} onKeyDown={onAyahSelect ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.surahNumber, item.ayahNumber, pageData.page); } } : undefined} />;
+          })}
+        </svg>
+      </div>
+    </article>
+  );
 
   const firstSurah = data?.ayahs[0]?.s;
   return (
@@ -255,12 +214,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
         lang="ar"
         dir="rtl"
       >
-        {pages.map((pageData) => (
-          <article className={styles.page} key={pageData.page} aria-label={`صفحة ${pageData.page}`}>
-            <p className={styles.text}>{renderAyahs(pageData)}</p>
-            <span className={styles.pageNumber} aria-hidden="true">{arabicNumber(pageData.page)}</span>
-          </article>
-        ))}
+        {pages.map(renderPage)}
         {!data && !error && <p className={styles.state} role="status"><span className={styles.spinner} aria-hidden="true" />جاري تحميل الصفحة…</p>}
         {error && (
           <div className={styles.state} role="alert">
@@ -269,6 +223,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
           </div>
         )}
       </div>
+      <p className={styles.attribution}>مصحف المدينة النبوية — رواية حفص، مجمع الملك فهد. إحداثيات الآيات: quran-svg (CC BY 4.0).</p>
     </div>
   );
 }

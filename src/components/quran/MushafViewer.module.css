@@ -70,9 +70,29 @@
 .page {
   position: relative;
   min-width: 0;
-  padding: 18px 16px 34px;
+  padding: 12px;
   background: #fffdf7;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
 }
+
+.sheet {
+  position: relative;
+  width: min(100%, calc(540px * var(--quran-scale)));
+  aspect-ratio: 345 / 550;
+  background: #fff;
+  box-shadow: 0 5px 20px rgba(23, 50, 58, 0.12);
+}
+.sheet img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.ayahLayer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ayahLayer polygon { fill: transparent; stroke: transparent; stroke-width: 1.2; cursor: default; transition: fill 0.15s ease, stroke 0.15s ease; }
+.ayahLayer polygon[role="button"] { cursor: pointer; }
+.ayahLayer polygon[role="button"]:hover { fill: rgba(15, 121, 134, 0.08); }
+.ayahLayer polygon:focus-visible { outline: none; fill: rgba(15, 121, 134, 0.14); stroke: #0f7986; }
+.focusPolygon { fill: rgba(245, 184, 32, 0.22) !important; stroke: rgba(185, 122, 0, 0.6) !important; }
+.selectedPolygon { fill: rgba(15, 121, 134, 0.22) !important; stroke: #0f7986 !important; }
+.attribution { margin: 0; padding: 6px 10px; background: #fff; color: var(--color-text-muted, #6b8187); font-size: 11px; text-align: center; border-top: 1px solid var(--color-border, #dce6e8); }
 
 .pageNumber {
   position: absolute;
@@ -181,8 +201,7 @@
 
 /* مضمّن بجوار نموذج التسميع */
 .compact .pageSpread { min-height: 220px; max-height: min(62vh, 560px); }
-.compact .page { padding: 12px 12px 28px; }
-.compact .text { font-size: calc(21px * var(--quran-scale)); }
+.compact .page { padding: 8px; }
 .compact .toolbar { padding: 6px 8px; }
 
 /* ملء الشاشة: Fullscreen API أو طبقة ثابتة (iOS) مع مراعاة المناطق الآمنة */
@@ -198,15 +217,13 @@
 .viewer:fullscreen { width: 100%; height: 100%; }
 
 @media (min-width: 820px) {
-  .page { padding: 28px 40px 36px; }
-  .text { font-size: calc(27px * var(--quran-scale)); }
-  .compact .page { padding: 16px 18px 22px; }
-  .compact .text { font-size: calc(22px * var(--quran-scale)); }
+  .page { padding: 18px; }
+  .compact .page { padding: 10px; }
 }
 
 @media (min-width: 1100px) {
   .twoPages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .viewer:not(.compact) .page { padding-inline: clamp(32px, 4vw, 64px); }
+  .viewer:not(.compact) .page { padding-inline: clamp(16px, 2vw, 28px); }
   .twoPages .page:first-child { box-shadow: -12px 0 28px -24px #17323a inset; }
   .twoPages .page:last-child { box-shadow: 12px 0 28px -24px #17323a inset; }
 }

@@ -48,3 +48,15 @@
 .cardMeta { color: var(--color-text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (min-width: 900px) { .stat strong { font-size: 21px; } }
+.paymentRow, .selectRow, .inlineField, .bulkBar { display: flex; align-items: center; gap: 10px; }
+.paymentRow { justify-content: space-between; flex-wrap: wrap; padding: 9px 0; border-top: 1px solid var(--color-border); font-size: 13px; }
+.selectRow { font-size: 13px; color: var(--color-text-muted); }
+.inlineField { flex-wrap: wrap; margin-block: 8px; }
+.inlineField input { width: min(180px, 100%); }
+.bulkBar { position: sticky; top: 8px; z-index: 2; justify-content: space-between; flex-wrap: wrap; padding: 10px; border-radius: 12px; background: #e8f5f5; }
+.smallButton { min-height: 34px; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: 9px; background: #fff; color: var(--color-teal-deep); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+@media (max-width: 390px) {
+  .paymentRow, .bulkBar { align-items: stretch; flex-direction: column; }
+  .paymentRow .actions { width: 100%; }
+}
