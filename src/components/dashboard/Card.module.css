@@ -9,5 +9,7 @@
   border-radius: var(--radius-card-sm);
   box-shadow: var(--shadow-soft);
 }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.title { font-size: 15.5px; font-weight: 600; color: var(--color-ink); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.title { min-width: 0; overflow-wrap: anywhere; font-size: 15.5px; font-weight: 600; color: var(--color-ink); }
+
+@container dashboard (max-width: 440px) { .card { padding: 16px; gap: 13px; } }

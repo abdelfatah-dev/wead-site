@@ -110,3 +110,11 @@ button.item { width: 100%; font: inherit; cursor: pointer; }
   .portion { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .portion label:first-child { grid-column: 1 / -1; }
 }
+
+@container dashboard (max-width: 620px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portion > :first-child { grid-column: 1 / -1; }
+  .item { align-items: flex-start; flex-wrap: wrap; }
+}
+@container dashboard (max-width: 340px) { .stats { grid-template-columns: 1fr; } }

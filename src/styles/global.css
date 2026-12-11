@@ -27,7 +27,14 @@ body {
     );
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
+
+img, video, canvas, svg { max-width: 100%; }
+main, section, article, aside, form, fieldset { min-width: 0; }
+input, textarea, select, button { max-width: 100%; }
+textarea { font: inherit; }
+[hidden] { display: none !important; }
 
 .route-loading {
   min-height: 45vh;
@@ -110,6 +117,8 @@ input[type='checkbox']:disabled { cursor: not-allowed; opacity: 0.5; background-
 /* التاريخ والوقت: يبقى input أصلي (تقويم الجهاز + min/max + القيمة YYYY-MM-DD كما هي) بشكل موحد */
 input[type='date'],
 input[type='time'] {
+  width: 100%;
+  min-width: 0;
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--color-border);
@@ -124,6 +133,10 @@ input[type='time'] {
   text-align: right;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+@supports (height: 100dvh) {
+  body { min-height: 100dvh; }
 }
 input[type='date']:hover:not(:disabled),
 input[type='time']:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-teal-light) 45%, var(--color-border)); }
