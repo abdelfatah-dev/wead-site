@@ -181,6 +181,15 @@ export default function PublicHome() {
               <div className={s.grid}>
                 {programs.map((program) => (
                   <article key={program.id} className={s.programCard}>
+                    {(program.coverImage || program.image) && (
+                      <img
+                        src={siteMediaUrl(program.coverImage || program.image)}
+                        alt={program.coverAlt || `صورة برنامج ${program.name}`}
+                        loading="lazy"
+                        className={s.programImage}
+                      />
+                    )}
+                    <div className={s.programBody}>
                     <div className={s.programTop}>
                       <span className={`${s.mode} ${program.deliveryMode === 'online' ? s.modeOnline : ''}`}>
                         {program.deliveryMode === 'online' ? <Monitor size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />}
@@ -195,6 +204,7 @@ export default function PublicHome() {
                       <p className={s.meta}>{program.startDate && `يبدأ ${dateText(program.startDate)}`}{program.startDate && program.endDate ? ' · ' : ''}{program.endDate && `ينتهي ${dateText(program.endDate)}`}</p>
                     )}
                     {join.enabled && <button type="button" className={s.cardLink} onClick={() => chooseProgram(String(program.id))}>اطلب الانضمام لهذا البرنامج</button>}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -226,7 +236,7 @@ export default function PublicHome() {
               <div className={s.grid}>
                 {data.news.map((item) => (
                   <article key={item.id} className={s.newsCard}>
-                    {item.image && <img src={siteMediaUrl(item.image)} alt="" loading="lazy" className={s.newsImage} />}
+                    {item.image && <img src={siteMediaUrl(item.image)} alt={item.imageAlt || `صورة ${item.title}`} loading="lazy" className={s.newsImage} />}
                     <div className={s.newsBody}>
                       {item.day && <time dateTime={item.day}>{dateText(item.day)}</time>}
                       <h3>{item.title}</h3>

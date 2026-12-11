@@ -20,6 +20,8 @@ import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
+import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
+import { sessionPdfModel } from '../../../utils/export/educationReports.js';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 
@@ -178,6 +180,7 @@ export default function SessionPage() {
           </div>
           <Badge tone={done ? 'success' : 'warning'}>{done ? 'مكتملة' : 'جارية'}</Badge>
         </div>
+        <div className={edu.row}><PdfReportButton model={() => sessionPdfModel(data)} className={admin.secondaryButton} label="تقرير الجلسة PDF" /></div>
         <div className={s.summaryLine}>
           <span>الحضور المسجل: <strong>{session.counts.recorded} من {session.rosterSize}</strong></span>
           <span>حاضر: <strong>{session.counts.present + session.counts.late}</strong></span>

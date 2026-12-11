@@ -22,7 +22,9 @@ const MAX_SCALE = 1.8;
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
 
+// ذاكرة صغيرة فقط: لا نحتفظ بالمصحف كاملًا في المتصفح أثناء جلسة طويلة.
 const cache = new Map();
+const CACHE_LIMIT = 8;
 function loadPage(page) {
   const p = clampPage(page);
   if (!cache.has(p)) {
@@ -32,6 +34,7 @@ function loadPage(page) {
     });
     promise.catch(() => cache.delete(p));
     cache.set(p, promise);
+    if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
   }
   return cache.get(p);
 }
@@ -69,7 +72,8 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
     setExternal({ page: clampPage(page), focus: nextFocus });
   }
 
-  const [state, setState] = useState({ page: 0, data: null, error: false });
+  const [wide, setWide] = useState(() => !compact && window.matchMedia?.('(min-width: 1100px)').matches);
+  const [state, setState] = useState({ key: '', pages: [], error: false });
   const [retry, setRetry] = useState(0);
   const [scale, setScale] = useState(readScale);
   const [fullscreen, setFullscreen] = useState(false);
@@ -79,18 +83,30 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   const touch = useRef(null);
 
   useEffect(() => {
+    if (compact || !window.matchMedia) return undefined;
+    const query = window.matchMedia('(min-width: 1100px)');
+    const update = () => setWide(query.matches);
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, [compact]);
+
+  useEffect(() => {
     let alive = true;
-    loadPage(current).then(
-      (data) => { if (alive) setState({ page: current, data, error: false }); },
-      () => { if (alive) setState({ page: current, data: null, error: true }); },
+    const requested = [current, ...(wide && current < PAGE_COUNT ? [current + 1] : [])];
+    const key = requested.join(':');
+    Promise.all(requested.map(loadPage)).then(
+      (pages) => { if (alive) setState({ key, pages, error: false }); },
+      () => { if (alive) setState({ key, pages: [], error: true }); },
     );
     // تحميل مسبق للصفحتين المجاورتين
     [current - 1, current + 1].filter((p) => p >= 1 && p <= PAGE_COUNT).forEach((p) => loadPage(p).catch(() => {}));
     return () => { alive = false; };
-  }, [current, retry]);
+  }, [current, retry, wide]);
 
-  const data = state.page === current ? state.data : null;
-  const error = state.page === current && state.error;
+  const expectedKey = [current, ...(wide && current < PAGE_COUNT ? [current + 1] : [])].join(':');
+  const pages = state.key === expectedKey ? state.pages : [];
+  const data = pages[0] || null;
+  const error = state.key === expectedKey && state.error;
 
   // تمرير المقطع المميز إلى منطقة الرؤية داخل العارض فقط (بدون تحريك الصفحة كلها)
   useEffect(() => {
@@ -160,7 +176,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
 
   const select = (s, a) => onAyahSelect?.({ surah: s, ayah: a, page: current });
 
-  const renderAyahs = () => data.ayahs.map(({ s, a, t }) => {
+  const renderAyahs = (pageData) => pageData.ayahs.map(({ s, a, t }) => {
     const opening = a === 1;
     const hasBasmala = opening && s !== 1 && s !== 9 && t.startsWith(BASMALA);
     const text = hasBasmala ? t.slice(BASMALA.length).trimStart() : t;
@@ -177,7 +193,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
         {hasBasmala && <span className={styles.basmala}>{BASMALA}</span>}
         <span
           className={`${styles.ayah} ${focused ? styles.focus : ''} ${selected ? styles.selected : ''} ${interactive ? styles.interactive : ''}`}
-          data-focus={focused && (a === Number(focus.fromAyah || 1) || (data.ayahs[0].s === s && data.ayahs[0].a === a)) ? 'true' : undefined}
+          data-focus={focused && (a === Number(focus.fromAyah || 1) || (pageData.ayahs[0].s === s && pageData.ayahs[0].a === a)) ? 'true' : undefined}
           {...(interactive ? {
             role: 'button',
             tabIndex: 0,
@@ -232,14 +248,19 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
 
       <div
         ref={textRef}
-        className={styles.page}
+        className={`${styles.pageSpread} ${pages.length > 1 ? styles.twoPages : ''}`}
         style={{ '--quran-scale': scale }}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         lang="ar"
         dir="rtl"
       >
-        {data && <p className={styles.text}>{renderAyahs()}</p>}
+        {pages.map((pageData) => (
+          <article className={styles.page} key={pageData.page} aria-label={`صفحة ${pageData.page}`}>
+            <p className={styles.text}>{renderAyahs(pageData)}</p>
+            <span className={styles.pageNumber} aria-hidden="true">{arabicNumber(pageData.page)}</span>
+          </article>
+        ))}
         {!data && !error && <p className={styles.state} role="status"><span className={styles.spinner} aria-hidden="true" />جاري تحميل الصفحة…</p>}
         {error && (
           <div className={styles.state} role="alert">

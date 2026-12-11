@@ -99,7 +99,9 @@
 .card p, .feature p, .programCard p, .newsCard p { margin: 0; color: var(--color-text-muted); line-height: 1.85; overflow-wrap: anywhere; white-space: pre-line; }
 .card { border-top: 4px solid var(--color-yellow); }
 .featureNum { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--color-teal) 10%, #fff); color: var(--color-teal); font-weight: 700; margin-bottom: 12px; }
-.programCard { display: flex; flex-direction: column; gap: 6px; transition: transform .25s ease, box-shadow .25s ease; }
+.programCard { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease; }
+.programImage { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--color-field-bg); }
+.programBody { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 22px; }
 .programCard:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -26px rgba(23, 50, 58, .45); }
 .programTop { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .mode, .open { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }

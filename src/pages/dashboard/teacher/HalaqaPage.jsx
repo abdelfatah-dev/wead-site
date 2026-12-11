@@ -4,12 +4,14 @@ import { ArrowRight, BarChart3, CalendarPlus, Play, RefreshCw } from 'lucide-rea
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
-import { getHalaqa, getUserRole, listSessions, openSession } from '../../../services/api.js';
+import { getHalaqa, getHalaqaReport, getUserRole, listSessions, openSession } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
 import { addDays, relativeDay, scheduleText, todayDay } from '../../../utils/education.js';
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
+import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
+import { halaqaPdfModel } from '../../../utils/export/educationReports.js';
 
 // صفحة الحلقة: الطلاب، المواعيد، آخر الجلسات، والإجراء الرئيسي "جلسة اليوم"
 export default function HalaqaPage() {
@@ -75,6 +77,11 @@ export default function HalaqaPage() {
             </button>
           ) : null}
           <Link className={admin.secondaryButton} to={`/dashboard/reports?halaqa=${h._id}`}><BarChart3 size={16} aria-hidden="true" />تقرير الحلقة</Link>
+          <PdfReportButton
+            className={admin.secondaryButton}
+            label="PDF آخر 30 يومًا"
+            model={async () => halaqaPdfModel(await getHalaqaReport(h._id, { from: addDays(today, -29), to: today }))}
+          />
         </div>
         {isTeacher && h.active && (
           <details>
