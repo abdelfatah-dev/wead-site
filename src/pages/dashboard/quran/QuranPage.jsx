@@ -36,6 +36,7 @@ export default function QuranPage() {
   const player = useAudioPlayer();
   const [reciters, setReciters] = useState([]);
   const [edition, setEdition] = useState(() => localStorage.getItem('waed:quran:reciter') || 'ar.alafasy');
+  const [repeats, setRepeats] = useState(1);
   useEffect(() => { getReciters().then(setReciters).catch(() => {}); }, []);
   const [params, setParams] = useSearchParams();
   const [deepLink] = useState(() => fromSearch(params));
@@ -91,7 +92,8 @@ export default function QuranPage() {
     <div className={styles.wrap}>
       <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginBottom:12}}>
         <label>القارئ <select value={edition} onChange={(e) => { setEdition(e.target.value); localStorage.setItem('waed:quran:reciter', e.target.value); }}>{reciters.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.style === 'muallim' ? 'معلم' : 'مرتل'}</option>)}</select></label>
-        <button type="button" disabled={!selected} onClick={() => { const r = reciters.find((x) => x.id === edition); if (selected) player.play({ ...selected, edition, reciterName: r?.name || edition }); }}>تشغيل الآية المحددة</button>
+        <label>التكرار <input type="number" min="1" max="100" value={repeats} onChange={(e) => setRepeats(Math.min(100, Math.max(1, Number(e.target.value) || 1)))} style={{width:70}} /></label>
+        <button type="button" disabled={!selected} onClick={() => { const r = reciters.find((x) => x.id === edition); if (selected) player.play({ ...selected, edition, reciterName: r?.name || edition, repeats }); }}>تشغيل الآية المحددة</button>
         <small>اختر آية من المصحف ثم شغّلها. يستمر المشغل أثناء التنقل داخل المنصة.</small>
       </div>
       {start ? (
