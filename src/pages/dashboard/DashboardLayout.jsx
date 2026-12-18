@@ -10,6 +10,7 @@ import { setAppBadge } from '../../pwa/badge.js';
 import Sidebar from '../../components/dashboard/Sidebar.jsx';
 import Header from '../../components/dashboard/Header.jsx';
 import styles from './DashboardLayout.module.css';
+import { AudioPlayerProvider } from '../../context/AudioPlayerContext.jsx';
 
 function MessageToasts() {
   const { subscribe, shouldToast } = useChat();
@@ -74,7 +75,7 @@ export default function DashboardLayout() {
 
   return (
     <ChildProvider>
-      <ChatProvider>
+      <ChatProvider><AudioPlayerProvider>
       <BadgeSync />
       <MessageToasts />
       <div className={styles.shell}>
@@ -93,7 +94,7 @@ export default function DashboardLayout() {
           </main>
         </div>
       </div>
-      </ChatProvider>
+      </AudioPlayerProvider></ChatProvider>
     </ChildProvider>
   );
 }

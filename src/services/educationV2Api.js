@@ -1,0 +1,12 @@
+import { request, withBody } from './api.js';
+export const getReciters = (q = '') => request(`/education-v2/audio/reciters${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+export const getListening = () => request('/education-v2/listening');
+export const saveListeningProgress = (id, body) => request(`/education-v2/listening/${id}/progress`, withBody('PATCH', body));
+export const getForms = () => request('/education-v2/forms');
+export const createForm = (body) => request('/education-v2/forms', withBody('POST', body));
+export const updateForm = (id, body) => request(`/education-v2/forms/${id}`, withBody('PATCH', body));
+export const getSupervision = () => request('/education-v2/supervision');
+export const createSupervision = (body) => request('/education-v2/supervision', withBody('POST', body));
+export const getAutomationRules = () => request('/education-v2/automation/rules');
+export const createAutomationRule = (body) => request('/education-v2/automation/rules', withBody('POST', body));
+export const getAutomationFollowUp = () => request('/education-v2/automation/follow-up');
