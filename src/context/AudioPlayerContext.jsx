@@ -1,22 +1,352 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, SkipBack, SkipForward, Volume2, X } from 'lucide-react';
+import {
+  AlertCircle, ChevronDown, ChevronUp, ListMusic, Loader2, Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, X,
+} from 'lucide-react';
 import { SURAHS, surahName } from '../utils/quran.js';
+import { getReciters } from '../services/educationV2Api.js';
+import Select from '../components/ui/Select.jsx';
+import { Field, IconButton, Segmented, Slider, Stepper } from '../components/ui/Controls.jsx';
 import s from './AudioPlayer.module.css';
 
+/*
+ * مشغل القرآن المستمر في واعد:
+ *   const player = useAudioPlayer(); player.play({ edition, reciterName, surah, ayah, toAyah, repeats })
+ * - يبقى أثناء التنقل داخل نفس الـProvider (لوحة التحكم أو الخدمات العامة).
+ * - Mini Player ثابت أسفل الشاشة + واجهة موسعة (السرعة، التكرار، المقطع، القارئ، قائمة التشغيل).
+ * - التكرار: تشغيل المقطع من الآية إلى الآية بعدد المرات المحدد (حتى 100).
+ */
 const AudioContext = createContext(null);
+const SPEEDS = [0.75, 1, 1.25, 1.5];
+const SPEED_KEY = 'waed:quran:speed';
+const DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const ar = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
+const clock = (sec) => {
+  if (!Number.isFinite(sec) || sec < 0) return '٠:٠٠';
+  const m = Math.floor(sec / 60), x = Math.floor(sec % 60);
+  return ar(`${m}:${String(x).padStart(2, '0')}`);
+};
 const globalAyah = (surah, ayah) => SURAHS.slice(0, surah - 1).reduce((n, x) => n + x[1], 0) + ayah;
 const urlFor = (edition, surah, ayah) => `https://cdn.islamic.network/quran/audio/128/${edition}/${globalAyah(surah, ayah)}.mp3`;
+const ayahsOf = (surah) => SURAHS[surah - 1]?.[1] || 1;
+const readSpeed = () => { const v = Number(localStorage.getItem(SPEED_KEY)); return SPEEDS.includes(v) ? v : 1; };
+const normalize = (next) => {
+  const count = ayahsOf(next.surah);
+  const ayah = Math.min(count, Math.max(1, Number(next.ayah) || 1));
+  const fromAyah = Math.min(ayah, Math.max(1, Number(next.fromAyah) || ayah));
+  const toAyah = Math.min(count, Math.max(ayah, Number(next.toAyah) || ayah));
+  return { ...next, ayah, fromAyah, toAyah, repeats: Math.min(100, Math.max(1, Number(next.repeats) || 1)) };
+};
 
 export function AudioPlayerProvider({ children }) {
-  const audio = useRef(new Audio()); const trackRef = useRef(null); const repeatState = useRef({ done: 0, total: 1, from: 1, to: 1 });
-  const [track, setTrack] = useState(null); const [playing, setPlaying] = useState(false); const [progress, setProgress] = useState(0); const [speed, setSpeed] = useState(1);
-  const stop = useCallback(() => { audio.current.pause(); audio.current.removeAttribute('src'); setTrack(null); setPlaying(false); }, []);
-  useEffect(() => { const a = audio.current; const time = () => setProgress(a.duration ? a.currentTime / a.duration : 0); const loadAyah = (ayah) => { const next = { ...trackRef.current, ayah }; trackRef.current = next; setTrack(next); a.src = urlFor(next.edition, next.surah, ayah); a.load(); a.playbackRate = speed; a.play().catch(() => setPlaying(false)); }; const ended = () => { const r = repeatState.current; if (trackRef.current.ayah < r.to) { loadAyah(trackRef.current.ayah + 1); return; } r.done += 1; if (r.done < r.total) loadAyah(r.from); else setPlaying(false); }; a.addEventListener('timeupdate', time); a.addEventListener('ended', ended); const clear = () => stop(); window.addEventListener('waed:session-cleared', clear); return () => { a.removeEventListener('timeupdate', time); a.removeEventListener('ended', ended); window.removeEventListener('waed:session-cleared', clear); a.pause(); }; }, [speed, stop]);
-  const play = useCallback(async (next) => { const a = audio.current; const same = track && next.edition === track.edition && next.surah === track.surah && next.ayah === track.ayah; const to = Math.max(next.ayah, Number(next.toAyah) || next.ayah); repeatState.current = { done: 0, total: Math.min(100, Math.max(1, Number(next.repeats) || 1)), from: next.ayah, to }; trackRef.current = next; if (!same) { a.src = urlFor(next.edition, next.surah, next.ayah); a.load(); setTrack(next); } a.playbackRate = speed; try { await a.play(); setPlaying(true); localStorage.setItem('waed:quran:audio', JSON.stringify(next)); if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: `${surahName(next.surah)} — الآية ${next.ayah}`, artist: next.reciterName || '' }); } } catch { setPlaying(false); } }, [speed, track]);
-  const toggle = () => { if (!track) return; if (audio.current.paused) audio.current.play().then(() => setPlaying(true)).catch(() => {}); else { audio.current.pause(); setPlaying(false); } };
-  const move = (delta) => { if (!track) return; let ayah = track.ayah + delta; let surah = track.surah; if (ayah > SURAHS[surah - 1][1] && surah < 114) { surah += 1; ayah = 1; } if (ayah < 1 && surah > 1) { surah -= 1; ayah = SURAHS[surah - 1][1]; } play({ ...track, surah, ayah }); };
-  const value = useMemo(() => ({ track, playing, play, stop }), [track, playing, play, stop]);
-  return <AudioContext.Provider value={value}>{children}{track && <aside className={s.player} aria-label="مشغل القرآن"><button onClick={stop} aria-label="إغلاق"><X /></button><div><strong>{track.reciterName}</strong><small>{surahName(track.surah)} · الآية {track.ayah}</small></div><button onClick={() => move(-1)} aria-label="السابق"><SkipBack /></button><button className={s.main} onClick={toggle} aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}>{playing ? <Pause /> : <Play />}</button><button onClick={() => move(1)} aria-label="التالي"><SkipForward /></button><input aria-label="موضع التشغيل" type="range" min="0" max="1" step="0.01" value={progress} onChange={(e) => { if (audio.current.duration) audio.current.currentTime = Number(e.target.value) * audio.current.duration; }} /><select aria-label="سرعة التشغيل" value={speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); audio.current.playbackRate = v; }}><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><Volume2 /><input aria-label="مستوى الصوت" type="range" min="0" max="1" step="0.05" defaultValue="1" onChange={(e) => { audio.current.volume = Number(e.target.value); }} /></aside>}</AudioContext.Provider>;
+  const [element] = useState(() => new Audio());
+  const audio = useRef(element);
+  const trackRef = useRef(null);
+  const roundRef = useRef(1);
+  const [track, setTrack] = useState(null);
+  const [status, setStatus] = useState('idle'); // idle | loading | playing | paused | error
+  const [time, setTime] = useState({ now: 0, total: 0 });
+  const [speed, setSpeedState] = useState(readSpeed);
+  const [round, setRound] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  const speedRef = useRef(speed);
+
+  const load = useCallback((next, autoplay = true) => {
+    const a = audio.current;
+    trackRef.current = next;
+    setTrack(next);
+    setTime({ now: 0, total: 0 });
+    a.src = urlFor(next.edition, next.surah, next.ayah);
+    a.playbackRate = speedRef.current;
+    a.defaultPlaybackRate = speedRef.current;
+    if (!autoplay) return Promise.resolve();
+    setStatus('loading');
+    return a.play().then(() => {
+      a.playbackRate = speedRef.current;
+      if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: `${surahName(next.surah)} — الآية ${next.ayah}`, artist: next.reciterName || '', album: 'واعد' });
+      }
+    }).catch((error) => { if (error?.name !== 'AbortError') setStatus('error'); });
+  }, []);
+
+  const stop = useCallback(() => {
+    const a = audio.current;
+    a.pause();
+    a.removeAttribute('src');
+    a.load();
+    trackRef.current = null;
+    setTrack(null);
+    setStatus('idle');
+    setExpanded(false);
+  }, []);
+
+  useEffect(() => {
+    const a = audio.current;
+    const on = {
+      timeupdate: () => setTime({ now: a.currentTime, total: Number.isFinite(a.duration) ? a.duration : 0 }),
+      durationchange: () => setTime((t) => ({ ...t, total: Number.isFinite(a.duration) ? a.duration : 0 })),
+      waiting: () => setStatus('loading'),
+      playing: () => setStatus('playing'),
+      play: () => setStatus((x) => (x === 'loading' ? x : 'playing')),
+      pause: () => { if (!a.ended) setStatus((x) => (x === 'error' ? x : 'paused')); },
+      error: () => { if (a.getAttribute('src')) setStatus('error'); },
+      ended: () => {
+        const t = trackRef.current;
+        if (!t) return;
+        if (t.ayah < t.toAyah) { load({ ...t, ayah: t.ayah + 1 }); return; }
+        if (roundRef.current < t.repeats) {
+          roundRef.current += 1;
+          setRound(roundRef.current);
+          load({ ...t, ayah: t.fromAyah });
+          return;
+        }
+        setStatus('paused');
+      },
+    };
+    Object.entries(on).forEach(([k, f]) => a.addEventListener(k, f));
+    window.addEventListener('waed:session-cleared', stop);
+    return () => {
+      Object.entries(on).forEach(([k, f]) => a.removeEventListener(k, f));
+      window.removeEventListener('waed:session-cleared', stop);
+      a.pause();
+    };
+  }, [load, stop]);
+
+  const play = useCallback((next) => {
+    const t = normalize({ ...next, fromAyah: next.fromAyah || next.ayah });
+    roundRef.current = 1;
+    setRound(1);
+    try { localStorage.setItem('waed:quran:audio', JSON.stringify(t)); } catch { /* غير متاح */ }
+    return load(t);
+  }, [load]);
+
+  const toggle = useCallback(() => {
+    const a = audio.current;
+    if (!trackRef.current) return;
+    if (status === 'error') { load(trackRef.current); return; }
+    if (a.paused) {
+      if (a.ended || (a.duration && a.currentTime >= a.duration - 0.05)) { roundRef.current = 1; setRound(1); load({ ...trackRef.current, ayah: trackRef.current.fromAyah }); return; }
+      setStatus('loading');
+      a.play().catch(() => setStatus('error'));
+    } else a.pause();
+  }, [load, status]);
+
+  const jump = useCallback((ayah) => {
+    const t = trackRef.current;
+    if (!t) return;
+    if (ayah >= t.fromAyah && ayah <= t.toAyah) { load({ ...t, ayah }); return; }
+    let surah = t.surah, n = ayah;
+    if (n > ayahsOf(surah) && surah < 114) { surah += 1; n = 1; }
+    if (n < 1 && surah > 1) { surah -= 1; n = ayahsOf(surah); }
+    if (n < 1 || n > ayahsOf(surah)) return;
+    play({ ...t, surah, ayah: n, fromAyah: n, toAyah: n });
+  }, [load, play]);
+
+  const setSpeed = useCallback((v) => {
+    speedRef.current = v;
+    setSpeedState(v);
+    audio.current.playbackRate = v;
+    audio.current.defaultPlaybackRate = v;
+    try { localStorage.setItem(SPEED_KEY, String(v)); } catch { /* غير متاح */ }
+  }, []);
+
+  const seek = useCallback((sec) => { if (audio.current.duration) audio.current.currentTime = sec; }, []);
+
+  // أزرار وسائط النظام (شاشة القفل وسماعات البلوتوث)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !track) return undefined;
+    const ms = navigator.mediaSession;
+    const handlers = { play: toggle, pause: toggle, nexttrack: () => jump(track.ayah + 1), previoustrack: () => jump(track.ayah - 1) };
+    Object.entries(handlers).forEach(([k, f]) => { try { ms.setActionHandler(k, f); } catch { /* غير مدعوم */ } });
+    return () => Object.keys(handlers).forEach((k) => { try { ms.setActionHandler(k, null); } catch { /* غير مدعوم */ } });
+  }, [track, toggle, jump]);
+
+  // حجز مساحة أسفل الصفحة حتى لا يغطي المشغل المحتوى
+  useEffect(() => {
+    document.body.classList.toggle('has-player', Boolean(track));
+    return () => document.body.classList.remove('has-player');
+  }, [track]);
+
+  const value = useMemo(() => ({ track, playing: status === 'playing' || status === 'loading', status, play, stop, toggle, open: () => setExpanded(true) }), [track, status, play, stop, toggle]);
+
+  return (
+    <AudioContext.Provider value={value}>
+      {children}
+      {track && (
+        <>
+          <MiniPlayer
+            track={track} status={status} time={time} speed={speed} round={round}
+            onToggle={toggle} onPrev={() => jump(track.ayah - 1)} onNext={() => jump(track.ayah + 1)}
+            onSeek={seek} onExpand={() => setExpanded(true)} onClose={stop} onSpeed={setSpeed}
+          />
+          {expanded && (
+            <ExpandedPlayer
+              track={track} status={status} time={time} speed={speed} round={round}
+              onToggle={toggle} onJump={jump} onSeek={seek} onSpeed={setSpeed} onPlay={play}
+              onClose={() => setExpanded(false)}
+            />
+          )}
+        </>
+      )}
+    </AudioContext.Provider>
+  );
 }
+
+function PlayButton({ status, onToggle, big }) {
+  const Icon = status === 'loading' ? Loader2 : status === 'error' ? RotateCcw : status === 'playing' ? Pause : Play;
+  const label = status === 'error' ? 'إعادة المحاولة' : status === 'playing' || status === 'loading' ? 'إيقاف مؤقت' : 'تشغيل';
+  return (
+    <button type="button" className={`${s.playBtn} ${big ? s.playBig : ''}`} onClick={onToggle} aria-label={label} title={label}>
+      <Icon size={big ? 30 : 22} className={status === 'loading' ? s.spin : ''} aria-hidden="true" fill={Icon === Play || Icon === Pause ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+function MiniPlayer({ track, status, time, speed, round, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
+  const pct = time.total ? (time.now / time.total) * 100 : 0;
+  const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  return (
+    <aside className={s.mini} aria-label="مشغل القرآن">
+      <div className={s.miniProgress} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
+      <button type="button" className={s.miniInfo} onClick={onExpand} aria-label="فتح المشغل الكامل">
+        <span className={s.badge} aria-hidden="true">{ar(track.ayah)}</span>
+        <span className={s.miniText}>
+          <strong>سورة {surahName(track.surah)} · الآية {ar(track.ayah)}</strong>
+          <small>
+            {status === 'error' ? <span className={s.errText}>تعذر تحميل التلاوة</span> : status === 'loading' ? 'جاري التحميل…' : track.reciterName || track.edition}
+            {track.repeats > 1 && <span className={s.repeatTag}><Repeat size={12} aria-hidden="true" />{ar(round)}/{ar(track.repeats)}</span>}
+          </small>
+        </span>
+      </button>
+      <div className={s.miniSeek}>
+        <span dir="ltr">{clock(time.now)}</span>
+        <Slider onDark label="موضع التشغيل" min={0} max={time.total || 1} step={0.1} value={time.now} valueText={clock(time.now)} disabled={!time.total} onChange={onSeek} />
+        <span dir="ltr">{clock(time.total)}</span>
+      </div>
+      <div className={s.miniControls}>
+        <IconButton icon={SkipForward} label="الآية السابقة" variant="onDark" className={s.hideXs} onClick={onPrev} />
+        <PlayButton status={status} onToggle={onToggle} />
+        <IconButton icon={SkipBack} label="الآية التالية" variant="onDark" className={s.hideXs} onClick={onNext} />
+        <button type="button" className={`${s.speedChip} ${s.hideSm}`} onClick={() => onSpeed(nextSpeed)} aria-label={`سرعة التشغيل ${speed}×، اضغط للتغيير`}>{ar(speed)}×</button>
+        <IconButton icon={ChevronUp} label="المشغل الكامل" variant="onDark" onClick={onExpand} />
+        <IconButton icon={X} label="إغلاق المشغل" variant="onDark" small className={s.closeBtn} onClick={onClose} />
+      </div>
+    </aside>
+  );
+}
+
+function ExpandedPlayer({ track, status, time, speed, round, onToggle, onJump, onSeek, onSpeed, onPlay, onClose }) {
+  const [reciters, setReciters] = useState(null);
+  const [draft, setDraft] = useState({ edition: track.edition, surah: track.surah, fromAyah: track.fromAyah, toAyah: track.toAyah, repeats: track.repeats });
+  const [tab, setTab] = useState('now');
+  const ref = useRef(null);
+  const listRef = useRef(null);
+  useEffect(() => { getReciters().then(setReciters).catch(() => setReciters([])); }, []);
+  useEffect(() => {
+    const prev = document.activeElement;
+    ref.current?.focus();
+    const key = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('keydown', key); prev?.focus?.(); };
+  }, [onClose]);
+  useEffect(() => { listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }); }, [track.ayah, tab]);
+
+  const count = ayahsOf(draft.surah);
+  const changed = draft.edition !== track.edition || draft.surah !== track.surah || draft.fromAyah !== track.fromAyah || draft.toAyah !== track.toAyah || draft.repeats !== track.repeats;
+  const apply = () => {
+    const r = reciters?.find((x) => x.id === draft.edition);
+    onPlay({ ...draft, ayah: draft.fromAyah, reciterName: r?.name || (draft.edition === track.edition ? track.reciterName : draft.edition) });
+    setTab('now');
+  };
+  const list = Array.from({ length: track.toAyah - track.fromAyah + 1 }, (_, i) => track.fromAyah + i);
+
+  return (
+    <div className={s.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <section ref={ref} className={s.panel} role="dialog" aria-modal="true" aria-label="المشغل الكامل" tabIndex={-1}>
+        <span className={s.grabber} aria-hidden="true" />
+        <header className={s.panelHead}>
+          <IconButton icon={ChevronDown} label="تصغير المشغل" variant="ghost" onClick={onClose} />
+          <Segmented full role="tablist" label="أقسام المشغل" value={tab} onChange={setTab} options={[
+            { value: 'now', label: 'الآن' },
+            { value: 'list', label: 'القائمة', icon: ListMusic, count: ar(list.length) },
+            { value: 'setup', label: 'الإعدادات' },
+          ]} />
+        </header>
+
+        {tab === 'now' && (
+          <div className={s.now}>
+            <div className={s.cover} aria-hidden="true"><span>{ar(track.ayah)}</span></div>
+            <div className={s.nowText}>
+              <h2>سورة {surahName(track.surah)}</h2>
+              <p>الآية {ar(track.ayah)} · {track.reciterName || track.edition}</p>
+              {track.repeats > 1 && <p className={s.roundLine}><Repeat size={14} aria-hidden="true" /> التكرار {ar(round)} من {ar(track.repeats)}</p>}
+            </div>
+            {status === 'error' && (
+              <div className={s.errorBox} role="alert">
+                <AlertCircle size={18} aria-hidden="true" />
+                <span>تعذر تحميل التلاوة. تأكد من الاتصال ثم أعد المحاولة.</span>
+                <button type="button" onClick={onToggle}>إعادة المحاولة</button>
+              </div>
+            )}
+            <div className={s.seek}>
+              <Slider label="موضع التشغيل" min={0} max={time.total || 1} step={0.1} value={time.now} valueText={clock(time.now)} disabled={!time.total} onChange={onSeek} />
+              <div className={s.times}><span dir="ltr">{clock(time.now)}</span><span dir="ltr">{clock(time.total)}</span></div>
+            </div>
+            <div className={s.controls}>
+              <IconButton icon={SkipForward} label="الآية السابقة" size={22} onClick={() => onJump(track.ayah - 1)} />
+              <PlayButton big status={status} onToggle={onToggle} />
+              <IconButton icon={SkipBack} label="الآية التالية" size={22} onClick={() => onJump(track.ayah + 1)} />
+            </div>
+            <div className={s.settingsRow}>
+              <Field label="السرعة">
+                <Segmented full label="سرعة التشغيل" value={speed} onChange={onSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${ar(v)}×` }))} />
+              </Field>
+              <Field label="عدد مرات التكرار">
+                <Stepper label="عدد مرات التكرار" min={1} max={100} value={draft.repeats} onChange={(v) => setDraft((d) => ({ ...d, repeats: v }))} />
+              </Field>
+            </div>
+            {draft.repeats !== track.repeats && <button type="button" className={s.applyBtn} onClick={apply}>تطبيق التكرار وإعادة التشغيل</button>}
+          </div>
+        )}
+
+        {tab === 'list' && (
+          <ol ref={listRef} className={s.playlist}>
+            {list.map((n) => (
+              <li key={n}>
+                <button type="button" aria-current={n === track.ayah} onClick={() => onJump(n)}>
+                  <span className={s.listNum}>{ar(n)}</span>
+                  <span>سورة {surahName(track.surah)} · الآية {ar(n)}</span>
+                  {n === track.ayah && <span className={s.eq} aria-label={status === 'playing' ? 'قيد التشغيل' : 'الحالية'}><i /><i /><i /></span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {tab === 'setup' && (
+          <div className={s.setup}>
+            <Field label="القارئ">
+              <Select aria-label="القارئ" searchable value={draft.edition} onChange={(e) => setDraft((d) => ({ ...d, edition: e.target.value }))} searchPlaceholder="ابحث باسم القارئ…">
+                {reciters === null && <option value={track.edition}>{track.reciterName || track.edition}</option>}
+                {(reciters || []).map((r) => <option key={r.id} value={r.id}>{r.name}{r.style === 'muallim' ? ' · معلم' : ''}</option>)}
+              </Select>
+            </Field>
+            <Field label="السورة">
+              <Select aria-label="السورة" searchable value={draft.surah} onChange={(e) => { const n = Number(e.target.value); setDraft((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: ayahsOf(n) })); }} searchPlaceholder="ابحث باسم السورة…">
+                {SURAHS.map((x, i) => <option key={x[0]} value={i + 1}>{ar(i + 1)}. {x[0]}</option>)}
+              </Select>
+            </Field>
+            <div className={s.pair}>
+              <Field label="من الآية"><Stepper label="من الآية" min={1} max={count} value={draft.fromAyah} onChange={(v) => setDraft((d) => ({ ...d, fromAyah: v, toAyah: Math.max(Number(v) || 1, d.toAyah) }))} /></Field>
+              <Field label="إلى الآية"><Stepper label="إلى الآية" min={Number(draft.fromAyah) || 1} max={count} value={draft.toAyah} onChange={(v) => setDraft((d) => ({ ...d, toAyah: v }))} /></Field>
+            </div>
+            <Field label="عدد مرات التكرار"><Stepper label="عدد مرات تكرار المقطع" min={1} max={100} value={draft.repeats} onChange={(v) => setDraft((d) => ({ ...d, repeats: v }))} /></Field>
+            <button type="button" className={s.applyBtn} onClick={apply}><Play size={18} aria-hidden="true" /> {changed ? 'تشغيل المقطع' : 'إعادة تشغيل المقطع'}</button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 // eslint-disable-next-line react-refresh/only-export-components
 export const useAudioPlayer = () => useContext(AudioContext);

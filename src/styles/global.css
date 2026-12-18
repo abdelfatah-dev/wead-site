@@ -181,3 +181,7 @@ tr[data-selectable]:focus-within > td { background-color: rgba(15, 121, 134, 0.0
   tr[data-selectable]:hover > td, tr[data-selectable]:focus-within > td, tr[data-selected='true'] > td { background-color: transparent; }
   tr[data-selected='true'] { border-color: var(--color-teal-light) !important; background-color: var(--color-info-bg) !important; }
 }
+
+/* مساحة محجوزة أسفل الصفحة أثناء ظهور مشغل القرآن المصغّر */
+body.has-player { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+@media (max-width: 420px) { body.has-player { padding-bottom: calc(86px + env(safe-area-inset-bottom)); } }

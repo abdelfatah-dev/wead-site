@@ -1,0 +1,254 @@
+/* أدوات الخدمات العامة — مبنية على عناصر تحكم واعد الموحدة */
+.stack { display: grid; gap: 16px; }
+.split { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 20px; }
+  .splitCompass { grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); }
+  .splitCal { grid-template-columns: minmax(280px, .8fr) minmax(0, 1.4fr); }
+}
+.panel {
+  display: grid; gap: 18px; min-width: 0; padding: clamp(18px, 3vw, 28px);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(23, 50, 58, .04), 0 16px 40px -28px rgba(23, 50, 58, .3);
+}
+.panelTitle { margin: 0; font-size: 18px; font-weight: 800; color: var(--color-ink); }
+.kicker { margin: 0; font-size: 13px; font-weight: 700; color: var(--color-teal-light); }
+.kickerLight { margin: 0; font-size: 13px; font-weight: 700; color: var(--color-yellow); }
+.hint { margin: 0; font-size: 13px; line-height: 1.8; color: var(--color-text-muted); }
+.note { margin: 0; text-align: center; font-size: 12.5px; color: var(--color-text-muted); }
+.warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fdf3dc; color: #8a5a12; font-size: 13.5px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rowBetween { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rowEnd { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.rowStack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.empty { display: grid; justify-items: center; gap: 8px; padding: 28px 12px; text-align: center; color: var(--color-text-muted); }
+.empty p { margin: 0; max-width: 300px; line-height: 1.8; }
+.textInput {
+  width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: var(--radius-field, 18px);
+  background: var(--color-field-bg); font: inherit; font-size: 16px; color: var(--color-ink); outline: none;
+}
+.textInput:focus { border-color: var(--color-teal-light); background: var(--color-surface); box-shadow: 0 0 0 4px rgba(15, 121, 134, .12); }
+@media (max-width: 560px) {
+  .trio { grid-template-columns: 1fr 1fr; }
+  .trio > :last-child { grid-column: 1 / -1; }
+  .rowStack { grid-template-columns: 1fr; }
+}
+
+/* ===== المصحف ===== */
+.night { filter: invert(.9) hue-rotate(180deg) brightness(.95); border-radius: 24px; }
+.markList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.markList li { display: flex; align-items: center; gap: 6px; }
+.markOpen {
+  flex: 1; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--color-border);
+  border-radius: 16px; background: var(--color-surface); color: var(--color-teal); font: inherit; text-align: start; cursor: pointer; min-width: 0;
+}
+.markOpen:hover { background: var(--color-field-bg); }
+.markOpen span { display: grid; min-width: 0; }
+.markOpen strong { color: var(--color-ink); font-size: 15px; }
+.markOpen small { color: var(--color-text-muted); font-size: 12.5px; }
+
+/* ===== الاستماع ===== */
+.nowCard { justify-items: center; text-align: center; align-content: start; background: linear-gradient(170deg, #fff, var(--color-field-bg)); }
+.nowCard h2 { margin: 0; font-size: 24px; font-weight: 800; color: var(--color-teal-deep); }
+.nowCard > p { margin: 0; color: var(--color-text-muted); line-height: 1.8; }
+.nowIcon { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 24px; color: #fff; background: linear-gradient(150deg, var(--color-teal-light), var(--color-teal-deep)); box-shadow: 0 18px 32px -18px rgba(12, 77, 97, .9); }
+.nowActions { display: flex; gap: 8px; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; justify-items: center; }
+.facts li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: 13.5px; color: var(--color-text-muted); }
+
+/* ===== القبلة ===== */
+.compassPanel { justify-items: center; text-align: center; padding-block: 24px 28px; }
+.sensorPill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--color-field-bg); color: var(--color-text-muted); }
+.sensor_active { background: #e8f5ee; color: #1f8a5b; }
+.sensor_permission { background: #fdf3dc; color: #8a5a12; }
+.compass { position: relative; width: min(320px, 78vw); aspect-ratio: 1; filter: drop-shadow(0 22px 30px rgba(23, 50, 58, .16)); }
+.compass svg { width: 100%; height: 100%; overflow: visible; }
+.dial { transform-origin: 150px 150px; transition: transform .35s ease-out; }
+.cardinal { font-size: 18px; font-weight: 800; fill: var(--color-text-muted); }
+.north { font-size: 20px; font-weight: 800; fill: #c2410c; }
+.phoneMark { position: absolute; z-index: 1; top: -12px; left: 50%; translate: -50% 0; width: 0; height: 0; border-inline: 9px solid transparent; border-top: 14px solid var(--color-ink); }
+.aligned svg circle:first-of-type { stroke: #1f8a5b; stroke-width: 5; }
+.bearingRead { display: grid; gap: 2px; }
+.bearingRead strong { font-size: 38px; font-weight: 800; color: var(--color-teal-deep); font-variant-numeric: tabular-nums; }
+.bearingRead span { font-size: 13.5px; color: var(--color-text-muted); }
+.turnHint { margin: 0; padding: 8px 16px; border-radius: 12px; background: var(--color-field-bg); font-weight: 700; color: var(--color-ink); }
+.turnOk { background: #e8f5ee; color: #1f8a5b; }
+.coords { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--color-text-muted); }
+.steps { padding: 16px; border-radius: 18px; background: var(--color-field-bg); display: grid; gap: 8px; }
+.steps h3 { margin: 0; font-size: 15px; }
+.steps ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.7; }
+
+/* ===== مواقيت الصلاة ===== */
+.nextCard {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 20px;
+  padding: clamp(20px, 4vw, 32px); border-radius: 28px; color: #fff;
+  background: radial-gradient(circle at 10% 0%, rgba(245, 184, 32, .25), transparent 45%), linear-gradient(160deg, var(--color-teal), var(--color-teal-deep));
+}
+.nextMain h2 { margin: 4px 0 0; font-size: clamp(34px, 6vw, 52px); font-weight: 800; line-height: 1.15; }
+.nextAt { margin: 2px 0 0; font-size: 18px; color: rgba(255, 255, 255, .82); font-variant-numeric: tabular-nums; }
+.nextCount { display: grid; justify-items: end; gap: 2px; }
+.nextCount span { font-size: 13px; color: rgba(255, 255, 255, .7); }
+.nextCount strong { font-size: clamp(28px, 5vw, 44px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .5px; color: var(--color-yellow); }
+.nextMeta { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 8px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .14); font-size: 13.5px; color: rgba(255, 255, 255, .78); }
+.prayerList { list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 22px; }
+.prayerList li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 16px; border-radius: 16px; }
+.prayerList li + li { border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent); }
+.prayerName { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+.prayerName em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--color-yellow); color: var(--color-ink); }
+.prayerList strong { font-size: 18px; font-weight: 800; color: var(--color-teal-deep); font-variant-numeric: tabular-nums; }
+.prayerPast { color: var(--color-text-faint); }
+.prayerPast strong { color: var(--color-text-faint); font-weight: 600; }
+.prayerSun .prayerName { font-weight: 600; color: var(--color-text-muted); }
+.prayerNext { background: rgba(245, 184, 32, .12); border-top-color: transparent !important; }
+.prayerNext + li { border-top-color: transparent !important; }
+.tableWrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 22px; background: var(--color-surface); }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 560px; }
+.table caption { padding: 14px 16px; text-align: start; font-weight: 800; color: var(--color-ink); }
+.table th, .table td { padding: 10px 12px; text-align: center; border-top: 1px solid var(--color-border); white-space: nowrap; }
+.table thead th { position: sticky; top: 0; background: var(--color-field-bg); font-size: 13px; color: var(--color-text-muted); }
+.table tbody th { text-align: start; font-weight: 700; }
+.rowToday { background: rgba(245, 184, 32, .14); }
+.rowToday th { color: var(--color-teal-deep); }
+@media (max-width: 480px) {
+  .nextCard { grid-template-columns: 1fr; }
+  .nextCount { justify-items: start; }
+}
+
+/* ===== الأذكار ===== */
+.reader { display: grid; gap: 16px; max-width: 760px; }
+.sessionBar { display: grid; gap: 8px; }
+.sessionText { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--color-text-muted); }
+.sessionText strong { color: var(--color-ink); }
+.progress { height: 8px; border-radius: 99px; background: var(--color-border); overflow: hidden; }
+.progress i { display: block; height: 100%; border-radius: inherit; background: var(--color-yellow); transition: width .3s; }
+.dhikr {
+  display: grid; gap: 18px; padding: clamp(20px, 4vw, 36px); border-radius: 28px; background: var(--color-surface);
+  border: 1px solid var(--color-border); box-shadow: 0 16px 40px -28px rgba(23, 50, 58, .35); transition: border-color .3s, background .3s;
+}
+.dhikr header { display: flex; justify-content: space-between; align-items: center; }
+.catChip { padding: 4px 12px; border-radius: 99px; background: rgba(15, 121, 134, .1); color: var(--color-teal); font-size: 13px; font-weight: 700; }
+.position { font-size: 13px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.dhikrText { margin: 0; line-height: 2.1; font-weight: 600; color: var(--color-ink); text-align: center; text-wrap: balance; transition: font-size .2s; }
+.source { padding-top: 14px; border-top: 1px dashed var(--color-border); font-size: 13px; color: var(--color-text-muted); text-align: center; }
+.dhikrDone { border-color: #9fd4b9; background: linear-gradient(180deg, #fff, #f1faf5); }
+.counterRow { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 6vw, 40px); }
+.counterBtn {
+  position: relative; width: 148px; height: 148px; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
+  display: grid; place-content: center; justify-items: center; background: var(--color-teal); color: #fff;
+  box-shadow: 0 18px 36px -16px rgba(12, 77, 97, .85); transition: transform .1s, background .2s; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.counterBtn:active { transform: scale(.96); }
+.counterBtn:focus-visible { outline: 4px solid color-mix(in srgb, var(--color-teal-light) 55%, transparent); outline-offset: 4px; }
+.counterBtn svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); transform: rotate(-90deg); }
+.counterBtn circle { fill: none; stroke-width: 6; }
+.counterBtn circle:first-child { stroke: rgba(255, 255, 255, .16); }
+.counterBtn circle:last-child { stroke: var(--color-yellow); stroke-linecap: round; stroke-dasharray: 339.3; transition: stroke-dashoffset .25s; }
+.counterBtn strong { position: relative; font-size: 42px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.counterBtn small { position: relative; font-size: 13px; opacity: .8; }
+.counterDone { background: #1f8a5b; }
+
+/* ===== المسبحة ===== */
+.tasbeeh { display: grid; justify-items: center; gap: 18px; max-width: 620px; }
+.dhikrPick { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+.chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; padding: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button {
+  flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--color-border); background: var(--color-surface);
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--color-text-muted); cursor: pointer; white-space: nowrap;
+}
+.chips button[aria-checked='true'] { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+.chips button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
+.bead {
+  position: relative; width: min(300px, 78vw); aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #fff, var(--color-field-bg) 70%); box-shadow: 0 30px 60px -30px rgba(23, 50, 58, .45), inset 0 0 0 1px var(--color-border);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; transition: transform .08s;
+}
+.bead:active { transform: scale(.975); }
+.bead:focus-visible { outline: 4px solid color-mix(in srgb, var(--color-teal-light) 50%, transparent); outline-offset: 6px; }
+.bead svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ringBase { fill: none; stroke: var(--color-border); stroke-width: 10; }
+.ringFill { fill: none; stroke: var(--color-teal-light); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .2s; }
+.beadInner { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; }
+.beadInner strong { font-size: clamp(56px, 16vw, 76px); line-height: 1; font-weight: 800; color: var(--color-teal-deep); font-variant-numeric: tabular-nums; }
+.beadInner small { font-size: 14px; color: var(--color-text-muted); }
+.beadInner em { margin-top: 8px; max-width: 82%; font-style: normal; font-weight: 700; color: var(--color-ink); font-size: 16px; overflow-wrap: anywhere; }
+.total { margin: 0; color: var(--color-text-muted); font-size: 14.5px; }
+.total strong { color: var(--color-ink); }
+.tasbeehTools { display: grid; gap: 10px; width: min(420px, 100%); }
+.tasbeehTools .rowStack { grid-template-columns: 1fr 1fr; }
+
+/* ===== التقويم الهجري ===== */
+.dateCard {
+  display: grid; gap: 10px; align-content: start; justify-items: start; padding: clamp(20px, 4vw, 32px); border-radius: 28px; color: #fff;
+  background: radial-gradient(circle at 90% 0%, rgba(245, 184, 32, .25), transparent 45%), linear-gradient(160deg, var(--color-teal), var(--color-teal-deep));
+}
+.dateCard h2 { margin: 0; font-size: clamp(24px, 3.6vw, 32px); font-weight: 800; line-height: 1.5; }
+.dateG { margin: 0; color: rgba(255, 255, 255, .82); font-size: 16px; }
+.dateNote { margin: 8px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .14); font-size: 13px; line-height: 1.8; color: rgba(255, 255, 255, .72); }
+.calendar { gap: 12px; }
+.calHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.calHead > div { text-align: center; min-width: 0; }
+.calHead h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.calHead p { margin: 2px 0 0; font-size: 13px; color: var(--color-teal-light); font-weight: 600; }
+.calGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calWeek { padding: 6px 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--color-text-muted); }
+.calGrid button {
+  display: grid; justify-items: center; align-content: center; gap: 0; min-height: 54px; min-width: 0; padding: 4px 0; border: 1px solid transparent;
+  border-radius: 14px; background: transparent; font: inherit; cursor: pointer; color: var(--color-ink); transition: background .15s;
+}
+.calGrid button:hover { background: var(--color-field-bg); }
+.calGrid button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 1px; }
+.calGrid strong { font-size: 16px; font-weight: 700; }
+.calGrid small { font-size: 11.5px; color: var(--color-teal-light); }
+.calFriday strong { color: var(--color-teal); }
+.calToday { border-color: var(--color-yellow) !important; background: rgba(245, 184, 32, .1) !important; }
+.calPicked { background: var(--color-teal) !important; color: #fff !important; }
+.calPicked small { color: rgba(255, 255, 255, .8); }
+.calPicked strong { color: #fff; }
+@media (max-width: 380px) {
+  .calGrid { gap: 2px; }
+  .calGrid button { min-height: 48px; border-radius: 10px; }
+  .calWeek { font-size: 10.5px; }
+}
+
+/* ===== خطة الختمة ===== */
+.wizard { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.wizard li { padding-bottom: 20px; border-bottom: 1px dashed var(--color-border); }
+.wizard li:last-child { border-bottom: 0; padding-bottom: 0; }
+.planPreview { background: linear-gradient(170deg, #fff, var(--color-field-bg)); }
+.bigNum { font-size: 48px; font-weight: 800; color: var(--color-teal-deep); line-height: 1; }
+.bigNum small { font-size: 16px; font-weight: 600; color: var(--color-text-muted); }
+.sessionList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sessionList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 14px; background: var(--color-field-bg); font-size: 14.5px; }
+.sessionList span { color: var(--color-text-muted); }
+.sessionList a { color: var(--color-teal); font-weight: 700; }
+.wird h2 { margin: 0; }
+.wirdRange { font-size: clamp(24px, 4vw, 32px); font-weight: 800; color: var(--color-teal-deep); }
+.finished { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 20px 0; color: var(--color-teal); }
+.finished h2 { color: var(--color-ink); font-size: 24px; }
+.finished p { margin: 0; color: var(--color-text-muted); }
+.planStats { justify-items: center; }
+.ring { position: relative; width: 170px; aspect-ratio: 1; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; }
+.ring circle:first-child { stroke: var(--color-border); }
+.ring circle:last-child { stroke: var(--color-yellow); stroke-linecap: round; transition: stroke-dashoffset .4s; }
+.ring span { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
+.ring strong { font-size: 34px; font-weight: 800; color: var(--color-teal-deep); }
+.ring small { font-size: 13px; color: var(--color-text-muted); }
+.stats { margin: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats div { padding: 12px; border-radius: 14px; background: var(--color-field-bg); }
+.stats dt { font-size: 12.5px; color: var(--color-text-muted); }
+.stats dd { margin: 2px 0 0; font-size: 17px; font-weight: 800; color: var(--color-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dial, .progress i, .dhikr, .counterBtn circle:last-child, .ringFill, .ring circle:last-child, .bead, .counterBtn, .dhikrText { transition: none; }
+}
+@media print {
+  .rowBetween, .hint { display: none; }
+  .tableWrap { border: 0; overflow: visible; }
+  .nextCard { display: none; }
+}
+
+.tapHint { position: relative; font-size: 18px; font-weight: 800; line-height: 1.6; }
+.beadInner .tapHint { color: var(--color-teal-deep); font-size: 22px; }

@@ -10,3 +10,4 @@ export const createSupervision = (body) => request('/education-v2/supervision', 
 export const getAutomationRules = () => request('/education-v2/automation/rules');
 export const createAutomationRule = (body) => request('/education-v2/automation/rules', withBody('POST', body));
 export const getAutomationFollowUp = () => request('/education-v2/automation/follow-up');
+export const updateAutomationRule = (id, body) => request(`/education-v2/automation/rules/${id}`, withBody('PATCH', body));

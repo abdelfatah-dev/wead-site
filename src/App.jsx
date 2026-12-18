@@ -40,6 +40,7 @@ const NewProgramPage = lazy(() => import('./pages/dashboard/programs/ProgramForm
 const ProgramDetailPage = lazy(() => import('./pages/dashboard/programs/ProgramDetailPage.jsx'));
 const MessagesPage = lazy(() => import('./pages/dashboard/messages/MessagesPage.jsx'));
 const ChatRoomsPage = lazy(() => import('./pages/dashboard/messages/ChatRoomsPage.jsx'));
+const ServicesLayout = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.ServicesLayout })));
 const ServicesHub = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.ServicesHub })));
 const PublicServicePage = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.PublicServicePage })));
 const EducationV2Page = lazy(() => import('./pages/dashboard/education/EducationV2Page.jsx'));
@@ -51,7 +52,6 @@ import { pageTitle } from './utils/pageTitle.js';
 import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
 import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 import { listenForPushNavigation } from './pwa/pushNavigation.js';
-import { AudioPlayerProvider } from './context/AudioPlayerContext.jsx';
 
 function ProtectedRoute({ children }) {
   const location = useLocation();
@@ -160,8 +160,10 @@ export default function App() {
       <DocumentTitle />
       <Suspense fallback={<RouteLoading />}><Routes>
         <Route path="/" element={<PublicHome />} />
-        <Route path="/services" element={<AudioPlayerProvider><ServicesHub /></AudioPlayerProvider>} />
-        <Route path="/services/:service" element={<AudioPlayerProvider><PublicServicePage /></AudioPlayerProvider>} />
+        <Route path="/services" element={<ServicesLayout />}>
+          <Route index element={<ServicesHub />} />
+          <Route path=":service" element={<PublicServicePage />} />
+        </Route>
         <Route path="/login" element={<LoginPage />} />
 
         <Route
