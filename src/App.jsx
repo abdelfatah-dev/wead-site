@@ -40,6 +40,7 @@ const NewProgramPage = lazy(() => import('./pages/dashboard/programs/ProgramForm
 const ProgramDetailPage = lazy(() => import('./pages/dashboard/programs/ProgramDetailPage.jsx'));
 const MessagesPage = lazy(() => import('./pages/dashboard/messages/MessagesPage.jsx'));
 const ChatRoomsPage = lazy(() => import('./pages/dashboard/messages/ChatRoomsPage.jsx'));
+const EducationV2Page = lazy(() => import('./pages/dashboard/education/EducationV2Page.jsx'));
 
 import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, hasPermission, mustChangePassword,
@@ -192,6 +193,7 @@ export default function App() {
           <Route path="programs/new" element={<RoleRoute roles={['admin']}><NewProgramPage /></RoleRoute>} />
           <Route path="programs/:programId" element={<RoleRoute roles={STAFF}><ProgramDetailPage /></RoleRoute>} />
           <Route path="quran" element={<QuranPage />} />
+          <Route path="education" element={<RoleRoute roles={STAFF}><EducationV2Page /></RoleRoute>} />
           <Route path="finance" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
           <Route path="finance/:section" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
           <Route path="my-salary" element={<RoleRoute roles={['teacher', 'supervisor']}><MySalaryPage /></RoleRoute>} />

@@ -3,6 +3,7 @@ import {
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
   Bell, ClipboardList, TrendingUp, Layers, BookOpen, Wallet, Award, Sunrise, Globe,
+  Workflow,
 } from 'lucide-react';
 import { getStoredUser } from '../services/api.js';
 
@@ -39,6 +40,7 @@ export const NAV_ITEMS = [
   { key: 'admin-parents', label: 'أولياء الأمور', to: '/dashboard/admin/parents', icon: UserRound, roles: ADMIN, ready: true },
   // Next Generation: المصحف للجميع، والميزات الإدارية حسب الصلاحية المحددة (permission) أو الإدارة
   { key: 'quran', label: 'المصحف', to: '/dashboard/quran', icon: BookOpen, ready: true },
+  { key: 'education-v2', label: 'التوسع التعليمي', to: '/dashboard/education', icon: Workflow, ready: true, roles: ['admin','teacher','supervisor'] },
   { key: 'initiatives', label: 'المبادرات', to: '/dashboard/initiatives', icon: Sunrise, ready: true },
   { key: 'finance', label: 'الماليات', to: '/dashboard/finance', icon: Wallet, ready: true, permission: 'finance' },
   { key: 'my-salary', label: 'مستحقاتي', to: '/dashboard/my-salary', icon: CreditCard, ready: true, roles: EDUCATORS },

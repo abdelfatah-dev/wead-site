@@ -4,6 +4,8 @@ import MushafViewer from '../../../components/quran/MushafViewer.jsx';
 import { ayahCount, clampPage, pageOf } from '../../../components/quran/quranIndex.js';
 import { getQuranPosition, saveQuranPosition } from '../../../services/quranApi.js';
 import styles from './QuranPage.module.css';
+import { getReciters } from '../../../services/educationV2Api.js';
+import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 
 const LOCAL_KEY = 'waed:quran:position';
 const SAVE_DELAY = 1200;
@@ -31,6 +33,10 @@ function fromSearch(params) {
 
 // المصحف الإلكتروني: يفتح على آخر موضع قراءة للمستخدم (من الخادم، أو الجهاز احتياطيًا)
 export default function QuranPage() {
+  const player = useAudioPlayer();
+  const [reciters, setReciters] = useState([]);
+  const [edition, setEdition] = useState(() => localStorage.getItem('waed:quran:reciter') || 'ar.alafasy');
+  useEffect(() => { getReciters().then(setReciters).catch(() => {}); }, []);
   const [params, setParams] = useSearchParams();
   const [deepLink] = useState(() => fromSearch(params));
   const [start, setStart] = useState(() => deepLink || null);
@@ -83,11 +89,16 @@ export default function QuranPage() {
 
   return (
     <div className={styles.wrap}>
+      <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginBottom:12}}>
+        <label>القارئ <select value={edition} onChange={(e) => { setEdition(e.target.value); localStorage.setItem('waed:quran:reciter', e.target.value); }}>{reciters.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.style === 'muallim' ? 'معلم' : 'مرتل'}</option>)}</select></label>
+        <button type="button" disabled={!selected} onClick={() => { const r = reciters.find((x) => x.id === edition); if (selected) player.play({ ...selected, edition, reciterName: r?.name || edition }); }}>تشغيل الآية المحددة</button>
+        <small>اختر آية من المصحف ثم شغّلها. يستمر المشغل أثناء التنقل داخل المنصة.</small>
+      </div>
       {start ? (
         <MushafViewer
           page={clampPage(start.page)}
           focus={deepLink?.surah ? { surah: deepLink.surah, fromAyah: deepLink.ayah, toAyah: deepLink.ayah } : null}
-          selectedAyah={selected}
+          selectedAyah={player.track ? { surah: player.track.surah, ayah: player.track.ayah } : selected}
           onAyahSelect={onAyahSelect}
           onPageChange={onPageChange}
         />
