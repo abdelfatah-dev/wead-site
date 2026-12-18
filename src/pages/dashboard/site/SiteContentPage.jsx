@@ -18,6 +18,7 @@ const SECTIONS = [
   ['news', 'الإنجازات والمبادرات'],
   ['faq', 'الأسئلة الشائعة'],
   ['contact', 'بيانات التواصل'],
+  ['services', 'الخدمات العامة'],
   ['requests', 'طلبات الانضمام'],
 ];
 const MODE = { in_person: 'حضوري', online: 'أونلاين', hybrid: 'حضوري وأونلاين' };
@@ -39,6 +40,7 @@ function toDraft(c) {
       socials: { facebook: '', instagram: '', youtube: '', telegram: '', ...(c.contact?.socials || {}) },
     },
     join: { enabled: c.join?.enabled !== false, intro: c.join?.intro || '' },
+    services: { visible: c.services?.visible !== false, items: (c.services?.items?.length ? c.services.items : ['quran','listen','qibla','prayer','adhkar','hijri','khatma','tasbeeh'].map((key, order) => ({ key, visible: true, order }))).map((i) => ({ key: i.key, visible: i.visible !== false, order: i.order || 0 })) },
   };
 }
 
@@ -84,12 +86,12 @@ function ItemList({ items, onChange, render, empty, addLabel, blank, confirmRemo
             <span>#{index + 1}</span>
             <button type="button" className={s.iconBtn} onClick={() => move(index, -1)} disabled={index === 0} aria-label="تحريك لأعلى"><ArrowUp size={15} /></button>
             <button type="button" className={s.iconBtn} onClick={() => move(index, 1)} disabled={index === items.length - 1} aria-label="تحريك لأسفل"><ArrowDown size={15} /></button>
-            <button type="button" className={s.iconDanger} onClick={() => remove(index)} aria-label="حذف"><Trash2 size={15} /></button>
+            {confirmRemove && <button type="button" className={s.iconDanger} onClick={() => remove(index)} aria-label="حذف"><Trash2 size={15} /></button>}
           </div>
           {render(item, (patch) => onChange(items.map((it, i) => (i === index ? { ...it, ...patch } : it))))}
         </div>
       ))}
-      <button type="button" className={s.btn} onClick={() => onChange([...items, { ...blank }])}><Plus size={16} aria-hidden="true" />{addLabel}</button>
+      {addLabel && <button type="button" className={s.btn} onClick={() => onChange([...items, { ...blank }])}><Plus size={16} aria-hidden="true" />{addLabel}</button>}
     </div>
   );
 }
@@ -231,6 +233,13 @@ export default function SiteContentPage() {
                   {!programs.length && <p className={s.hint}>لا توجد برامج بعد. أنشئ البرامج من صفحة «البرامج».</p>}
                 </>
               )}
+            </Card>
+          )}
+          {section === 'services' && (
+            <Card title="الخدمات العامة" action={<Toggle checked={draft.services.visible} onChange={(v) => set('services', { visible: v })} label="ظاهرة في الموقع" />}>
+              <p className={s.hint}>رتّب الخدمات وحدد ما يظهر للزوار دون التأثير على بيانات الحسابات.</p>
+              <ItemList items={draft.services.items} onChange={(items) => set('services', { items: items.map((x, order) => ({ ...x, order })) })}
+                render={(item, patch) => <div className={s.formGrid}><strong>{{quran:'المصحف الإلكتروني',listen:'الاستماع للقرآن',qibla:'اتجاه القبلة',prayer:'مواقيت الصلاة',adhkar:'الأذكار',hijri:'التقويم الهجري',khatma:'خطة الختم',tasbeeh:'المسبحة الإلكترونية'}[item.key]}</strong><Toggle checked={item.visible} onChange={(visible) => patch({ visible })} label="ظاهرة" /></div>} />
             </Card>
           )}
 

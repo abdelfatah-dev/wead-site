@@ -119,6 +119,7 @@ export default function PublicHome() {
             <img src={logo} alt="واعد" width="110" height="56" />
           </a>
           <nav className={`${s.nav} ${menuOpen ? s.navOpen : ''}`} aria-label="أقسام الصفحة">
+            <Link to="/services" onClick={() => setMenuOpen(false)}>الخدمات</Link>
             {nav.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)}>{label}</a>)}
           </nav>
           <div className={s.topActions}>
@@ -127,7 +128,7 @@ export default function PublicHome() {
             ) : (
               <Link to="/login" className={s.btnPrimary}><LogIn size={18} aria-hidden="true" />تسجيل الدخول</Link>
             )}
-            {nav.length > 0 && (
+            {(
               <button type="button" className={s.menuBtn} aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
                 {menuOpen ? <X size={22} /> : <Menu size={22} />}
               </button>
