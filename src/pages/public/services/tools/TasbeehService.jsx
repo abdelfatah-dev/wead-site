@@ -5,6 +5,8 @@ import { useDialogs } from '../../../../components/dashboard/DialogProvider.jsx'
 import ServiceHead from '../ServiceHead.jsx';
 import { read, write } from '../serviceData.js';
 import { ar } from '../prayerUtils.js';
+import { feedback, useFeedbackPrefs } from '../feedback.js';
+import FeedbackToggles from '../FeedbackToggles.jsx';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
 
@@ -21,14 +23,18 @@ export default function TasbeehService() {
   const inRound = goal ? count % goal : count;
   const rounds = goal ? Math.floor(count / goal) : 0;
   const pct = goal ? (inRound === 0 && count > 0 ? 1 : inRound / goal) : 0;
+  const prefs = useFeedbackPrefs();
+  const [celebrate, setCelebrate] = useState(0);
   const add = () => {
     const n = count + 1;
     setCount(n);
-    navigator.vibrate?.(goal && n % goal === 0 ? [30, 50, 30] : 12);
+    const done = goal > 0 && n % goal === 0;
+    feedback(done ? 'complete' : 'tap', prefs);
+    setCelebrate(done ? n : 0);
   };
   const reset = async () => {
     if (!count) return;
-    if (await confirm({ title: 'تصفير العداد؟', description: `سيُمسح العدد الحالي (${ar(count)}).`, confirmLabel: 'تصفير' })) setCount(0);
+    if (await confirm({ title: 'تصفير العداد؟', description: `سيُمسح العدد الحالي (${ar(count)}).`, confirmLabel: 'تصفير' })) { setCount(0); setCelebrate(0); }
   };
   const choose = (v) => { setText(v); write('tasbeeh-text', v); };
 
@@ -45,7 +51,9 @@ export default function TasbeehService() {
           <IconButton icon={Pencil} label="كتابة ذكر آخر" onClick={() => { setDraft(text); setEdit(true); }} />
         </div>
 
-        <button type="button" className={t.bead} onClick={add} aria-label={`${text}، العدد ${count}${goal ? ` من ${goal}` : ''}. اضغط للتسبيح`}>
+        <button type="button" className={`${t.bead} ${celebrate ? t.celebrate : ''}`} onClick={add} aria-label={`${text}، العدد ${count}${goal ? ` من ${goal}` : ''}. اضغط للتسبيح`}>
+          {count > 0 && !celebrate && <span key={count} className={t.tapPulse} aria-hidden="true" />}
+          {celebrate > 0 && <span key={celebrate} className={t.burst} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--a': `${i * 45}deg` }} />)}</span>}
           <svg viewBox="0 0 200 200" aria-hidden="true">
             <circle cx="100" cy="100" r="92" className={t.ringBase} />
             {goal > 0 && <circle cx="100" cy="100" r="92" className={t.ringFill} style={{ strokeDasharray: C, strokeDashoffset: C * (1 - pct) }} />}
@@ -61,12 +69,14 @@ export default function TasbeehService() {
           المجموع <strong>{count ? ar(count) : 'لا شيء بعد'}</strong>{goal > 0 && <> · الدورات المكتملة <strong>{ar(rounds)}</strong></>}
         </p>
 
+        <p className={`${t.doneNote} ${celebrate ? t.doneNoteOn : ''}`} role="status">{celebrate ? `أتممت ${ar(goal)} — الدورة ${ar(rounds)}` : ''}</p>
         <div className={t.tasbeehTools}>
-          <Segmented full label="الهدف" value={goal} onChange={setGoal} options={[{ value: 33, label: 'هدف ٣٣' }, { value: 100, label: 'هدف ١٠٠' }, { value: 0, label: 'مفتوح' }]} />
+          <Segmented full label="الهدف" value={goal} onChange={(g) => { setGoal(g); setCelebrate(0); }} options={[{ value: 33, label: 'هدف ٣٣' }, { value: 100, label: 'هدف ١٠٠' }, { value: 0, label: 'مفتوح' }]} />
           <div className={t.rowStack}>
-            <Btn variant="outline" icon={Undo2} disabled={!count} onClick={() => setCount(Math.max(0, count - 1))}>تراجع</Btn>
+            <Btn variant="outline" icon={Undo2} disabled={!count} onClick={() => { setCount(Math.max(0, count - 1)); setCelebrate(0); }}>تراجع</Btn>
             <Btn variant="danger" icon={RotateCcw} disabled={!count} onClick={reset}>تصفير</Btn>
           </div>
+          <FeedbackToggles prefs={prefs} />
         </div>
       </div>
 
