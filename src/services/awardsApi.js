@@ -13,3 +13,5 @@ export const approveAward = (id) => requestRaw(`/awards/${id}/approve`, { method
 export const publishAward = (id) => requestRaw(`/awards/${id}/publish`, { method: 'POST' });
 export const cancelAward = (id, reason) => requestRaw(`/awards/${id}/cancel`, withBody('POST', { reason }));
 export const getMyAwards = (params) => request(`/awards/mine${toQuery(params)}`);
+export const getAwardTemplates = () => request('/awards/template-settings');
+export const saveAwardTemplates = (body) => requestRaw('/awards/template-settings', withBody('PUT', body));

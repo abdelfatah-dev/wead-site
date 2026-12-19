@@ -1,4 +1,14 @@
-.wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wrap { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .loading { margin: 0; padding: 48px 12px; text-align: center; color: var(--color-text-muted, #6b8187); }
-.credit { margin: 0; font-size: 12px; line-height: 1.7; color: var(--color-text-muted, #6b8187); text-align: center; }
+.credit { font-size: 12.5px; line-height: 1.8; color: var(--color-text-muted, #6b8187); text-align: center; }
+.credit summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px;
+  cursor: pointer; list-style: none; font-weight: 600; color: var(--color-text-muted);
+}
+.credit summary::-webkit-details-marker { display: none; }
+.credit summary::before { content: '⌄'; font-size: 14px; transition: transform .2s; }
+.credit[open] summary::before { transform: rotate(180deg); }
+.credit summary:hover { background: var(--color-field-bg); color: var(--color-teal); }
+.credit summary:focus-visible { outline: 2px solid var(--color-teal-light); }
+.credit p { margin: 4px auto 0; max-width: 760px; }
 .credit a { color: var(--color-teal-deep, #0c4d61); font-weight: 600; }

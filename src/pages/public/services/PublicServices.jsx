@@ -1,25 +1,202 @@
-import { useEffect,useMemo,useState } from 'react';
-import { Link,useParams } from 'react-router-dom';
-import { ArrowRight,BookOpen,CalendarDays,Check,Compass,Headphones,Heart,Minus,Play,RotateCcw,Share2,Sun,Target } from 'lucide-react';
-import { PrayTime } from 'praytime';
-import MushafViewer from '../../../components/quran/MushafViewer.jsx';
-import { SURAHS,ayahCount,pageOf,surahName } from '../../../components/quran/quranIndex.js';
-import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
-import { getReciters } from '../../../services/educationV2Api.js';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, Clock, Headphones, LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
+import logo from '../../../assets/logo.png';
+import { AudioPlayerProvider } from '../../../context/AudioPlayerContext.jsx';
 import { getPublicSite } from '../../../services/siteApi.js';
-import { ADHKAR,CITIES,SERVICES,hijriText,khatmaPlan,qiblaBearing,read,write } from './serviceData.js';
+import { hasSession } from '../../../services/api.js';
+import { CITIES, SERVICES, hijriText, read } from './serviceData.js';
+import { ICON, META } from './serviceMeta.js';
+import { countdown, nextPrayer, time12 } from './prayerUtils.js';
+import h from '../PublicHome.module.css';
 import s from './PublicServices.module.css';
-const ICON={quran:BookOpen,listen:Headphones,qibla:Compass,prayer:Sun,adhkar:Heart,hijri:CalendarDays,khatma:Target,tasbeeh:RotateCcw};
-const META=Object.fromEntries(SERVICES.map(x=>[x[0],x]));
-function Shell({children,title}){useEffect(()=>{document.title=`${title||'الخدمات'} | واعد`},[title]);return <div className={s.page}><header className={s.header}><Link to="/" className={s.brand}>واعد</Link><nav><Link to="/services">الخدمات</Link><Link to="/">الرئيسية</Link><Link to="/login">تسجيل الدخول</Link></nav></header>{children}<footer><strong>خدمات واعد العامة</strong><div>{SERVICES.map(x=><Link key={x[0]} to={`/services/${x[0]}`}>{x[1]}</Link>)}</div><small>تُحفظ تفضيلات الزائر على هذا الجهاز فقط.</small></footer></div>}
-export function ServicesHub(){const [keys,setKeys]=useState(null);useEffect(()=>{getPublicSite().then(x=>setKeys(x.services?.visible===false?[]:x.services?.items||SERVICES.map(s=>s[0]))).catch(()=>setKeys(SERVICES.map(s=>s[0])))},[]);const shown=keys===null?[]:keys.map(key=>META[key]).filter(Boolean);return <Shell title="الخدمات العامة"><main className={s.main}><section className={s.hero}><span>مجانية · خاصة · بلا تسجيل</span><h1>خدمات تعينك على وردك اليومي</h1><p>أدوات قرآنية وحسابية تعمل في متصفحك وتحترم خصوصيتك.</p></section><div className={s.cards}>{keys===null&&<p>جاري تحميل الخدمات…</p>}{shown.map(([key,name,desc])=>{const I=ICON[key];return <Link className={s.card} to={`/services/${key}`} key={key}><I/><h2>{name}</h2><p>{desc}</p><span>فتح الخدمة <ArrowRight size={16}/></span></Link>})}</div></main></Shell>}
-function ServiceHead({kind}){const I=ICON[kind];return <header className={s.serviceHead}><Link to="/services"><ArrowRight/>كل الخدمات</Link><I/><div><h1>{META[kind][1]}</h1><p>{META[kind][2]}</p></div></header>}
-function Quran(){const player=useAudioPlayer();const [pos,setPos]=useState(()=>read('quran-position',{page:1}));const [selected,setSelected]=useState(pos.surah?{surah:pos.surah,ayah:pos.ayah}:null);const [night,setNight]=useState(()=>read('quran-night',false));const [marks,setMarks]=useState(()=>read('quran-marks',[]));const select=(x)=>{setSelected(x);const p={page:x.page,surah:x.surah,ayah:x.ayah};setPos(p);write('quran-position',p)};return <section className={night?s.night:''}><ServiceHead kind="quran"/><div className={s.toolrow}><button onClick={()=>{setNight(!night);write('quran-night',!night)}}>{night?'وضع مريح':'وضع ليلي'}</button><button disabled={!selected} onClick={()=>{const n={...selected,page:pageOf(selected.surah,selected.ayah)};const v=[...marks.filter(x=>x.surah!==n.surah||x.ayah!==n.ayah),n];setMarks(v);write('quran-marks',v)}}>حفظ علامة</button><button onClick={()=>navigator.share?.({title:'آية من المصحف',url:location.href})} disabled={!navigator.share}><Share2/> مشاركة</button></div><MushafViewer page={pos.page} selectedAyah={player.track||selected} onAyahSelect={select} onPageChange={(page)=>{setPos(x=>({...x,page}));write('quran-position',{...pos,page})}}/><div className={s.marks}>{marks.map(x=><button key={`${x.surah}:${x.ayah}`} onClick={()=>{setPos(x);setSelected(x)}}>{surahName(x.surah)} · {x.ayah}</button>)}</div></section>}
-function Listen(){const player=useAudioPlayer();const [reciters,setReciters]=useState([]);const [q,setQ]=useState('');const [edition,setEdition]=useState(()=>read('reciter','ar.alafasy'));const [surah,setSurah]=useState(1);const [from,setFrom]=useState(1);const [to,setTo]=useState(7);const [repeat,setRepeat]=useState(1);useEffect(()=>{getReciters().then(setReciters).catch(()=>setReciters([{id:'ar.alafasy',name:'مشاري العفاسي'}]))},[]);const list=reciters.filter(x=>x.name.includes(q));return <><ServiceHead kind="listen"/><div className={s.panel}><label>ابحث عن قارئ<input value={q} onChange={e=>setQ(e.target.value)}/></label><label>القارئ<select value={edition} onChange={e=>{setEdition(e.target.value);write('reciter',e.target.value)}}>{list.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>السورة<select value={surah} onChange={e=>{const n=+e.target.value;setSurah(n);setFrom(1);setTo(ayahCount(n))}}>{SURAHS.map((x,i)=><option value={i+1} key={x[0]}>{x[0]}</option>)}</select></label><div className={s.inline}><label>من آية<input type="number" min="1" max={ayahCount(surah)} value={from} onChange={e=>setFrom(+e.target.value)}/></label><label>إلى<input type="number" min={from} max={ayahCount(surah)} value={to} onChange={e=>setTo(+e.target.value)}/></label><label>التكرار<input type="number" min="1" max="100" value={repeat} onChange={e=>setRepeat(+e.target.value)}/></label></div><button className={s.primary} onClick={()=>player.play({edition,surah,ayah:from,toAyah:to,repeats:repeat,reciterName:reciters.find(x=>x.id===edition)?.name||edition})}><Play/>تشغيل المقطع</button><p className={s.hint}>يستمر المشغل أثناء تنقلك بين صفحات الموقع، ولا تُحمّل التسجيلات على خادم واعد.</p></div></>}
-function Qibla(){const [city,setCity]=useState(0);const [coords,setCoords]=useState(CITIES[0]);const [heading,setHeading]=useState(null);const bearing=qiblaBearing(coords.lat,coords.lng);const locate=()=>navigator.geolocation?.getCurrentPosition(p=>setCoords({name:'موقعي',lat:p.coords.latitude,lng:p.coords.longitude}),()=>{});useEffect(()=>{const f=e=>setHeading(e.webkitCompassHeading??(e.alpha==null?null:360-e.alpha));window.addEventListener('deviceorientationabsolute',f);window.addEventListener('deviceorientation',f);return()=>{window.removeEventListener('deviceorientationabsolute',f);window.removeEventListener('deviceorientation',f)}},[]);return <><ServiceHead kind="qibla"/><div className={s.compassWrap}><div className={s.compass} style={{transform:`rotate(${heading==null?0:-heading}deg)`}}><span>ش</span><i style={{transform:`rotate(${bearing}deg)`}}>◆</i></div><strong>{bearing.toFixed(1)}° من الشمال الجغرافي</strong><p>{heading==null?'لم تتوفر قراءة اتجاه الجهاز؛ الزاوية ثابتة بالنسبة للشمال الجغرافي.':'حرّك الجهاز في شكل 8 للمعايرة.'}</p><select value={city} onChange={e=>{setCity(+e.target.value);setCoords(CITIES[+e.target.value])}}>{CITIES.map((x,i)=><option key={x.name} value={i}>{x.name}</option>)}</select><button onClick={locate}>استخدام موقعي</button></div></>}
-function Prayer(){const [city,setCity]=useState(()=>read('prayer-city',0));const [method,setMethod]=useState(()=>read('prayer-method','Egypt'));const c=CITIES[city];const times=useMemo(()=>new PrayTime(method).location([c.lat,c.lng]).timezone(c.tz).getTimes(new Date()),[c,method]);return <><ServiceHead kind="prayer"/><div className={s.panel}><div className={s.inline}><label>المدينة<select value={city} onChange={e=>{setCity(+e.target.value);write('prayer-city',+e.target.value)}}>{CITIES.map((x,i)=><option value={i} key={x.name}>{x.name}</option>)}</select></label><label>طريقة الحساب<select value={method} onChange={e=>{setMethod(e.target.value);write('prayer-method',e.target.value)}}><option value="Egypt">الهيئة المصرية العامة للمساحة</option><option value="Makkah">أم القرى</option><option value="MWL">رابطة العالم الإسلامي</option></select></label></div><div className={s.times}>{[['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(x=><article key={x[0]}><span>{x[1]}</span><strong>{times[x[0]]}</strong></article>)}</div><p className={s.hint}>مواقيت حسابية بواسطة PrayTime وليست بديلًا عن الجدول الرسمي المحلي، وقد تختلف دقائق حسب الجهة المعتمدة.</p><button onClick={()=>window.print()}>طباعة الجدول</button></div></>}
-function Adhkar(){const [counts,setCounts]=useState(()=>read('adhkar-counts',{}));const done=ADHKAR.filter((x,i)=>(counts[i]||0)>=x.target).length;return <><ServiceHead kind="adhkar"/><div className={s.progress}><i style={{width:`${done/ADHKAR.length*100}%`}}/></div><div className={s.azkar}>{ADHKAR.map((x,i)=><article key={x.text}><span>{x.cat}</span><p>{x.text}</p><small>{x.ref} · العدد الثابت: {x.target}</small><button onClick={()=>{const n={...counts,[i]:Math.min(x.target,(counts[i]||0)+1)};setCounts(n);write('adhkar-counts',n)}}>{counts[i]||0} / {x.target}</button></article>)}</div></>}
-function Hijri(){const [offset,setOffset]=useState(()=>read('hijri-offset',0));const [date,setDate]=useState(new Date().toISOString().slice(0,10));return <><ServiceHead kind="hijri"/><div className={s.dateHero}><CalendarDays/><strong>{hijriText(new Date(`${date}T12:00:00`),offset)}</strong><span>{new Intl.DateTimeFormat('ar-EG',{dateStyle:'full'}).format(new Date(`${date}T12:00:00`))}</span><input type="date" value={date} onChange={e=>setDate(e.target.value)}/><label>تصحيح محلي <input type="number" min="-2" max="2" value={offset} onChange={e=>{setOffset(+e.target.value);write('hijri-offset',+e.target.value)}}/> يوم</label><p>التحويل وفق تقويم أم القرى الحسابي في المتصفح. بداية الشهر والمناسبات تتبع الرؤية والإعلان المحلي.</p></div></>}
-function Khatma(){const [days,setDays]=useState(30);const [start,setStart]=useState(()=>read('khatma',{page:1,done:0}).page);const [sessions,setSessions]=useState(1);const [done,setDone]=useState(()=>read('khatma',{done:0}).done||0);const p=khatmaPlan(days,start,sessions);const saveDone=()=>{const n=done+1;setDone(n);write('khatma',{page:start,done:n,days,sessions})};return <><ServiceHead kind="khatma"/><div className={s.panel}><div className={s.inline}><label>المدة<select value={days} onChange={e=>setDays(+e.target.value)}>{[7,15,30,60].map(x=><option key={x} value={x}>{x} يومًا</option>)}</select></label><label>صفحة البداية<input type="number" min="1" max="604" value={start} onChange={e=>setStart(+e.target.value)}/></label><label>جلسات يومية<input type="number" min="1" max="6" value={sessions} onChange={e=>setSessions(+e.target.value)}/></label></div><div className={s.plan}><strong>{p.daily} صفحة يوميًا</strong><p>{p.sessions.map((x,i)=>`الجلسة ${i+1}: ${x} صفحة`).join(' · ')}</p><span>أيام مكتملة: {done}</span></div><div className={s.inline}><Link className={s.primary} to={`/services/quran?page=${Math.min(604,start+done*p.daily)}`}>فتح ورد اليوم</Link><button onClick={saveDone}><Check/> تأكيد الإتمام</button></div><p className={s.hint}>فتح المصحف لا يُسجل الورد مكتملًا. استخدم زر التأكيد بعد القراءة.</p></div></>}
-function Tasbeeh(){const [text,setText]=useState(()=>read('tasbeeh-text','سبحان الله'));const [count,setCount]=useState(0);const [goal,setGoal]=useState(33);const add=()=>{setCount(x=>x+1);if(navigator.vibrate)navigator.vibrate(12)};return <><ServiceHead kind="tasbeeh"/><div className={s.tasbeeh}><input value={text} onChange={e=>{setText(e.target.value);write('tasbeeh-text',e.target.value)}} aria-label="نص الذكر"/><div className={s.ring} style={{'--p':`${Math.min(100,count/goal*100)}%`}}><strong>{count}</strong><small>{goal?'من '+goal:'وضع مفتوح'}</small></div><button className={s.tap} onClick={add}>{text}</button><div className={s.inline}><button onClick={()=>setCount(Math.max(0,count-1))}><Minus/> تراجع</button><select value={goal} onChange={e=>setGoal(+e.target.value)}><option value="33">هدف 33</option><option value="100">هدف 100</option><option value="0">دون هدف</option></select><button onClick={()=>setCount(0)}><RotateCcw/> إعادة</button></div></div></>}
-export function PublicServicePage(){const {service}=useParams();let body={quran:<Quran/>,listen:<Listen/>,qibla:<Qibla/>,prayer:<Prayer/>,adhkar:<Adhkar/>,hijri:<Hijri/>,khatma:<Khatma/>,tasbeeh:<Tasbeeh/>}[service];return <Shell title={META[service]?.[1]}><main className={s.service}>{body||<ServicesHub/>}</main></Shell>}
+
+const ALL = SERVICES.map((x) => x[0]);
+
+const TOOLS = {
+  quran: lazy(() => import('./tools/QuranService.jsx')),
+  listen: lazy(() => import('./tools/ListenService.jsx')),
+  qibla: lazy(() => import('./tools/QiblaService.jsx')),
+  prayer: lazy(() => import('./tools/PrayerService.jsx')),
+  adhkar: lazy(() => import('./tools/AdhkarService.jsx')),
+  hijri: lazy(() => import('./tools/HijriService.jsx')),
+  khatma: lazy(() => import('./tools/KhatmaService.jsx')),
+  tasbeeh: lazy(() => import('./tools/TasbeehService.jsx')),
+};
+
+// الإطار المشترك: شريط الموقع + المشغل المستمر بين الخدمات + التذييل
+export function ServicesLayout() {
+  const [keys, setKeys] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const loggedIn = hasSession();
+  useEffect(() => {
+    getPublicSite()
+      .then((x) => setKeys(x.services?.visible === false ? [] : (x.services?.items || ALL).filter((k) => META[k])))
+      .catch(() => setKeys(ALL));
+  }, []);
+  const shown = keys || ALL;
+
+  return (
+    <AudioPlayerProvider>
+      <div className={`${h.page} ${s.page}`}>
+        <a href="#main" className={h.skip}>انتقل إلى المحتوى</a>
+        <header className={h.topbar}>
+          <div className={h.container}>
+            <Link to="/" className={h.brand} aria-label="مركز واعد — الصفحة الرئيسية">
+              <img src={logo} alt="واعد" width="110" height="56" />
+            </Link>
+            <nav className={`${h.nav} ${menuOpen ? h.navOpen : ''}`} aria-label="التنقل الرئيسي">
+              <Link to="/" onClick={() => setMenuOpen(false)}>الرئيسية</Link>
+              <NavLink to="/services" end onClick={() => setMenuOpen(false)} className={({ isActive }) => (isActive ? s.navActive : '')}>الخدمات</NavLink>
+              {shown.slice(0, 4).map((k) => <NavLink key={k} to={`/services/${k}`} onClick={() => setMenuOpen(false)} className={({ isActive }) => (isActive ? s.navActive : '')}>{META[k][1]}</NavLink>)}
+            </nav>
+            <div className={h.topActions}>
+              {loggedIn
+                ? <Link to="/dashboard" className={h.btnPrimary}><LayoutDashboard size={18} aria-hidden="true" />لوحة التحكم</Link>
+                : <Link to="/login" className={h.btnPrimary}><LogIn size={18} aria-hidden="true" />تسجيل الدخول</Link>}
+              <button type="button" className={h.menuBtn} aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+                {menuOpen ? <X size={22} /> : <Menu size={22} />}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main id="main" className={s.main}>
+          <Outlet context={{ keys, shown }} />
+        </main>
+
+        <footer className={s.footer}>
+          <div className={`${h.container} ${s.footerInner}`}>
+            <div className={s.footerBrand}>
+              <img src={logo} alt="واعد" width="96" height="49" />
+              <p>أدوات مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط.</p>
+            </div>
+            <nav aria-label="خدمات واعد" className={s.footerLinks}>
+              {shown.map((k) => <Link key={k} to={`/services/${k}`}>{META[k][1]}</Link>)}
+            </nav>
+            <p className={s.copy}>© {new Date().getFullYear()} مركز واعد لتعليم القرآن الكريم · <Link to="/">الصفحة الرئيسية</Link></p>
+          </div>
+        </footer>
+      </div>
+    </AudioPlayerProvider>
+  );
+}
+
+function useTitle(title) {
+  useEffect(() => { document.title = `${title} | واعد`; }, [title]);
+}
+
+// لوحة "اليوم": بيانات محسوبة فعليًا (التاريخ الهجري والصلاة القادمة) — بلا أرقام أو إحصائيات وهمية
+function TodayPanel({ shown }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  const city = read('prayer-city', 0);
+  const method = read('prayer-method', 'Egypt');
+  const minute = Math.floor(now.getTime() / 60000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const next = useMemo(() => nextPrayer(city, method, new Date()), [city, method, minute]);
+  const offset = read('hijri-offset', 0);
+  return (
+    <aside className={s.today} aria-label="اليوم">
+      {shown.includes('hijri') && (
+        <Link to="/services/hijri" className={s.todayRow}>
+          <span className={s.todayIcon}><CalendarDays size={20} aria-hidden="true" /></span>
+          <span><small>اليوم</small><strong>{hijriText(now, offset)}</strong></span>
+        </Link>
+      )}
+      {shown.includes('prayer') && (
+        <Link to="/services/prayer" className={`${s.todayRow} ${s.todayPrayer}`}>
+          <span className={s.todayIcon}><Clock size={20} aria-hidden="true" /></span>
+          <span>
+            <small>الصلاة القادمة · {CITIES[city]?.name}</small>
+            <strong>{next.name} {time12(next.text)}</strong>
+          </span>
+          <span className={s.todayCount} aria-label="الوقت المتبقي"><small>بعد</small>{countdown(next.at - now.getTime())}</span>
+        </Link>
+      )}
+    </aside>
+  );
+}
+
+function ServiceCard({ k, variant }) {
+  const Icon = ICON[k];
+  const [, name, desc] = META[k];
+  return (
+    <Link to={`/services/${k}`} className={`${s.card} ${variant ? s[variant] : ''} ${s[`tone_${k}`] || ''}`}>
+      <span className={s.cardIcon}><Icon size={variant === 'feature' ? 28 : 24} aria-hidden="true" /></span>
+      <span className={s.cardBody}>
+        <strong>{name}</strong>
+        <span>{desc}</span>
+      </span>
+      <span className={s.cardGo} aria-hidden="true"><ArrowLeft size={18} /></span>
+      {variant === 'feature' && <span className={s.mushafArt} aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+    </Link>
+  );
+}
+
+const GROUPS = [
+  { id: 'quran-group', title: 'القرآن الكريم', text: 'اقرأ واستمع ونظّم ختمتك.', keys: ['quran', 'listen', 'khatma'] },
+  { id: 'worship-group', title: 'عبادتك اليومية', text: 'أدوات صغيرة ترافقك طوال اليوم.', keys: ['prayer', 'qibla', 'adhkar', 'tasbeeh'] },
+  { id: 'calendar-group', title: 'التقويم', text: 'التاريخ الهجري والميلادي معًا.', keys: ['hijri'] },
+];
+
+export function ServicesHub() {
+  const { keys, shown } = useOutletContext();
+  useTitle('الخدمات العامة');
+  if (keys !== null && !keys.length) {
+    return <section className={s.hubEmpty}><h1>الخدمات غير متاحة حاليًا</h1><p>يمكنك زيارة <Link to="/">الصفحة الرئيسية</Link> لمعرفة المزيد عن مركز واعد.</p></section>;
+  }
+  const primary = shown.includes('quran') ? 'quran' : shown[0];
+  return (
+    <>
+      <section className={s.hubHero}>
+        <div className={`${h.container} ${s.hubHeroGrid}`}>
+          <div className={s.hubIntro}>
+            <span className={s.eyebrow}>خدمات واعد العامة · بلا تسجيل</span>
+            <h1>رفيقك اليومي مع القرآن والعبادة</h1>
+            <p>المصحف، الاستماع، مواقيت الصلاة، القبلة والأذكار — في مكان واحد يعمل من متصفحك ويحترم خصوصيتك.</p>
+            <div className={s.heroActions}>
+              {primary && <Link to={`/services/${primary}`} className={h.btnAccent}>{META[primary][1]}<ArrowLeft size={18} aria-hidden="true" /></Link>}
+              {shown.includes('listen') && <Link to="/services/listen" className={h.btnGhost}><Headphones size={18} aria-hidden="true" />استمع للقرآن</Link>}
+            </div>
+          </div>
+          {(shown.includes('prayer') || shown.includes('hijri')) && <TodayPanel shown={shown} />}
+        </div>
+      </section>
+
+      <div className={`${h.container} ${s.hubBody}`}>
+        {keys === null && <div className={s.skeletonGrid} aria-hidden="true"><i /><i /><i /></div>}
+        {keys !== null && GROUPS.map((g) => {
+          const items = g.keys.filter((k) => shown.includes(k));
+          if (!items.length) return null;
+          const [first, ...rest] = items;
+          const featured = g.id === 'quran-group' && first === 'quran';
+          return (
+            <section key={g.id} className={s.group} aria-labelledby={g.id}>
+              <header className={s.groupHead}>
+                <h2 id={g.id}>{g.title}</h2>
+                <p>{g.text}</p>
+              </header>
+              <div className={`${s.groupGrid} ${featured ? s.withFeature : ''} ${items.length === 1 ? s.single : ''}`}>
+                <ServiceCard k={first} variant={featured ? 'feature' : items.length === 1 ? 'wide' : undefined} />
+                {rest.map((k) => <ServiceCard key={k} k={k} />)}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+export function PublicServicePage() {
+  const { service } = useParams();
+  useTitle(META[service]?.[1] || 'الخدمات');
+  const Tool = TOOLS[service];
+  if (!Tool) return <ServicesHub />;
+  return (
+    <Suspense fallback={<div className={s.toolLoading} role="status">جاري فتح الخدمة…</div>}>
+      <Tool />
+    </Suspense>
+  );
+}

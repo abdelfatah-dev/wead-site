@@ -4,7 +4,7 @@ import MushafViewer from '../../../components/quran/MushafViewer.jsx';
 import { ayahCount, clampPage, pageOf } from '../../../components/quran/quranIndex.js';
 import { getQuranPosition, saveQuranPosition } from '../../../services/quranApi.js';
 import styles from './QuranPage.module.css';
-import { getReciters } from '../../../services/educationV2Api.js';
+import AyahPlayBar from '../../../components/quran/AyahPlayBar.jsx';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 
 const LOCAL_KEY = 'waed:quran:position';
@@ -34,10 +34,7 @@ function fromSearch(params) {
 // المصحف الإلكتروني: يفتح على آخر موضع قراءة للمستخدم (من الخادم، أو الجهاز احتياطيًا)
 export default function QuranPage() {
   const player = useAudioPlayer();
-  const [reciters, setReciters] = useState([]);
   const [edition, setEdition] = useState(() => localStorage.getItem('waed:quran:reciter') || 'ar.alafasy');
-  const [repeats, setRepeats] = useState(1);
-  useEffect(() => { getReciters().then(setReciters).catch(() => {}); }, []);
   const [params, setParams] = useSearchParams();
   const [deepLink] = useState(() => fromSearch(params));
   const [start, setStart] = useState(() => deepLink || null);
@@ -90,12 +87,11 @@ export default function QuranPage() {
 
   return (
     <div className={styles.wrap}>
-      <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginBottom:12}}>
-        <label>القارئ <select value={edition} onChange={(e) => { setEdition(e.target.value); localStorage.setItem('waed:quran:reciter', e.target.value); }}>{reciters.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.style === 'muallim' ? 'معلم' : 'مرتل'}</option>)}</select></label>
-        <label>التكرار <input type="number" min="1" max="100" value={repeats} onChange={(e) => setRepeats(Math.min(100, Math.max(1, Number(e.target.value) || 1)))} style={{width:70}} /></label>
-        <button type="button" disabled={!selected} onClick={() => { const r = reciters.find((x) => x.id === edition); if (selected) player.play({ ...selected, edition, reciterName: r?.name || edition, repeats }); }}>تشغيل الآية المحددة</button>
-        <small>اختر آية من المصحف ثم شغّلها. يستمر المشغل أثناء التنقل داخل المنصة.</small>
-      </div>
+      <AyahPlayBar
+        selected={selected}
+        edition={edition}
+        onEditionChange={(value) => { setEdition(value); localStorage.setItem('waed:quran:reciter', value); }}
+      />
       {start ? (
         <MushafViewer
           page={clampPage(start.page)}
@@ -107,13 +103,16 @@ export default function QuranPage() {
       ) : (
         <p className={styles.loading} role="status">جاري فتح المصحف على آخر موضع قراءة…</p>
       )}
-      <p className={styles.credit}>
-        صفحات مصحف المدينة النبوية برواية حفص — المصدر الرسمي:{' '}
-        <a href="https://qurancomplex.gov.sa/mushaf-printing/" target="_blank" rel="noopener noreferrer">مجمع الملك فهد لطباعة المصحف الشريف</a>.
-        {' '}مضلعات الآيات الموثقة: <a href="https://github.com/quran-ws/quran-svg" target="_blank" rel="noopener noreferrer">quran-svg (CC BY 4.0)</a>.
-        {' '}يُستخدم <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">Tanzil</a> لفهرس البحث فقط دون تعديل الصفحة المطبوعة.
-        اضغط على أي آية لتحديدها كموضع قراءتك.
-      </p>
+      <details className={styles.credit}>
+        <summary>مصدر المصحف والتلاوات</summary>
+        <p>
+          صفحات مصحف المدينة النبوية برواية حفص — المصدر الرسمي:{' '}
+          <a href="https://qurancomplex.gov.sa/mushaf-printing/" target="_blank" rel="noopener noreferrer">مجمع الملك فهد لطباعة المصحف الشريف</a>.
+          {' '}مضلعات الآيات الموثقة: <a href="https://github.com/quran-ws/quran-svg" target="_blank" rel="noopener noreferrer">quran-svg (CC BY 4.0)</a>.
+          {' '}يُستخدم <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">Tanzil</a> لفهرس البحث فقط دون تعديل الصفحة المطبوعة.
+          {' '}التلاوات من شبكة Islamic Network، ويستمر المشغل أثناء التنقل داخل المنصة.
+        </p>
+      </details>
     </div>
   );
 }

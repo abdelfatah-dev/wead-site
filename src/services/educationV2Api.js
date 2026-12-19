@@ -5,8 +5,14 @@ export const saveListeningProgress = (id, body) => request(`/education-v2/listen
 export const getForms = () => request('/education-v2/forms');
 export const createForm = (body) => request('/education-v2/forms', withBody('POST', body));
 export const updateForm = (id, body) => request(`/education-v2/forms/${id}`, withBody('PATCH', body));
+export const submitFormResponse = (id, body) => request(`/education-v2/forms/${id}/responses`, withBody('POST', body));
 export const getSupervision = () => request('/education-v2/supervision');
 export const createSupervision = (body) => request('/education-v2/supervision', withBody('POST', body));
 export const getAutomationRules = () => request('/education-v2/automation/rules');
 export const createAutomationRule = (body) => request('/education-v2/automation/rules', withBody('POST', body));
 export const getAutomationFollowUp = () => request('/education-v2/automation/follow-up');
+export const updateAutomationRule = (id, body) => request(`/education-v2/automation/rules/${id}`, withBody('PATCH', body));
+export const listResponses = (params = {}) => request(`/education-v2/responses${Object.keys(params).length ? `?${new URLSearchParams(params)}` : ''}`);
+export const getResponse = (id) => request(`/education-v2/responses/${id}`);
+export const getVisit = (id) => request(`/education-v2/supervision/${id}`);
+export const updateImprovement = (visitId, actionId, body) => request(`/education-v2/supervision/${visitId}/improvement/${actionId}`, withBody('PATCH', body));

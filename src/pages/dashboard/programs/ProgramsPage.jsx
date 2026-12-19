@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ExternalLink, Plus, Settings2 } from 'lucide-react';
+import { AlertTriangle, BookOpenText, ExternalLink, Plus, Settings2 } from 'lucide-react';
+import CoverArt from '../../../components/ui/CoverArt.jsx';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -116,6 +117,7 @@ function ProgramList() {
         <div className={p.cards}>
           {data.map((program) => (
             <Link key={program._id} to={`/dashboard/programs/${program._id}`} className={p.card}>
+              <CoverArt seed={program._id} icon={BookOpenText} label={program.type?.name} className={p.cover} height={96} />
               <div className={p.row}>
                 <Badge tone={PROGRAM_STATUS[program.status]?.tone}>{PROGRAM_STATUS[program.status]?.label}</Badge>
                 <span>{program.type?.name}</span><span>· {DELIVERY[program.deliveryMode]}</span>
@@ -252,6 +254,7 @@ function ParentPrograms() {
           <div className={p.cards}>
             {data.open.map((program) => (
               <div key={program._id} className={p.card}>
+                <CoverArt seed={program._id} icon={BookOpenText} label={program.type} className={p.cover} height={96} />
                 <div className={p.row}><Badge tone="success">مفتوح للتسجيل</Badge><span>{program.type}</span><span>· {DELIVERY[program.deliveryMode]}</span></div>
                 <h3>{program.name}</h3>
                 {program.description && <p className={s.note}>{program.description}</p>}

@@ -66,6 +66,13 @@ export default function DashboardLayout() {
     refreshStoredUser().then((changed) => changed && setUserVersion((v) => v + 1)).catch(() => {});
   }, []);
 
+  // عرض القائمة الجانبية الحالي ← يتمركز مشغل القرآن المصغّر داخل مساحة المحتوى
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--dash-sidebar', collapsed ? 'var(--sidebar-w-collapsed)' : 'var(--sidebar-w)');
+    return () => root.style.removeProperty('--dash-sidebar');
+  }, [collapsed]);
+
   useEffect(() => {
     if (!mobileOpen) return undefined;
     const onKey = (e) => e.key === 'Escape' && setMobileOpen(false);
