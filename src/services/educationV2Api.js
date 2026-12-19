@@ -5,6 +5,7 @@ export const saveListeningProgress = (id, body) => request(`/education-v2/listen
 export const getForms = () => request('/education-v2/forms');
 export const createForm = (body) => request('/education-v2/forms', withBody('POST', body));
 export const updateForm = (id, body) => request(`/education-v2/forms/${id}`, withBody('PATCH', body));
+export const submitFormResponse = (id, body) => request(`/education-v2/forms/${id}/responses`, withBody('POST', body));
 export const getSupervision = () => request('/education-v2/supervision');
 export const createSupervision = (body) => request('/education-v2/supervision', withBody('POST', body));
 export const getAutomationRules = () => request('/education-v2/automation/rules');

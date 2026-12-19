@@ -48,6 +48,29 @@
 .label { font-size: 14px; font-weight: 700; color: var(--color-ink); }
 .help { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-text-muted); }
 
+/* ===== حقول الإدخال ===== */
+.input {
+  width: 100%; min-width: 0; min-height: 46px; padding: 10px 14px;
+  border: 1px solid var(--color-border); border-radius: 14px;
+  background: var(--color-field-bg); color: var(--color-ink); font: inherit; font-size: 15px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.input::placeholder { color: var(--color-text-faint); }
+.input:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-teal-light) 40%, var(--color-border)); }
+.input:focus { outline: none; border-color: var(--color-teal-light); background: var(--color-surface); box-shadow: 0 0 0 4px rgba(15, 121, 134, .12); }
+.input:disabled { opacity: .6; cursor: not-allowed; }
+.textarea { resize: vertical; line-height: 1.8; min-height: 92px; }
+.invalid { border-color: var(--color-error); background: #fff8f5; }
+.chipGroup { display: flex; flex-wrap: wrap; gap: 8px; }
+.chipGroup button {
+  min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--color-border);
+  background: var(--color-surface); color: var(--color-text-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.chipGroup button:hover:not(:disabled) { border-color: var(--color-teal-light); color: var(--color-teal); }
+.chipGroup button[aria-pressed='true'] { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+.chipGroup button:disabled { opacity: .55; cursor: not-allowed; }
+
 /* ===== عداد رقمي ===== */
 .stepper {
   display: inline-grid; grid-template-columns: 44px minmax(44px, 1fr) 44px; align-items: center;

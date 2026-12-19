@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, Plus, Sunrise } from 'lucide-react';
+import { CalendarDays, Clock, Plus, Sparkles, Sunrise } from 'lucide-react';
+import CoverArt from '../../../components/ui/CoverArt.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import Card from '../../../components/dashboard/Card.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -96,6 +97,7 @@ export default function InitiativesPage() {
             const [label, tone] = INITIATIVE_STATUS[item.status] || [];
             return (
               <Link key={item.id} to={`/dashboard/initiatives/${item.id}`} className={s.initCard}>
+                <CoverArt seed={item.preset || item.id} tone={item.preset === 'fajr' ? 2 : undefined} icon={item.preset === 'fajr' ? Sunrise : Sparkles} className={s.cover} height={92} />
                 <h3>{item.preset === 'fajr' && <Sunrise size={19} aria-hidden="true" />}{item.name}</h3>
                 {item.description && <p>{item.description}</p>}
                 <div className={s.meta}>

@@ -3,6 +3,8 @@
 @media (min-width: 760px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1200px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .initCard { display: grid; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); color: inherit; text-decoration: none; box-shadow: var(--shadow-card); transition: border-color .15s ease, transform .15s ease; }
+.initCard { overflow: hidden; padding-top: 0; }
+.cover { margin: 0 -16px 4px; }
 .initCard:hover { border-color: var(--color-teal-light); transform: translateY(-1px); }
 .initCard h3 { display: flex; align-items: center; gap: 8px; font-size: 16.5px; color: var(--color-ink); overflow-wrap: anywhere; }
 .initCard p { color: var(--color-text-muted); font-size: 13px; line-height: 1.7; }

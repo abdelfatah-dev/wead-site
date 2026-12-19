@@ -8,6 +8,12 @@ import { DELIVERY, PROGRAM_STATUS } from './programLabels.js';
 import s from '../family/family.module.css';
 import p from './programs.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import { ChipToggle } from '../../../components/ui/Controls.jsx';
+
+const AUDIENCES = [
+  { value: 'student', label: 'الطلاب' }, { value: 'parent', label: 'أولياء الأمور' }, { value: 'teacher', label: 'المعلمون' },
+  { value: 'supervisor', label: 'المشرفون' }, { value: 'admin', label: 'الإدارة' }, { value: 'all', label: 'الجميع' },
+];
 
 const idOf = (item) => item?._id ?? item;
 
@@ -31,6 +37,7 @@ export function ProgramForm({ program, onSaved, onCancel }) {
     parentRegistration: program?.parentRegistration ?? false,
     teachers: (program?.teachers || []).map(idOf),
     supervisors: (program?.supervisors || []).map(idOf),
+    audiences: program?.audiences || [],
   }));
   const [state, setState] = useState({ busy: false, error: '' });
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
@@ -41,7 +48,8 @@ export function ProgramForm({ program, onSaved, onCancel }) {
   const submit = async (event) => {
     event.preventDefault();
     setState({ busy: true, error: '' });
-    const body = { ...form, capacity: form.capacity === '' ? null : Number(form.capacity), startDate: form.startDate || null, endDate: form.endDate || null };
+    const { audiences, ...rest } = form;
+    const body = { ...rest, ...(audiences.length ? { audiences } : {}), capacity: form.capacity === '' ? null : Number(form.capacity), startDate: form.startDate || null, endDate: form.endDate || null };
     try {
       const saved = program ? await updateProgram(program._id, body) : await createProgram(body);
       onSaved(saved);
@@ -94,7 +102,10 @@ export function ProgramForm({ program, onSaved, onCancel }) {
         <label className={`${s.field} ${p.wide}`}>الوصف
           <textarea className={s.textarea} style={{ minHeight: 80 }} value={form.description} onChange={set('description')} maxLength={1000} />
         </label>
-        <label className={s.field}>الفئة المستهدفة
+        <div className={`${s.field} ${p.wide}`}>الفئات المستهدفة <small>تحدد من يُوجَّه إليه البرنامج؛ البرامج الموجهة للمعلمين تظهر في «تطوير المعلمين»</small>
+          <ChipToggle label="الفئات المستهدفة" value={form.audiences} onChange={(audiences) => setForm((current) => ({ ...current, audiences }))} options={AUDIENCES} />
+        </div>
+        <label className={s.field}>وصف الفئة
           <input className={s.input} value={form.audience} onChange={set('audience')} maxLength={200} placeholder="مثال: من 8 إلى 12 سنة" />
         </label>
         <label className={s.field}>الهدف

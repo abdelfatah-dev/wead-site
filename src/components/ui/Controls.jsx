@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { forwardRef, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Minus, Plus, X } from 'lucide-react';
 import c from './controls.module.css';
@@ -38,6 +38,30 @@ export function Field({ label, help, htmlFor, children }) {
       {label && <label className={c.label} htmlFor={htmlFor}>{label}</label>}
       {children}
       {help && <p className={c.help}>{help}</p>}
+    </div>
+  );
+}
+
+export const Input = forwardRef(function Input({ className, invalid, ...props }, ref) {
+  return <input ref={ref} className={join(c.input, invalid && c.invalid, className)} aria-invalid={invalid || undefined} {...props} />;
+});
+
+export const TextArea = forwardRef(function TextArea({ className, invalid, rows = 3, ...props }, ref) {
+  return <textarea ref={ref} rows={rows} className={join(c.input, c.textarea, invalid && c.invalid, className)} aria-invalid={invalid || undefined} {...props} />;
+});
+
+// خيارات متعددة كرقائق قابلة للتبديل (بديل مجموعات checkbox الطويلة)
+export function ChipToggle({ options, value = [], onChange, label, disabled }) {
+  return (
+    <div className={c.chipGroup} role="group" aria-label={label}>
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <button key={o.value} type="button" aria-pressed={on} disabled={disabled} onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}>
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
