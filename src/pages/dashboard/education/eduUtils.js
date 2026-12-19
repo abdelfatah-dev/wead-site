@@ -77,8 +77,10 @@ export function progressOf(sections, answers) {
 }
 
 
+export const idOf = (x) => String(x?._id || x || '');
 export const visitNames = (v, halaqas) => ({
-  teacher: teacherNameFrom(halaqas, v.teacher) || 'معلم',
-  halaqa: v.halaqa ? halaqaNameFrom(halaqas, v.halaqa) || 'حلقة' : '',
+  teacher: v.teacher?.name || teacherNameFrom(halaqas, idOf(v.teacher)) || 'معلم',
+  halaqa: v.halaqa ? v.halaqa.name || halaqaNameFrom(halaqas, idOf(v.halaqa)) || 'حلقة' : '',
+  supervisor: v.supervisor?.name || '',
 });
 

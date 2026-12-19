@@ -10,6 +10,7 @@ import Select from '../../../components/ui/Select.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { useLoader } from '../../../hooks/useLoader.js';
 import AwardDesigner from '../../../components/awards/AwardDesigner.jsx';
+import TemplateDefaults from './TemplateDefaults.jsx';
 import { periodText, TYPE_LABELS } from '../../../components/awards/certificateTemplates.js';
 import {
   approveAward, cancelAward, createAward, getAwardCriteria, getNominations, listAwardHalaqas, listAwards,
@@ -59,7 +60,7 @@ export default function AwardsPage() {
       </nav>
       {tab === '' && <NominateTab />}
       {tab === 'history' && <HistoryTab />}
-      {tab === 'criteria' && <CriteriaTab />}
+      {tab === 'criteria' && <><CriteriaTab /><TemplateDefaults /></>}
     </div>
   );
 }
@@ -98,7 +99,7 @@ function NominateTab() {
     const title = TYPE_LABELS[result.request.type];
     const ok = await confirm({
       title: `اختيار ${candidate.student.name}`,
-      description: `سيُحفظ ${candidate.student.name} كمسودة «${title}» (${candidate.score} من 100). تراجعها وتعتمدها قبل النشر لولي الأمر.`,
+      description: `سيُحفظ ${candidate.student.name} كمسودة «${title}» (${result.request.type === 'first_attendee' ? `وصل أولًا ${candidate.score} مرة` : `${candidate.score} من 100`}). تراجعها وتعتمدها قبل النشر لولي الأمر.`,
       confirmLabel: 'حفظ كمسودة', tone: 'primary',
     });
     if (!ok) return;
@@ -120,11 +121,12 @@ function NominateTab() {
             <Select value={type} onChange={(e) => { setType(e.target.value); setResult(null); }} aria-label="نوع التكريم">
               <option value="halaqa_knight">فارس الحلقة</option>
               <option value="month_knight">فارس الشهر</option>
+              <option value="first_attendee">أول الحاضرين</option>
             </Select>
           </label>
           <label className={s.field}>الحلقة
             <Select value={halaqa} onChange={(e) => { setHalaqa(e.target.value); setResult(null); }} aria-label="الحلقة" searchable>
-              <option value="">{type === 'month_knight' ? 'كل الحلقات (على مستوى المركز)' : 'اختر الحلقة'}</option>
+              <option value="">{type === 'halaqa_knight' ? 'اختر الحلقة' : 'كل الحلقات (على مستوى المركز)'}</option>
               {(halaqas.data || []).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </Select>
           </label>
@@ -153,7 +155,9 @@ function NominateTab() {
           <button type="button" className={s.secondary} onClick={() => setManual(true)}><UserPlus size={16} aria-hidden="true" />اختيار يدوي / تكريم مخصص</button>
           <button type="button" className={s.primary} onClick={run} disabled={busy}><Sparkles size={16} aria-hidden="true" />{busy ? 'جاري الحساب…' : 'احسب الترشيح'}</button>
         </div>
-        <p className={s.hint}>يُحسب الترشيح من الجلسات المكتملة فقط. المعيار الذي لا توجد له بيانات للطالب لا يُحتسب ضده، ويُعاد توزيع وزنه على باقي المعايير.</p>
+        <p className={s.hint}>{type === 'first_attendee'
+          ? 'يُرتَّب «أول الحاضرين» من أوقات الوصول الموثّقة فقط: يسجلها المعلم بزر «وصل الآن» أثناء جلسة اليوم ويحفظ الخادم الوقت. الترتيب حسب عدد مرات الوصول أولًا ثم متوسط ترتيب الوصول، ولا تدخل فيه معايير الفارس.'
+          : 'يُحسب الترشيح من الجلسات المكتملة فقط. المعيار الذي لا توجد له بيانات للطالب لا يُحتسب ضده، ويُعاد توزيع وزنه على باقي المعايير.'}</p>
       </Card>
 
       {data && (
@@ -162,7 +166,7 @@ function NominateTab() {
             <p className={s.warn} role="status">تعادل كامل في المركز الأول حتى بعد معايير الحسم (الحضور ثم التقييم ثم الواجبات). اختر الفائز يدويًا من المتعادلين.</p>
           )}
           {data.candidates.length === 0 ? (
-            <EmptyState icon={Trophy}>لا يوجد طلاب مؤهلون في هذه الفترة. تأكد من تسجيل الجلسات وإنهائها، أو راجع الحد الأدنى للجلسات في المعايير.</EmptyState>
+            <EmptyState icon={Trophy}>{data.type === 'first_attendee' ? 'لا يوجد وصول موثّق في جلسات مكتملة خلال هذه الفترة. يسجل المعلم الوصول الفردي من صفحة الجلسة أثناء انعقادها.' : 'لا يوجد طلاب مؤهلون في هذه الفترة. تأكد من تسجيل الجلسات وإنهائها، أو راجع الحد الأدنى للجلسات في المعايير.'}</EmptyState>
           ) : (
             <ol className={s.candidates}>
               {data.candidates.map((c) => <CandidateRow key={c.student.id} candidate={c} onChoose={() => choose(c)} />)}
@@ -195,7 +199,9 @@ function CandidateRow({ candidate: c, onChoose }) {
           <strong>{c.student.name}</strong>
           <small>{c.student.halaqa?.name}{c.tie ? ' · متعادل' : ''}{c.tieBroken ? ' · حُسم التعادل بمعايير الحسم' : ''}</small>
         </div>
-        <span className={s.score}><b>{c.score}</b><small>من 100</small></span>
+        {c.metrics?.firsts !== undefined
+          ? <span className={s.score}><b>{c.metrics.firsts}</b><small>مرة أولًا</small></span>
+          : <span className={s.score}><b>{c.score}</b><small>من 100</small></span>}
       </div>
       <div className={s.bars}>
         {c.breakdown.filter((b) => b.weight > 0).map((b) => (
@@ -250,6 +256,7 @@ function ManualAwardModal({ initial, halaqas, onClose, onDone }) {
           <Select value={form.type} onChange={(e) => set({ type: e.target.value, ...(e.target.value === 'month_knight' ? monthRange(form.from.slice(0, 7)) : {}) })} aria-label="النوع">
             <option value="halaqa_knight">فارس الحلقة</option>
             <option value="month_knight">فارس الشهر</option>
+            <option value="first_attendee">أول الحاضرين</option>
             <option value="custom">تكريم مخصص</option>
           </Select>
         </label>

@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { CheckCircle2, ClipboardCheck, History, ListChecks, MoonStar, Sunrise } from 'lucide-react';
-import { submitFormResponse } from '../../../services/educationV2Api.js';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ClipboardCheck, History as HistoryIcon, ListChecks, MoonStar, RefreshCw, Sunrise } from 'lucide-react';
+import ResponseSheet, { ScoreBadge } from './ResponseSheet.jsx';
+import { listResponses, submitFormResponse } from '../../../services/educationV2Api.js';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { Btn, Field, Segmented, Sheet } from '../../../components/ui/Controls.jsx';
 import FormRenderer from './FormRenderer.jsx';
 import { PreviewSheet } from './FormBuilder.jsx';
-import { Empty, TypeIcon } from './shared.jsx';
-import { FIELD_TYPES, PURPOSE, ar, countFields, progressOf, sectionsOf, toPayload, validateAnswers } from './eduUtils.js';
+import { Empty, Skeleton, TypeIcon } from './shared.jsx';
+import { FIELD_TYPES, PURPOSE, ar, countFields, day, progressOf, sectionsOf, toPayload, validateAnswers } from './eduUtils.js';
 import s from './EducationV2Page.module.css';
 import f from './forms.module.css';
 
@@ -138,6 +139,49 @@ function Criteria({ forms }) {
   );
 }
 
+// ===== سجل التقييمات المرسلة (حسب صلاحية الدور من الخادم) =====
+function History({ role }) {
+  const [purpose, setPurpose] = useState('all');
+  const [state, setState] = useState({ loading: true, error: '', list: [] });
+  const [n, setN] = useState(0);
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    listResponses(purpose === 'all' ? {} : { purpose })
+      .then((list) => alive && setState({ loading: false, error: '', list: list || [] }))
+      .catch((e) => alive && setState({ loading: false, error: e.message || 'تعذر تحميل السجل', list: [] }));
+    return () => { alive = false; };
+  }, [purpose, n]);
+  const retry = () => { setState({ loading: true, error: '', list: [] }); setN((x) => x + 1); };
+  return (
+    <div className={s.stack}>
+      <Segmented label="نوع التقييم في السجل" value={purpose} onChange={(v) => { setState((x) => ({ ...x, loading: true })); setPurpose(v); }} options={[
+        { value: 'all', label: 'الكل' }, { value: 'pre_session', label: 'قبل الحلقة' }, { value: 'post_session', label: 'ذاتي' }, { value: 'supervision', label: 'إشرافي' },
+      ]} />
+      {state.loading ? <Skeleton rows={3} /> : state.error ? (
+        <div className={s.errorState} role="alert"><AlertTriangle size={24} aria-hidden="true" /><strong>تعذر تحميل سجل التقييمات</strong><p>{state.error}</p><Btn icon={RefreshCw} onClick={retry}>إعادة المحاولة</Btn></div>
+      ) : state.list.length ? (
+        <ul className={s.list}>
+          {state.list.map((r) => (
+            <li key={r._id}>
+              <button type="button" className={`${s.row} ${f.visitRow}`} onClick={() => setOpen(r._id)}>
+                <span className={s.rowIcon}><ClipboardCheck size={20} aria-hidden="true" /></span>
+                <span className={s.rowMain}>
+                  <span className={s.rowTitle}><strong>{r.template?.name || 'نموذج'}</strong>{r.visit && <Badge tone="info">مرتبط بزيارة</Badge>}</span>
+                  <span className={s.meta}>{role !== 'teacher' && r.respondent ? `${r.respondent.name} · ` : ''}{r.subject?.name ? `عن ${r.subject.name} · ` : ''}{day(r.submittedAt)} · الإصدار {ar(r.version)}</span>
+                </span>
+                <ScoreBadge score={r.score} />
+                <ChevronLeft size={18} className={f.go} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <Empty icon={HistoryIcon} title="لا توجد تقييمات في السجل">{role === 'teacher' ? 'تظهر هنا التقييمات التي أرسلتها.' : 'تظهر هنا التقييمات المرسلة ضمن صلاحيتك.'}</Empty>}
+      {open && <ResponseSheet id={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
 export default function EvaluationTab({ role, forms, halaqas }) {
   const fills = role !== 'admin';
   const [kind, setKind] = useState(fills ? 'pre_session' : 'criteria');
@@ -147,7 +191,7 @@ export default function EvaluationTab({ role, forms, halaqas }) {
   const options = [
     ...(fills ? Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label, icon: k.icon, count: ar(published.filter((x) => x.purpose === value).length) })) : []),
     { value: 'criteria', label: 'معايير التقييم', icon: ListChecks },
-    { value: 'history', label: 'السجل', icon: History },
+    { value: 'history', label: 'السجل', icon: HistoryIcon },
   ];
   const list = published.filter((x) => x.purpose === kind);
   return (
@@ -164,11 +208,7 @@ export default function EvaluationTab({ role, forms, halaqas }) {
         </>
       )}
       {kind === 'criteria' && <Criteria forms={published} />}
-      {kind === 'history' && (
-        <Empty icon={History} title="سجل التقييمات غير متاح بعد">
-          تُحفظ التقييمات المرسلة في النظام، لكن عرض سجلها هنا يحتاج خدمة عرض الاستجابات من الخادم. التقييمات الإشرافية المرتبطة بالزيارات تظهر في تبويب المتابعة الإشرافية.
-        </Empty>
-      )}
+      {kind === 'history' && <History key={sent.length} role={role} />}
       {open && <FillSheet form={open} halaqas={halaqas} onClose={() => setOpen(null)} onDone={(form) => setSent((x) => [...x, form._id])} />}
     </div>
   );

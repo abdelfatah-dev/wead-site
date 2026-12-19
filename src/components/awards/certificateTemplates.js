@@ -20,7 +20,7 @@ export const PALETTES = {
   emerald: { label: 'زمردي', primary: '#0b5e47', secondary: '#13896a', accent: '#f5b820', paper: '#f4fbf7' },
 };
 
-export const TYPE_LABELS = { halaqa_knight: 'فارس الحلقة', month_knight: 'فارس الشهر', custom: 'تكريم' };
+export const TYPE_LABELS = { halaqa_knight: 'فارس الحلقة', month_knight: 'فارس الشهر', first_attendee: 'أول الحاضرين', custom: 'تكريم' };
 
 const dayText = (day) => new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${day}T12:00:00Z`));
 const monthText = (day) => new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(new Date(`${day}T12:00:00Z`));
@@ -37,6 +37,7 @@ export function defaultTexts(award) {
   const body = {
     halaqa_knight: 'تقديرًا للتميّز في الحضور والحفظ والمراجعة والالتزام بالواجبات',
     month_knight: 'تقديرًا للتميّز والجهد المتواصل في حفظ كتاب الله ومراجعته',
+    first_attendee: 'تقديرًا للحرص على التبكير والوصول أولًا إلى حلقة القرآن',
     custom: 'تقديرًا للجهد المتميز والعطاء المستمر',
   }[award?.type] || 'تقديرًا للجهد المتميز';
   return { headline: award?.title || TYPE_LABELS[award?.type] || 'شهادة تكريم', body, footer: 'مركز واعد لتعليم القرآن الكريم' };

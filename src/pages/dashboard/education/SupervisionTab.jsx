@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarDays, Check, CheckCircle2, ChevronLeft, ClipboardCheck, Eye, Lock, MonitorSmartphone, Plus, ShieldCheck, Trash2, Users,
+  CalendarDays, Check, ChevronLeft, ClipboardCheck, Eye, Lock, MonitorSmartphone, Plus, ShieldCheck, Trash2, Users,
 } from 'lucide-react';
-import { createSupervision, submitFormResponse } from '../../../services/educationV2Api.js';
+import { createSupervision, getVisit, submitFormResponse, updateImprovement } from '../../../services/educationV2Api.js';
+import ResponseSheet, { ScoreBadge } from './ResponseSheet.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Avatar from '../../../components/dashboard/Avatar.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
@@ -10,7 +11,7 @@ import Select from '../../../components/ui/Select.jsx';
 import { Btn, Field, IconButton, Input, Segmented, Sheet, TextArea } from '../../../components/ui/Controls.jsx';
 import FormRenderer from './FormRenderer.jsx';
 import { Empty } from './shared.jsx';
-import { ar, countFields, day, progressOf, sectionsOf, toPayload, validateAnswers, visitNames } from './eduUtils.js';
+import { ar, countFields, day, progressOf, sectionsOf, toPayload, validateAnswers, visitNames, idOf } from './eduUtils.js';
 import s from './EducationV2Page.module.css';
 import f from './forms.module.css';
 
@@ -158,50 +159,97 @@ function NewVisit({ halaqas, forms, onClose, onCreated }) {
 }
 
 // ===== تفاصيل زيارة =====
-export function VisitDetail({ visit, halaqas, onClose }) {
+// زر إنجاز إجراء في خطة التحسين (المعلم صاحب الزيارة أو المشرف أو الإدارة — الخادم يتحقق)
+export function ActionToggle({ visit, action, onVisit }) {
+  const { toast } = useDialogs();
+  const [busy, setBusy] = useState(false);
+  const done = action.status === 'done';
+  const late = !done && action.dueAt && new Date(action.dueAt).getTime() < Date.parse(new Date().toDateString());
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      const fresh = await updateImprovement(visit._id, action._id, { status: done ? 'open' : 'done' });
+      onVisit?.(fresh);
+      toast(done ? 'أُعيد فتح الإجراء' : 'أُنجز الإجراء');
+    } catch (e) { toast(e.message || 'تعذر تحديث الإجراء', 'error'); }
+    setBusy(false);
+  };
+  return (
+    <button type="button" className={`${f.actionToggle} ${done ? f.actionDone : late ? f.actionLate : ''}`} aria-pressed={done} disabled={busy || !action._id} onClick={toggle}>
+      <span className={f.box} aria-hidden="true">{done && <Check size={13} strokeWidth={3} />}</span>
+      <span className={f.actionText}>{action.action}</span>
+      {action.dueAt && <small><CalendarDays size={13} aria-hidden="true" />{day(action.dueAt)}</small>}
+    </button>
+  );
+}
+
+// ===== تفاصيل زيارة (تُحدّث من الخادم عند الفتح) =====
+export function VisitDetail({ visit: initial, halaqas, onClose, onVisit }) {
+  const [visit, setVisit] = useState(initial);
+  const [response, setResponse] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    getVisit(initial._id).then((v) => alive && setVisit(v)).catch(() => {});
+    return () => { alive = false; };
+  }, [initial._id]);
+  const update = (v) => { setVisit(v); onVisit?.(v); };
   const names = visitNames(visit, halaqas);
   const [modeLabel, ModeIcon] = MODES[visit.mode] || MODES.field;
   const actions = visit.improvement || [];
   const done = actions.filter((a) => a.status === 'done').length;
+  const linked = visit.formResponse && typeof visit.formResponse === 'object' ? visit.formResponse : null;
   return (
-    <Sheet wide title={names.teacher} subtitle={`${modeLabel}${names.halaqa ? ` · ${names.halaqa}` : ''} · ${day(visit.createdAt)}`} onClose={onClose}>
-      <div className={f.detailMeta}>
-        <span><ModeIcon size={16} aria-hidden="true" />{modeLabel}</span>
-        <span><CalendarDays size={16} aria-hidden="true" />{day(visit.createdAt)}</span>
-        {visit.formResponse && <span><ClipboardCheck size={16} aria-hidden="true" />مرفق بها نموذج تقييم</span>}
-      </div>
-      {[['الملاحظات', visit.observations], ['التوصيات', visit.recommendations], ['رسالة للمعلم', visit.visibleToTeacher]].filter(([, x]) => x).map(([k, x]) => (
-        <section key={k} className={f.detailBlock}><h3>{k}</h3><p>{x}</p></section>
-      ))}
-      {visit.internalNotes && <section className={`${f.detailBlock} ${f.internalBlock}`}><h3><Lock size={14} aria-hidden="true" />ملاحظات داخلية · لا تظهر للمعلم</h3><p>{visit.internalNotes}</p></section>}
-      {actions.length > 0 && (
-        <section className={f.detailBlock}>
-          <h3>خطة التحسين · {ar(done)} من {ar(actions.length)}</h3>
-          <ul className={s.checklist}>
-            {actions.map((a, i) => <li key={i} className={a.status === 'done' ? s.done : ''}><CheckCircle2 size={16} aria-hidden="true" />{a.action}{a.dueAt && <small> · حتى {day(a.dueAt)}</small>}</li>)}
-          </ul>
-        </section>
-      )}
-      {!visit.observations && !visit.recommendations && !visit.visibleToTeacher && !actions.length && <p className={f.muted}>لا توجد ملاحظات مكتوبة لهذه الزيارة.</p>}
-    </Sheet>
+    <>
+      <Sheet wide title={names.teacher} subtitle={`${modeLabel}${names.halaqa ? ` · ${names.halaqa}` : ''} · ${day(visit.createdAt)}`} onClose={onClose}>
+        <div className={f.detailMeta}>
+          <span><ModeIcon size={16} aria-hidden="true" />{modeLabel}</span>
+          <span><CalendarDays size={16} aria-hidden="true" />{day(visit.createdAt)}</span>
+          {names.supervisor && <span><Eye size={16} aria-hidden="true" />{names.supervisor}</span>}
+        </div>
+        {visit.hasEvaluation && <p className={f.muted}><ClipboardCheck size={15} aria-hidden="true" /> مرفق بهذه الزيارة تقييم إشرافي تتابعه الإدارة.</p>}
+        {visit.formResponse && (
+          <button type="button" className={f.linkedEval} onClick={() => setResponse(idOf(visit.formResponse))}>
+            <ClipboardCheck size={20} aria-hidden="true" />
+            <span><strong>{linked?.template?.name || 'نموذج التقييم الإشرافي'}</strong><small>عرض الإجابات</small></span>
+            <ScoreBadge score={linked?.score} />
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+        )}
+        {[['الملاحظات', visit.observations], ['التوصيات', visit.recommendations], ['رسالة للمعلم', visit.visibleToTeacher]].filter(([, x]) => x).map(([k, x]) => (
+          <section key={k} className={f.detailBlock}><h3>{k}</h3><p>{x}</p></section>
+        ))}
+        {visit.internalNotes && <section className={`${f.detailBlock} ${f.internalBlock}`}><h3><Lock size={14} aria-hidden="true" />ملاحظات داخلية · لا تظهر للمعلم</h3><p>{visit.internalNotes}</p></section>}
+        {actions.length > 0 && (
+          <section className={f.detailBlock}>
+            <h3>خطة التحسين · {ar(done)} من {ar(actions.length)}</h3>
+            <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={actions.length} aria-valuenow={done} aria-label="إنجاز خطة التحسين"><i style={{ width: `${(done / actions.length) * 100}%` }} /></div>
+            <ul className={f.actionList}>{actions.map((a, i) => <li key={a._id || i}><ActionToggle visit={visit} action={a} onVisit={update} /></li>)}</ul>
+          </section>
+        )}
+        {!visit.observations && !visit.recommendations && !visit.visibleToTeacher && !actions.length && <p className={f.muted}>لا توجد ملاحظات مكتوبة لهذه الزيارة.</p>}
+      </Sheet>
+      {response && <ResponseSheet id={response} onClose={() => setResponse(null)} />}
+    </>
   );
 }
 
-export default function SupervisionTab({ role, items, halaqas, forms, onAdd }) {
+export default function SupervisionTab({ role, items, halaqas, forms, onAdd, onVisit }) {
   const [filter, setFilter] = useState('all');
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
   const canCreate = role === 'supervisor';
   const withOpen = (v) => (v.improvement || []).some((i) => i.status !== 'done');
   const shown = useMemo(() => items.filter((v) => filter === 'all' || (filter === 'open' ? withOpen(v) : v.mode === filter)), [items, filter]);
-  const teachers = new Set(items.map((v) => String(v.teacher))).size;
+  const teachers = new Set(items.map((v) => idOf(v.teacher))).size;
 
   return (
     <div className={s.stack}>
       <div className={f.supHero}>
         <div className={f.supStats}>
           <span><strong>{ar(items.length)}</strong>زيارة</span>
-          <span><strong>{ar(teachers)}</strong>معلم تمت متابعته</span>
+          {role === 'teacher'
+            ? <span><strong>{ar(items.reduce((n, v) => n + (v.improvement || []).filter((i) => i.status !== 'done').length, 0))}</strong>إجراء مفتوح</span>
+            : <span><strong>{ar(teachers)}</strong>معلم تمت متابعته</span>}
           <span><strong>{ar(items.filter(withOpen).length)}</strong>بخطة مفتوحة</span>
         </div>
         {canCreate && <Btn icon={Plus} onClick={() => setCreating(true)} disabled={!halaqas.length}>زيارة جديدة</Btn>}
@@ -216,22 +264,23 @@ export default function SupervisionTab({ role, items, halaqas, forms, onAdd }) {
       )}
       {!items.length ? (
         <Empty icon={Users} title="لا توجد زيارات إشرافية بعد" action={canCreate && halaqas.length ? <Btn icon={Plus} onClick={() => setCreating(true)}>تسجيل أول زيارة</Btn> : null}>
-          {canCreate && !halaqas.length ? 'لا توجد حلقات مسندة إليك للإشراف عليها.' : 'يسجل المشرف الزيارات الميدانية أو المتابعة أونلاين مع نموذج تقييم وخطة تحسين للمعلم.'}
+          {role === 'teacher' ? 'ستظهر هنا زيارات المشرف لحلقاتك وملاحظاته الموجهة لك وخطة التحسين.' : canCreate && !halaqas.length ? 'لا توجد حلقات مسندة إليك للإشراف عليها.' : 'يسجل المشرف الزيارات الميدانية أو المتابعة أونلاين مع نموذج تقييم وخطة تحسين للمعلم.'}
         </Empty>
       ) : shown.length ? (
         <ul className={s.list}>
           {shown.map((v) => {
             const names = visitNames(v, halaqas);
+            const who = role === 'teacher' ? names.supervisor || 'المشرف' : names.teacher;
             const actions = v.improvement || [];
             const openN = actions.filter((i) => i.status !== 'done').length;
             const [modeLabel, ModeIcon] = MODES[v.mode] || MODES.field;
             return (
               <li key={v._id}>
                 <button type="button" className={`${s.row} ${f.visitRow}`} onClick={() => setOpen(v)}>
-                  <Avatar name={names.teacher} size={44} />
+                  <Avatar name={who} size={44} />
                   <span className={s.rowMain}>
-                    <span className={s.rowTitle}><strong>{names.teacher}</strong>{actions.length > 0 && <Badge tone={openN ? 'warning' : 'success'}>{openN ? `${ar(openN)} إجراء مفتوح` : 'الخطة مكتملة'}</Badge>}</span>
-                    <span className={`${s.meta} ${f.visitMeta}`}><ModeIcon size={14} aria-hidden="true" />{modeLabel}{names.halaqa && ` · ${names.halaqa}`} · {day(v.createdAt)}{v.formResponse && <> · <ClipboardCheck size={14} aria-label="مرفق نموذج تقييم" /></>}</span>
+                    <span className={s.rowTitle}><strong>{who}</strong>{actions.length > 0 && <Badge tone={openN ? 'warning' : 'success'}>{openN ? `${ar(openN)} إجراء مفتوح` : 'الخطة مكتملة'}</Badge>}</span>
+                    <span className={`${s.meta} ${f.visitMeta}`}><ModeIcon size={14} aria-hidden="true" />{modeLabel}{names.halaqa && ` · ${names.halaqa}`} · {day(v.createdAt)}{(v.formResponse || v.hasEvaluation) && <> · <ClipboardCheck size={14} aria-label="مرفق نموذج تقييم" /></>}</span>
                   </span>
                   <ChevronLeft size={18} className={f.go} aria-hidden="true" />
                 </button>
@@ -241,7 +290,7 @@ export default function SupervisionTab({ role, items, halaqas, forms, onAdd }) {
         </ul>
       ) : <Empty icon={Eye} title="لا توجد زيارات بهذا التصنيف" />}
       {creating && <NewVisit halaqas={halaqas} forms={forms} onClose={() => setCreating(false)} onCreated={(v) => { setCreating(false); onAdd(v); setOpen(v); }} />}
-      {open && <VisitDetail visit={open} halaqas={halaqas} onClose={() => setOpen(null)} />}
+      {open && <VisitDetail visit={open} halaqas={halaqas} onClose={() => setOpen(null)} onVisit={onVisit} />}
     </div>
   );
 }

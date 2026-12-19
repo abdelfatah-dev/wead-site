@@ -13,7 +13,7 @@ import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import { Btn, Segmented } from '../../../components/ui/Controls.jsx';
 import { Empty, Skeleton } from './shared.jsx';
-import { ar, day, useHalaqas } from './eduUtils.js';
+import { ar, day, idOf, useHalaqas } from './eduUtils.js';
 import s from './EducationV2Page.module.css';
 
 const FormsTab = lazy(() => import('./FormBuilder.jsx'));
@@ -45,7 +45,7 @@ function Overview({ role, data, go }) {
     role === 'admin'
       ? { tab: 'forms', icon: ClipboardList, label: 'نماذج التقييم', value: data.forms.length, note: `${ar(data.forms.filter((x) => x.status === 'published').length)} منشور` }
       : { tab: 'evaluation', icon: ClipboardCheck, label: 'تقييماتي', value: data.forms.filter((x) => x.status === 'published' && ['pre_session', 'post_session'].includes(x.purpose)).length, note: 'نموذج متاح للتعبئة' },
-    ...(['admin', 'supervisor'].includes(role) ? [{ tab: 'supervision', icon: Eye, label: 'المتابعة الإشرافية', value: data.visits.length, note: `${ar(new Set(data.visits.map((v) => String(v.teacher))).size)} معلم` }, { tab: 'development', icon: TrendingUp, label: 'خطط التحسين', value: data.visits.reduce((n, v) => n + (v.improvement || []).filter((i) => i.status !== 'done').length, 0), note: 'إجراء مفتوح' }] : []),
+    ...(['admin', 'supervisor', 'teacher'].includes(role) ? [{ tab: 'supervision', icon: Eye, label: role === 'teacher' ? 'زياراتي الإشرافية' : 'المتابعة الإشرافية', value: data.visits.length, note: role === 'teacher' ? 'زيارة' : `${ar(new Set(data.visits.map((v) => idOf(v.teacher))).size)} معلم` }, { tab: 'development', icon: TrendingUp, label: 'خطط التحسين', value: data.visits.reduce((n, v) => n + (v.improvement || []).filter((i) => i.status !== 'done').length, 0), note: 'إجراء مفتوح' }] : []),
     ...(role === 'admin' ? [{ tab: 'automation', icon: Workflow, label: 'قواعد الأتمتة', value: data.rules.length, note: `${ar(data.rules.filter((x) => x.enabled).length)} مفعلة` }] : []),
   ];
   const attention = [
@@ -195,6 +195,7 @@ export default function EducationV2Page() {
   const [tab, setTab] = useState('overview');
   const [reload, setReload] = useState(0);
   const staff = ['admin', 'supervisor'].includes(role);
+  const seesVisits = staff || role === 'teacher';
 
   useEffect(() => {
     let alive = true;
@@ -202,13 +203,13 @@ export default function EducationV2Page() {
       listening: getListening().catch(() => []),
       forms: getForms(),
       ...(role === 'admin' ? { rules: getAutomationRules(), runs: getAutomationFollowUp() } : {}),
-      ...(staff ? { visits: getSupervision() } : {}),
+      ...(seesVisits ? { visits: getSupervision() } : {}),
     };
     Promise.all(Object.entries(jobs).map(([k, p]) => p.then((v) => [k, Array.isArray(v) ? v : []])))
       .then((rows) => { if (alive) { setData({ ...EMPTY, ...Object.fromEntries(rows) }); setState('ready'); } })
       .catch((e) => { if (alive) { setError(e.message || 'تعذر تحميل البيانات'); setState('error'); } });
     return () => { alive = false; };
-  }, [role, staff, reload]);
+  }, [role, seesVisits, reload]);
 
   const halaqas = useHalaqas().list;
   const ready = state === 'ready';
@@ -217,10 +218,11 @@ export default function EducationV2Page() {
     { value: 'listening', label: 'الاستماع', icon: Headphones, count: ready ? ar(data.listening.length) : undefined },
     ...(role === 'admin' ? [{ value: 'forms', label: 'النماذج', icon: ClipboardList, count: ready ? ar(data.forms.length) : undefined }] : []),
     { value: 'evaluation', label: 'تقييم المعلم', icon: ClipboardCheck },
-    ...(staff ? [{ value: 'supervision', label: 'الإشراف', icon: Eye, count: ready ? ar(data.visits.length) : undefined }] : []),
+    ...(seesVisits ? [{ value: 'supervision', label: role === 'teacher' ? 'زياراتي' : 'الإشراف', icon: Eye, count: ready ? ar(data.visits.length) : undefined }] : []),
     { value: 'development', label: 'تطوير المعلمين', icon: TrendingUp },
     ...(role === 'admin' ? [{ value: 'automation', label: 'الأتمتة', icon: Workflow, count: ready && data.runs.length ? ar(data.runs.length) : undefined }] : []),
-  ], [data, role, staff, ready]);
+  ], [data, role, seesVisits, ready]);
+  const replaceVisit = useCallback((v) => setData((d) => ({ ...d, visits: d.visits.map((x) => (x._id === v._id ? v : x)) })), []);
   const retry = useCallback(() => { setState('loading'); setReload((n) => n + 1); }, []);
 
   return (
@@ -253,8 +255,8 @@ export default function EducationV2Page() {
           <Suspense fallback={<Skeleton />}>
             {tab === 'forms' && role === 'admin' && <FormsTab items={data.forms} onChange={(forms) => setData((d) => ({ ...d, forms }))} />}
             {tab === 'evaluation' && <EvaluationTab role={role} forms={data.forms} halaqas={halaqas} />}
-            {tab === 'supervision' && staff && <SupervisionTab role={role} items={data.visits} halaqas={halaqas} forms={data.forms} onAdd={(v) => setData((d) => ({ ...d, visits: [v, ...d.visits] }))} />}
-            {tab === 'development' && <DevelopmentTab role={role} visits={data.visits} halaqas={halaqas} />}
+            {tab === 'supervision' && seesVisits && <SupervisionTab role={role} items={data.visits} halaqas={halaqas} forms={data.forms} onAdd={(v) => setData((d) => ({ ...d, visits: [v, ...d.visits] }))} onVisit={replaceVisit} />}
+            {tab === 'development' && <DevelopmentTab role={role} visits={data.visits} halaqas={halaqas} onVisit={replaceVisit} />}
           </Suspense>
         )}
         {state === 'ready' && tab === 'automation' && role === 'admin' && <Automation rules={data.rules} runs={data.runs} onRules={(rules) => setData((d) => ({ ...d, rules }))} />}

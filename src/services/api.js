@@ -246,6 +246,7 @@ export const openSession = (halaqa, date) => requestRaw('/sessions', withBody('P
 export const getSession = (id) => request(`/sessions/${id}`);
 export const updateSession = (id, body) => request(`/sessions/${id}`, withBody('PATCH', body));
 export const saveAttendance = (id, records) => request(`/sessions/${id}/attendance`, withBody('PUT', { records }));
+export const recordArrival = (id, student, attendance) => request(`/sessions/${id}/arrivals`, withBody('POST', { student, ...(attendance ? { attendance } : {}) }));
 export const saveStudentRecord = (id, studentId, body) => request(`/sessions/${id}/students/${studentId}`, withBody('PUT', body));
 export const assignBulkHomework = (id, body) => requestRaw(`/sessions/${id}/homework`, withBody('POST', body));
 export const checkHomework = (id, body) => request(`/homework/${id}`, withBody('PATCH', body));
@@ -321,6 +322,9 @@ export const markProgramUnit = (id, unitId, done) => request(`/programs/${id}/pl
 export const createProgramGroup = (id, body) => request(`/programs/${id}/groups`, withBody('POST', body));
 export const updateProgramGroup = (id, groupId, body) => request(`/programs/${id}/groups/${groupId}`, withBody('PATCH', body));
 export const addEnrollments = (id, body) => request(`/programs/${id}/enrollments`, withBody('POST', body));
+export const getMyTraining = () => request('/programs/my-training');
+export const addProgramParticipants = (id, users) => requestRaw(`/programs/${id}/participants`, withBody('POST', { users }));
+export const updateProgramParticipant = (id, memberId, body) => request(`/programs/${id}/participants/${memberId}`, withBody('PATCH', body));
 export const bulkEnrollments = (id, body) => request(`/programs/${id}/enrollments/bulk`, withBody('POST', body));
 export const getParentPrograms = () => request('/parent/programs');
 export const requestProgram = (id, body) => requestRaw(`/parent/programs/${id}/requests`, withBody('POST', body));

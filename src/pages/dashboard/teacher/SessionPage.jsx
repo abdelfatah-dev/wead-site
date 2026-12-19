@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Lock, RefreshCw, Users } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Lock, RefreshCw, Users } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -8,12 +8,12 @@ import Modal from '../../../components/dashboard/Modal.jsx';
 import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
 import PortionInput from '../../../components/edu/PortionInput.jsx';
 import {
-  assignBulkHomework, getSession, saveAttendance, saveStudentRecord, updateSession,
+  assignBulkHomework, getSession, recordArrival, saveAttendance, saveStudentRecord, updateSession,
 } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
 import { portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, formatDay, portionSummary,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, formatDay, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
@@ -55,6 +55,19 @@ export default function SessionPage() {
   ), [data]);
   const effective = { ...savedAttendance, ...attendance };
   const attDirty = Object.entries(attendance).some(([id, value]) => savedAttendance[id] !== value);
+  const [arriving, setArriving] = useState('');
+  // تسجيل وصول فردي موثّق (وقت الخادم) — يُستخدم في ترتيب «أول الحاضرين»
+  const markArrival = async (studentId) => {
+    setArriving(studentId);
+    try {
+      const { record } = await recordArrival(data.session._id, studentId);
+      setData((d) => ({ ...d, students: d.students.map((row) => (row.student._id === studentId ? { ...row, record: { ...(row.record || {}), ...record } } : row)) }));
+      setAttendance((a) => { const next = { ...a }; delete next[studentId]; return next; });
+    } catch (err) {
+      setAttState({ status: 'error', message: err.message });
+    }
+    setArriving('');
+  };
 
   // تحذير قبل مغادرة الصفحة مع وجود تعديلات غير محفوظة
   useEffect(() => {
@@ -165,6 +178,10 @@ export default function SessionPage() {
   };
 
   const done = session.status === 'completed';
+  const liveArrival = canEdit && session.status === 'open' && session.day === todayDay();
+  const arrivalOrder = new Map(students.filter((row) => row.record?.arrivedAt)
+    .sort((a, b) => new Date(a.record.arrivedAt) - new Date(b.record.arrivedAt))
+    .map((row, index) => [row.student._id, (index + 1).toLocaleString('ar-EG')]));
   const attStateClass = attDirty ? edu.dirty : attState.status === 'saved' ? edu.saved : attState.status === 'error' ? edu.error : '';
 
   return (
@@ -205,6 +222,7 @@ export default function SessionPage() {
             <Users size={16} aria-hidden="true" />الباقي حاضر
           </button>
         )}>
+          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />سجّل «وصل الآن» لحظة دخول كل طالب؛ يُحفظ الوقت من الخادم ويُستخدم في ترتيب «أول الحاضرين».</p>}
           {current.length ? (
             <div>
               {current.map((row) => (
@@ -212,6 +230,16 @@ export default function SessionPage() {
                   <span className={s.attName}>
                     <strong>{row.student.fullName}</strong>
                     {!row.student.inHalaqa && <small>انتقل من الحلقة</small>}
+                    {row.record?.arrivedAt ? (
+                      <span className={s.arrived} title="وقت الوصول الموثّق">
+                        <span className={s.arrivedNo}>{arrivalOrder.get(row.student._id)}</span>
+                        {new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+                      </span>
+                    ) : liveArrival && (
+                      <button type="button" className={s.arriveBtn} disabled={arriving === row.student._id} onClick={() => markArrival(row.student._id)}>
+                        <Clock size={15} aria-hidden="true" />{arriving === row.student._id ? '…' : 'وصل الآن'}
+                      </button>
+                    )}
                   </span>
                   <ChoiceGroup label={`حضور ${row.student.fullName}`} options={ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES}
                     value={effective[row.student._id] ?? null} disabled={!canEdit} compact
