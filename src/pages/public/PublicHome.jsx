@@ -112,7 +112,7 @@ export default function PublicHome() {
 
   return (
     <div className={s.page}>
-      <a href="#main" className={s.skip}>انتقل إلى المحتوى</a>
+      <a href="#main" className={s.skip} data-print="hide">انتقل إلى المحتوى</a>
       <header className={s.topbar}>
         <div className={s.container}>
           <a href="#top" className={s.brand} aria-label="مركز واعد — أعلى الصفحة">

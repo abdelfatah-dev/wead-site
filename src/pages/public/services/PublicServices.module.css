@@ -155,5 +155,12 @@
   .skeletonGrid i { animation: none; }
 }
 @media print {
-  .switcher, .footer, .serviceActions { display: none; }
+  .switcher, .footer, .serviceActions, .crumbs { display: none; }
+  .main { padding: 0; }
+  .serviceHead { padding: 0 0 8pt; align-items: center; }
+  .serviceHead h1 { font-size: 18pt; }
+  .serviceHead p { font-size: 10pt; }
+  .printBrand { display: flex !important; align-items: center; justify-content: space-between; gap: 12pt; padding-bottom: 8pt; margin-bottom: 10pt; border-bottom: 1.5pt solid #0c4d61; font-size: 9.5pt; color: #4b6268; }
+  .printBrand img { height: 30pt; width: auto; }
+  .printBrand strong { color: #0c4d61; font-size: 11pt; }
 }

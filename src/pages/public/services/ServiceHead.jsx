@@ -16,7 +16,7 @@ export default function ServiceHead({ kind, children }) {
   }, [kind]);
   return (
     <>
-      <nav className={s.switcher} aria-label="الخدمات">
+      <nav className={s.switcher} aria-label="الخدمات" data-print="hide">
         <div className={h.container}>
           <div className={s.switcherTrack} ref={track}>
             {shown.map((k) => {
@@ -35,7 +35,7 @@ export default function ServiceHead({ kind, children }) {
             <p className={s.serviceDesc}>{META[kind][2]}</p>
           </div>
         </div>
-        {children && <div className={s.serviceActions}>{children}</div>}
+        {children && <div className={s.serviceActions} data-print="hide">{children}</div>}
       </header>
     </>
   );

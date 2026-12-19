@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Clock, Headphones, LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
 import logo from '../../../assets/logo.png';
 import { AudioPlayerProvider } from '../../../context/AudioPlayerContext.jsx';
@@ -28,6 +28,7 @@ const TOOLS = {
 export function ServicesLayout() {
   const [keys, setKeys] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
   const loggedIn = hasSession();
   useEffect(() => {
     getPublicSite()
@@ -39,8 +40,8 @@ export function ServicesLayout() {
   return (
     <AudioPlayerProvider>
       <div className={`${h.page} ${s.page}`}>
-        <a href="#main" className={h.skip}>انتقل إلى المحتوى</a>
-        <header className={h.topbar}>
+        <a href="#main" className={h.skip} data-print="hide">انتقل إلى المحتوى</a>
+        <header className={h.topbar} data-print="hide">
           <div className={h.container}>
             <Link to="/" className={h.brand} aria-label="مركز واعد — الصفحة الرئيسية">
               <img src={logo} alt="واعد" width="110" height="56" />
@@ -61,6 +62,10 @@ export function ServicesLayout() {
           </div>
         </header>
 
+        <div className={`${h.container} ${s.printBrand}`} data-print="only">
+          <span><img src={logo} alt="" /> <strong>خدمات مركز واعد</strong></span>
+          <span dir="ltr">{window.location.host}{pathname}</span>
+        </div>
         <main id="main" className={s.main}>
           <Outlet context={{ keys, shown }} />
         </main>

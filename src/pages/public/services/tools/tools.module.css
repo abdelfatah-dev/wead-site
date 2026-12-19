@@ -245,9 +245,17 @@
   .dial, .progress i, .dhikr, .counterBtn circle:last-child, .ringFill, .ring circle:last-child, .bead, .counterBtn, .dhikrText { transition: none; }
 }
 @media print {
-  .rowBetween, .hint { display: none; }
-  .tableWrap { border: 0; overflow: visible; }
-  .nextCard { display: none; }
+  .rowBetween, .nextCard { display: none; }
+  .stack { gap: 6pt; }
+  .tableWrap { border: 0; border-radius: 0; overflow: visible; background: none; }
+  .table { font-size: 10.5pt; }
+  .table caption { padding: 0 0 6pt; font-size: 13pt; color: #0c4d61; }
+  .table th, .table td { padding: 4.5pt 5pt; border-top: .75pt solid #d5e1e3; }
+  .table thead th { position: static; background: #0c4d61; color: #fff; font-size: 10pt; }
+  .table tbody tr:nth-child(even) { background: #f4f8f8; }
+  .table tbody th { font-weight: 700; }
+  .rowToday { background: #fdf3d6 !important; }
+  .hint { font-size: 8.5pt; color: #6b8187; margin: 4pt 0 0; }
 }
 
 .tapHint { position: relative; font-size: 18px; font-weight: 800; line-height: 1.6; }

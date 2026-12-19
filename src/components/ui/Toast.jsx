@@ -30,6 +30,7 @@ export default function Toast({ toast, onDone, duration = 5000 }) {
   return (
     <div
       className={`${styles.toast} ${styles[type]} ${toast.onClick ? styles.actionable : ''} ${paused ? styles.paused : ''}`}
+      data-print="hide"
       role={type === 'error' ? 'alert' : 'status'}
       onClick={toast.onClick ? open : undefined}
       onPointerEnter={() => setPauseState({ toast, paused: true })}

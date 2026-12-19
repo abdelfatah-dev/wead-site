@@ -186,7 +186,7 @@ export function Sheet({ title, subtitle, onClose, footer, wide, children }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; previous?.focus?.(); };
   }, []);
   return createPortal(
-    <div className={c.sheetBackdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={c.sheetBackdrop} data-print="hide" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className={join(c.sheet, wide && c.wide)} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <span className={c.grabber} aria-hidden="true" />
         <header className={c.sheetHead}>

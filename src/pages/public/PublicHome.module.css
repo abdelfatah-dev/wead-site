@@ -204,3 +204,5 @@ a.contactCard:hover { border-color: var(--color-teal); }
   .topActions .btnPrimary { padding: 0 10px; font-size: 13px; }
   .brand img { height: 36px; }
 }
+
+@media print { .container { max-width: none; padding-inline: 0; } .page { background: #fff !important; min-height: 0; } }
