@@ -28,6 +28,50 @@ const clock = (sec) => {
 const globalAyah = (surah, ayah) => SURAHS.slice(0, surah - 1).reduce((n, x) => n + x[1], 0) + ayah;
 const urlFor = (edition, surah, ayah) => `https://cdn.islamic.network/quran/audio/128/${edition}/${globalAyah(surah, ayah)}.mp3`;
 const ayahsOf = (surah) => SURAHS[surah - 1]?.[1] || 1;
+// مدد الآيات من بيانات الملف (metadata فقط عبر preload=metadata) — لا يُنزَّل الصوت كاملًا.
+// المدة تُحفظ في الذاكرة لكل رابط؛ الفشل يُسجَّل null فلا نعرض مدة مخترعة.
+const durations = new Map();
+const PROBE_TIMEOUT = 15000;
+function probeDuration(url) {
+  if (durations.has(url)) return Promise.resolve(durations.get(url));
+  return new Promise((resolve) => {
+    const a = new Audio();
+    let timer = null;
+    const done = (v) => {
+      clearTimeout(timer);
+      a.onloadedmetadata = null; a.onerror = null;
+      a.removeAttribute('src'); a.load();
+      durations.set(url, v);
+      resolve(v);
+    };
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => done(Number.isFinite(a.duration) && a.duration > 0 ? a.duration : null);
+    a.onerror = () => done(null);
+    timer = setTimeout(() => done(null), PROBE_TIMEOUT);
+    a.src = url;
+  });
+}
+const rangeOf = (t) => Array.from({ length: t.toAyah - t.fromAyah + 1 }, (_, i) => t.fromAyah + i);
+const sum = (list) => list.reduce((n, x) => n + x, 0);
+
+// موضع الجلسة كاملة: (الدورات السابقة) + (الآيات السابقة في الدورة) + موضع الآية الحالية
+function sessionOf(track, time, round) {
+  if (!track) return null;
+  const ayahs = rangeOf(track);
+  const durs = ayahs.map((n) => durations.get(urlFor(track.edition, track.surah, n)));
+  const known = durs.filter((d) => Number.isFinite(d)).length;
+  const failed = durs.some((d) => d === null);
+  const idx = track.ayah - track.fromAyah;
+  const count = ayahs.length * track.repeats;
+  const position = (round - 1) * ayahs.length + idx;
+  // نسبة تقريبية حسب عدد الآيات فقط لشريط العرض أثناء حساب المدة (بدون أرقام وقت)
+  const ratio = Math.min(1, (position + (time.total ? time.now / time.total : 0)) / count);
+  if (known !== ayahs.length) return { complete: false, failed, known, total: ayahs.length, ratio, durs };
+  const roundDur = sum(durs);
+  const elapsed = (round - 1) * roundDur + sum(durs.slice(0, idx)) + Math.min(time.now, durs[idx]);
+  return { complete: true, elapsed, duration: roundDur * track.repeats, roundDur, ratio: elapsed / (roundDur * track.repeats), durs };
+}
+
 const readSpeed = () => { const v = Number(localStorage.getItem(SPEED_KEY)); return SPEEDS.includes(v) ? v : 1; };
 const normalize = (next) => {
   const count = ayahsOf(next.surah);
@@ -49,16 +93,18 @@ export function AudioPlayerProvider({ children }) {
   const [round, setRound] = useState(1);
   const [expanded, setExpanded] = useState(false);
   const speedRef = useRef(speed);
+  const [durTick, setDurTick] = useState(0);
 
-  const load = useCallback((next, autoplay = true) => {
+  const load = useCallback((next, autoplay = true, startAt = 0) => {
     const a = audio.current;
     trackRef.current = next;
     setTrack(next);
-    setTime({ now: 0, total: 0 });
+    setTime({ now: startAt, total: 0 });
     a.src = urlFor(next.edition, next.surah, next.ayah);
     a.playbackRate = speedRef.current;
     a.defaultPlaybackRate = speedRef.current;
-    if (!autoplay) return Promise.resolve();
+    if (startAt > 0) a.addEventListener('loadedmetadata', () => { a.currentTime = startAt; }, { once: true });
+    if (!autoplay) { setStatus('paused'); return Promise.resolve(); }
     setStatus('loading');
     return a.play().then(() => {
       a.playbackRate = speedRef.current;
@@ -83,7 +129,11 @@ export function AudioPlayerProvider({ children }) {
     const a = audio.current;
     const on = {
       timeupdate: () => setTime({ now: a.currentTime, total: Number.isFinite(a.duration) ? a.duration : 0 }),
-      durationchange: () => setTime((t) => ({ ...t, total: Number.isFinite(a.duration) ? a.duration : 0 })),
+      durationchange: () => {
+        const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
+        if (d && a.currentSrc && !Number.isFinite(durations.get(a.currentSrc))) { durations.set(a.currentSrc, d); setDurTick((n) => n + 1); }
+        setTime((x) => ({ ...x, total: d }));
+      },
       waiting: () => setStatus('loading'),
       playing: () => setStatus('playing'),
       play: () => setStatus((x) => (x === 'loading' ? x : 'playing')),
@@ -149,7 +199,42 @@ export function AudioPlayerProvider({ children }) {
     try { localStorage.setItem(SPEED_KEY, String(v)); } catch { /* غير متاح */ }
   }, []);
 
-  const seek = useCallback((sec) => { if (audio.current.duration) audio.current.currentTime = sec; }, []);
+  // جمع مدد آيات الجلسة الحالية تدريجيًا (٣ طلبات metadata متزامنة كحد أقصى)
+  const rangeKey = track ? `${track.edition}|${track.surah}|${track.fromAyah}|${track.toAyah}` : '';
+  useEffect(() => {
+    if (!rangeKey) return undefined;
+    const [edition, surah, from, to] = rangeKey.split('|');
+    const urls = rangeOf({ fromAyah: Number(from), toAyah: Number(to) }).map((n) => urlFor(edition, Number(surah), n)).filter((u) => !durations.has(u));
+    let alive = true;
+    let i = 0;
+    const worker = async () => {
+      while (alive && i < urls.length) {
+        const url = urls[i++];
+        await probeDuration(url);
+        if (alive) setDurTick((n) => n + 1);
+      }
+    };
+    Promise.all([worker(), worker(), worker()]);
+    return () => { alive = false; };
+  }, [rangeKey]);
+
+  const session = useMemo(() => sessionOf(track, time, round), [track, time, round, durTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // التنقل في الجلسة كاملة: يحدد الدورة والآية والموضع داخلها
+  const seek = useCallback((pos) => {
+    const t = trackRef.current;
+    const info = sessionOf(t, { now: audio.current.currentTime, total: audio.current.duration }, roundRef.current);
+    if (!t || !info?.complete) return;
+    const clamped = Math.max(0, Math.min(info.duration - 0.05, pos));
+    const r = Math.min(t.repeats - 1, Math.floor(clamped / info.roundDur));
+    let rest = clamped - r * info.roundDur;
+    let idx = 0;
+    while (idx < info.durs.length - 1 && rest >= info.durs[idx]) { rest -= info.durs[idx]; idx += 1; }
+    if (r + 1 !== roundRef.current) { roundRef.current = r + 1; setRound(r + 1); }
+    const ayah = t.fromAyah + idx;
+    if (ayah === t.ayah && audio.current.getAttribute('src')) { audio.current.currentTime = rest; return; }
+    load({ ...t, ayah }, !audio.current.paused, rest);
+  }, [load]);
 
   // أزرار وسائط النظام (شاشة القفل وسماعات البلوتوث)
   useEffect(() => {
@@ -174,13 +259,13 @@ export function AudioPlayerProvider({ children }) {
       {track && (
         <>
           <MiniPlayer
-            track={track} status={status} time={time} speed={speed} round={round}
+            track={track} status={status} session={session} speed={speed} round={round}
             onToggle={toggle} onPrev={() => jump(track.ayah - 1)} onNext={() => jump(track.ayah + 1)}
             onSeek={seek} onExpand={() => setExpanded(true)} onClose={stop} onSpeed={setSpeed}
           />
           {expanded && (
             <ExpandedPlayer
-              track={track} status={status} time={time} speed={speed} round={round}
+              track={track} status={status} session={session} speed={speed} round={round}
               onToggle={toggle} onJump={jump} onSeek={seek} onSpeed={setSpeed} onPlay={play}
               onClose={() => setExpanded(false)}
             />
@@ -201,11 +286,38 @@ function PlayButton({ status, onToggle, big }) {
   );
 }
 
-function MiniPlayer({ track, status, time, speed, round, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
-  const pct = time.total ? (time.now / time.total) * 100 : 0;
+// شريط الجلسة: الوقت المنقضي والمتبقي والمدة الكلية بالزمن الفعلي حسب السرعة
+function Timeline({ session, speed, onSeek, onDark, full }) {
+  if (!session) return null;
+  if (!session.complete) {
+    const note = session.failed ? 'المدة الكلية غير متاحة' : `جاري حساب المدة ${ar(session.known)}/${ar(session.total)}`;
+    return (
+      <div className={full ? s.seek : s.miniSeek}>
+        <div className={`${s.track} ${onDark ? s.trackDark : ''}`} role="progressbar" aria-label="تقدم الجلسة" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(session.ratio * 100)}><i style={{ width: `${session.ratio * 100}%` }} /></div>
+        <div className={s.times}><span className={s.pending}>{note}</span></div>
+      </div>
+    );
+  }
+  const real = (sec) => sec / speed;
+  const elapsed = clock(real(session.elapsed));
+  const remaining = clock(real(session.duration - session.elapsed));
+  return (
+    <div className={full ? s.seek : s.miniSeek}>
+      <Slider onDark={onDark} label="موضع التلاوة في الجلسة" min={0} max={session.duration} step={0.1} value={session.elapsed} valueText={`${elapsed} من ${clock(real(session.duration))}`} onChange={onSeek} />
+      <div className={s.times}>
+        <span dir="ltr">{elapsed}</span>
+        {full && <span className={s.totalTime}>المدة {clock(real(session.duration))}{speed !== 1 ? ` · ${ar(speed)}×` : ''}</span>}
+        <span dir="ltr" aria-label={`المتبقي ${remaining}`}>-{remaining}</span>
+      </div>
+    </div>
+  );
+}
+
+function MiniPlayer({ track, status, session, speed, round, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
+  const pct = (session?.ratio || 0) * 100;
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
   return (
-    <aside className={s.mini} aria-label="مشغل القرآن">
+    <aside className={s.mini} aria-label="مشغل القرآن" data-print="hide">
       <div className={s.miniProgress} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
       <button type="button" className={s.miniInfo} onClick={onExpand} aria-label="فتح المشغل الكامل">
         <span className={s.badge} aria-hidden="true">{ar(track.ayah)}</span>
@@ -214,14 +326,11 @@ function MiniPlayer({ track, status, time, speed, round, onToggle, onPrev, onNex
           <small>
             {status === 'error' ? <span className={s.errText}>تعذر تحميل التلاوة</span> : status === 'loading' ? 'جاري التحميل…' : track.reciterName || track.edition}
             {track.repeats > 1 && <span className={s.repeatTag}><Repeat size={12} aria-hidden="true" />{ar(round)}/{ar(track.repeats)}</span>}
+            {session?.complete && <span className={s.miniClock}>{clock(session.elapsed / speed)} / {clock(session.duration / speed)}</span>}
           </small>
         </span>
       </button>
-      <div className={s.miniSeek}>
-        <span dir="ltr">{clock(time.now)}</span>
-        <Slider onDark label="موضع التشغيل" min={0} max={time.total || 1} step={0.1} value={time.now} valueText={clock(time.now)} disabled={!time.total} onChange={onSeek} />
-        <span dir="ltr">{clock(time.total)}</span>
-      </div>
+      <Timeline session={session} speed={speed} onSeek={onSeek} onDark />
       <div className={s.miniControls}>
         <IconButton icon={SkipForward} label="الآية السابقة" variant="onDark" className={s.hideXs} onClick={onPrev} />
         <PlayButton status={status} onToggle={onToggle} />
@@ -234,7 +343,7 @@ function MiniPlayer({ track, status, time, speed, round, onToggle, onPrev, onNex
   );
 }
 
-function ExpandedPlayer({ track, status, time, speed, round, onToggle, onJump, onSeek, onSpeed, onPlay, onClose }) {
+function ExpandedPlayer({ track, status, session, speed, round, onToggle, onJump, onSeek, onSpeed, onPlay, onClose }) {
   const [reciters, setReciters] = useState(null);
   const [draft, setDraft] = useState({ edition: track.edition, surah: track.surah, fromAyah: track.fromAyah, toAyah: track.toAyah, repeats: track.repeats });
   const [tab, setTab] = useState('now');
@@ -261,7 +370,7 @@ function ExpandedPlayer({ track, status, time, speed, round, onToggle, onJump, o
 
   return (
     <div className={s.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section ref={ref} className={s.panel} role="dialog" aria-modal="true" aria-label="المشغل الكامل" tabIndex={-1}>
+      <section ref={ref} className={s.panel} data-print="hide" role="dialog" aria-modal="true" aria-label="المشغل الكامل" tabIndex={-1}>
         <span className={s.grabber} aria-hidden="true" />
         <header className={s.panelHead}>
           <IconButton icon={ChevronDown} label="تصغير المشغل" variant="ghost" onClick={onClose} />
@@ -277,7 +386,7 @@ function ExpandedPlayer({ track, status, time, speed, round, onToggle, onJump, o
             <div className={s.cover} aria-hidden="true"><span>{ar(track.ayah)}</span></div>
             <div className={s.nowText}>
               <h2>سورة {surahName(track.surah)}</h2>
-              <p>الآية {ar(track.ayah)} · {track.reciterName || track.edition}</p>
+              <p>الآية {ar(track.ayah)} من {ar(track.fromAyah)}–{ar(track.toAyah)} · {track.reciterName || track.edition}</p>
               {track.repeats > 1 && <p className={s.roundLine}><Repeat size={14} aria-hidden="true" /> التكرار {ar(round)} من {ar(track.repeats)}</p>}
             </div>
             {status === 'error' && (
@@ -287,10 +396,7 @@ function ExpandedPlayer({ track, status, time, speed, round, onToggle, onJump, o
                 <button type="button" onClick={onToggle}>إعادة المحاولة</button>
               </div>
             )}
-            <div className={s.seek}>
-              <Slider label="موضع التشغيل" min={0} max={time.total || 1} step={0.1} value={time.now} valueText={clock(time.now)} disabled={!time.total} onChange={onSeek} />
-              <div className={s.times}><span dir="ltr">{clock(time.now)}</span><span dir="ltr">{clock(time.total)}</span></div>
-            </div>
+            <Timeline full session={session} speed={speed} onSeek={onSeek} />
             <div className={s.controls}>
               <IconButton icon={SkipForward} label="الآية السابقة" size={22} onClick={() => onJump(track.ayah - 1)} />
               <PlayButton big status={status} onToggle={onToggle} />
