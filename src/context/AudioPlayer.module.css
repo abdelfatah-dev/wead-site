@@ -171,3 +171,6 @@
   .eq i, .spin { animation: none; }
   .miniProgress i { transition: none; }
 }
+/* واجب الاستماع (Phase 07a) */
+.assignTag { flex: none; padding: 1px 8px; border-radius: 99px; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 700; }
+.assignWarn { background: rgba(255, 201, 179, .22); color: #ffd9c9; }

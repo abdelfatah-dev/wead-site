@@ -1,4 +1,5 @@
 import {
+  Headphones,
   MessagesSquare,
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
@@ -28,6 +29,7 @@ export const NAV_ITEMS = [
   // الطالب
   { key: 'my-homework', label: 'واجباتي', to: '/dashboard/homework', icon: ClipboardList, ready: true, roles: STUDENT },
   { key: 'my-progress', label: 'حفظي وتقدمي', to: '/dashboard/progress', icon: TrendingUp, ready: true, roles: STUDENT },
+  { key: 'my-listening', label: 'واجبات الاستماع', to: '/dashboard/listening', icon: Headphones, ready: true, roles: ['student', 'parent'] },
   { key: 'notifications', label: 'الإشعارات', to: '/dashboard/notifications', icon: Bell, ready: true, roles: [...PARENT, ...STUDENT] },
   // المعلم والمشرف (labels: تسمية مختلفة حسب الدور)
   { key: 'edu-halaqas', label: 'حلقاتي', labels: { supervisor: 'الحلقات' }, to: '/dashboard/halaqas', icon: BookOpenCheck, ready: true, roles: EDUCATORS },

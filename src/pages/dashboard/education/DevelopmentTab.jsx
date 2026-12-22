@@ -10,6 +10,7 @@ import Select from '../../../components/ui/Select.jsx';
 import { Btn, Field, Segmented, Sheet, Slider, TextArea } from '../../../components/ui/Controls.jsx';
 import { DELIVERY, PROGRAM_STATUS, datesText } from '../programs/programLabels.js';
 import { ActionToggle, VisitDetail } from './SupervisionTab.jsx';
+import { MoreButton } from './ListeningCard.jsx';
 import { Empty, Skeleton } from './shared.jsx';
 import { ar, day, idOf, visitNames } from './eduUtils.js';
 import s from './EducationV2Page.module.css';
@@ -262,7 +263,7 @@ function MyTraining() {
   );
 }
 
-export default function DevelopmentTab({ role, visits, halaqas, onVisit }) {
+export default function DevelopmentTab({ role, visits, halaqas, onVisit, more }) {
   const [view, setView] = useState('plans');
   return (
     <div className={s.stack}>
@@ -271,6 +272,7 @@ export default function DevelopmentTab({ role, visits, halaqas, onVisit }) {
         { value: 'training', label: role === 'admin' ? 'البرامج التدريبية' : 'برامجي التدريبية', icon: GraduationCap },
       ]} />
       {view === 'plans' ? <Plans role={role} visits={visits} halaqas={halaqas} onVisit={onVisit} /> : role === 'admin' ? <AdminTraining /> : <MyTraining />}
+      {view === 'plans' && more?.hasMore && <><p className={f.muted}>الخطط مبنية على الزيارات المحملة؛ حمّل زيارات أقدم لإظهار إجراءاتها.</p><MoreButton list={more} /></>}
     </div>
   );
 }

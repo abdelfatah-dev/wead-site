@@ -331,3 +331,8 @@
   .programTools > a, .programTools > button { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .member, .memberSave { animation: none; } .linkedEval, .actionToggle { transition: none; } }
+
+/* Phase 07a: واجبات الاستماع و«عرض المزيد» */
+.listenRow { align-items: center; }
+.more { display: flex; justify-content: center; padding-top: 4px; }
+@media (max-width: 560px) { .listenRow > button { width: 100%; } }

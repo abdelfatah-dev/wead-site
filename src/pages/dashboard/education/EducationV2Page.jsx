@@ -1,14 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, CheckCircle2, ClipboardCheck, ClipboardList, Eye, FileText, Headphones, History, Info, LayoutGrid,
-  Play, RefreshCw, TrendingUp, Workflow, Zap,
+  Clock, RefreshCw, TrendingUp, Workflow, Zap,
 } from 'lucide-react';
 import {
-  getAutomationFollowUp, getAutomationRules, getForms, getListening, getSupervision, updateAutomationRule,
+  getAutomationFollowUp, getAutomationRules, getForms, getSupervision, listListening, updateAutomationRule,
 } from '../../../services/educationV2Api.js';
 import { getUserRole } from '../../../services/api.js';
-import { surahName } from '../../../utils/quran.js';
-import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import { Btn, Segmented } from '../../../components/ui/Controls.jsx';
@@ -20,6 +19,7 @@ const FormsTab = lazy(() => import('./FormBuilder.jsx'));
 const EvaluationTab = lazy(() => import('./EvaluationTab.jsx'));
 const SupervisionTab = lazy(() => import('./SupervisionTab.jsx'));
 const DevelopmentTab = lazy(() => import('./DevelopmentTab.jsx'));
+const ListeningTab = lazy(() => import('./ListeningTab.jsx'));
 
 const EVENTS = {
   'session.completed': 'اكتمال جلسة', 'student_report.approved': 'اعتماد تقرير طالب', 'attendance.completed': 'اكتمال التحضير',
@@ -31,27 +31,20 @@ const ACTIONS = {
 };
 const RUN_STATUS = { pending: ['بانتظار التنفيذ', 'info'], running: ['قيد التنفيذ', 'info'], failed: ['فشل', 'danger'], succeeded: ['نجح', 'success'] };
 
-function listeningState(x) {
-  if (x.completedAt || x.completedRepeats >= x.repeats) return ['مكتمل', 'success', 'done'];
-  if (x.dueAt && new Date(x.dueAt) < new Date()) return ['متأخر', 'danger', 'active'];
-  if (x.completedRepeats > 0 || x.currentTime > 0) return ['قيد الاستماع', 'info', 'active'];
-  return ['لم يبدأ', 'neutral', 'active'];
-}
-
 // ===== نظرة عامة =====
 function Overview({ role, data, go }) {
   const tiles = [
-    { tab: 'listening', icon: Headphones, label: 'واجبات الاستماع', value: data.listening.length, note: `${ar(data.listening.filter((x) => listeningState(x)[2] === 'done').length)} مكتمل` },
+    { tab: 'listening', icon: Headphones, label: 'واجبات الاستماع الجارية', value: data.listening.active, note: `${ar(data.listening.completed)} مكتمل` },
     role === 'admin'
       ? { tab: 'forms', icon: ClipboardList, label: 'نماذج التقييم', value: data.forms.length, note: `${ar(data.forms.filter((x) => x.status === 'published').length)} منشور` }
       : { tab: 'evaluation', icon: ClipboardCheck, label: 'تقييماتي', value: data.forms.filter((x) => x.status === 'published' && ['pre_session', 'post_session'].includes(x.purpose)).length, note: 'نموذج متاح للتعبئة' },
     ...(['admin', 'supervisor', 'teacher'].includes(role) ? [{ tab: 'supervision', icon: Eye, label: role === 'teacher' ? 'زياراتي الإشرافية' : 'المتابعة الإشرافية', value: data.visits.length, note: role === 'teacher' ? 'زيارة' : `${ar(new Set(data.visits.map((v) => idOf(v.teacher))).size)} معلم` }, { tab: 'development', icon: TrendingUp, label: 'خطط التحسين', value: data.visits.reduce((n, v) => n + (v.improvement || []).filter((i) => i.status !== 'done').length, 0), note: 'إجراء مفتوح' }] : []),
-    ...(role === 'admin' ? [{ tab: 'automation', icon: Workflow, label: 'قواعد الأتمتة', value: data.rules.length, note: `${ar(data.rules.filter((x) => x.enabled).length)} مفعلة` }] : []),
+    ...(role === 'admin' ? [{ tab: 'automation', icon: Workflow, label: 'قواعد الأتمتة', value: data.rules.length, note: 'التنفيذ قريبًا' }] : []),
   ];
   const attention = [
     role === 'admin' && data.runs.filter((r) => r.status === 'failed').length && { icon: AlertTriangle, tone: 'danger', text: `${ar(data.runs.filter((r) => r.status === 'failed').length)} عملية أتمتة فشلت وتحتاج مراجعة`, tab: 'automation' },
     role === 'admin' && data.forms.filter((f) => f.status === 'draft').length && { icon: FileText, tone: 'warning', text: `${ar(data.forms.filter((f) => f.status === 'draft').length)} نموذج ما زال مسودة ولم يُنشر`, tab: 'forms' },
-    data.listening.filter((x) => listeningState(x)[0] === 'متأخر').length && { icon: Headphones, tone: 'warning', text: `${ar(data.listening.filter((x) => listeningState(x)[0] === 'متأخر').length)} واجب استماع تجاوز موعده`, tab: 'listening' },
+    data.listening.overdue && { icon: Headphones, tone: 'warning', text: `${ar(data.listening.overdue)} واجب استماع تجاوز موعده`, tab: 'listening' },
   ].filter(Boolean);
   return (
     <div className={s.stack}>
@@ -84,64 +77,29 @@ function Overview({ role, data, go }) {
   );
 }
 
-// ===== واجبات الاستماع =====
-function Listening({ items }) {
-  const player = useAudioPlayer();
-  const [filter, setFilter] = useState('active');
-  const shown = items.filter((x) => filter === 'all' || listeningState(x)[2] === filter);
-  if (!items.length) return <Empty icon={Headphones} title="لا توجد واجبات استماع">تُنشأ الواجبات من المعلم أو تلقائيًا عبر قواعد الأتمتة عند تفعيلها.</Empty>;
-  return (
-    <div className={s.stack}>
-      <Segmented label="تصفية الواجبات" value={filter} onChange={setFilter} options={[
-        { value: 'active', label: 'الجارية', count: ar(items.filter((x) => listeningState(x)[2] === 'active').length) },
-        { value: 'done', label: 'المكتملة', count: ar(items.filter((x) => listeningState(x)[2] === 'done').length) },
-        { value: 'all', label: 'الكل', count: ar(items.length) },
-      ]} />
-      {shown.length ? (
-        <ul className={s.list}>
-          {shown.map((x) => {
-            const [label, tone] = listeningState(x);
-            const pct = Math.min(100, ((x.completedRepeats || 0) / (x.repeats || 1)) * 100);
-            return (
-              <li key={x._id} className={s.row}>
-                <span className={s.rowIcon}><Headphones size={20} aria-hidden="true" /></span>
-                <div className={s.rowMain}>
-                  <div className={s.rowTitle}><strong>سورة {surahName(x.surah)} · {ar(x.fromAyah)}–{ar(x.toAyah)}</strong><Badge tone={tone}>{label}</Badge></div>
-                  <p className={s.meta}>{x.reciterName || x.reciter}{x.style === 'muallim' ? ' · معلم' : ''} · الموعد {day(x.dueAt)}</p>
-                  <div className={s.progressRow}>
-                    <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={x.repeats} aria-valuenow={x.completedRepeats || 0} aria-label="التكرارات المكتملة"><i style={{ width: `${pct}%` }} /></div>
-                    <span>{ar(x.completedRepeats || 0)} / {ar(x.repeats)} تكرار</span>
-                  </div>
-                </div>
-                <Btn variant="outline" icon={Play} onClick={() => player?.play({ edition: x.reciter, reciterName: x.reciterName, surah: x.surah, ayah: x.fromAyah, toAyah: x.toAyah, repeats: 1 })}>استماع</Btn>
-              </li>
-            );
-          })}
-        </ul>
-      ) : <Empty icon={CheckCircle2} title="لا توجد واجبات في هذا التصنيف" />}
-    </div>
-  );
-}
-
 // ===== الأتمتة =====
 function Automation({ rules, runs, onRules }) {
   const { confirm, toast } = useDialogs();
   const [busy, setBusy] = useState('');
   const toggle = async (rule) => {
     const next = !rule.enabled;
-    if (next && !(await confirm({ title: 'تفعيل القاعدة؟', description: `ستُنفّذ "${ACTIONS[rule.action] || rule.action}" تلقائيًا عند "${EVENTS[rule.event] || rule.event}".`, confirmLabel: 'تفعيل', tone: 'primary' }))) return;
+    if (next && !(await confirm({ title: 'تجهيز القاعدة للتشغيل؟', description: `محرك التنفيذ قريبًا: لن تُنفَّذ "${ACTIONS[rule.action] || rule.action}" الآن. تُحفظ القاعدة جاهزة وتبدأ العمل عند إطلاق المحرك بعد مراجعتها.`, confirmLabel: 'حفظ كجاهزة', tone: 'primary' }))) return;
     setBusy(rule._id);
     try {
       await updateAutomationRule(rule._id, { enabled: next });
       onRules(rules.map((r) => (r._id === rule._id ? { ...r, enabled: next } : r)));
-      toast(next ? 'فُعّلت القاعدة' : 'أُوقفت القاعدة');
+      toast(next ? 'حُفظت القاعدة جاهزة — التنفيذ قريبًا' : 'أُوقفت القاعدة');
     } catch (e) { toast(e.message || 'تعذر تحديث القاعدة', 'error'); }
     setBusy('');
   };
   return (
     <div className={s.stack}>
+      <div className={s.soon} role="note">
+        <Clock size={20} aria-hidden="true" />
+        <div><strong>محرك تنفيذ الأتمتة قريبًا</strong><p>القواعد المحفوظة لا تُنفَّذ حاليًا ولا يُرسل أي إجراء تلقائي. يمكنك تجهيزها الآن، وستبدأ العمل بعد إطلاق المحرك ومراجعتها.</p></div>
+      </div>
       <section className={s.card} aria-labelledby="rules">
-        <h2 id="rules" className={s.cardTitle}>القواعد <small>القواعد الجديدة متوقفة افتراضيًا، والتنفيذ لا يتكرر لنفس الحدث.</small></h2>
+        <h2 id="rules" className={s.cardTitle}>القواعد <small>محفوظة للتجهيز فقط — لا يوجد تنفيذ تلقائي بعد.</small></h2>
         {rules.length ? (
           <ul className={s.list}>
             {rules.map((r) => (
@@ -152,7 +110,7 @@ function Automation({ rules, runs, onRules }) {
                   <p className={s.flow}><span>عند {EVENTS[r.event] || r.event}</span><span aria-hidden="true">←</span><span>{ACTIONS[r.action] || r.action}</span></p>
                 </div>
                 <label className={s.switch}>
-                  <span className={s.switchText}>{r.enabled ? 'مفعلة' : 'متوقفة'}</span>
+                  <span className={s.switchText}>{r.enabled ? 'جاهزة · التنفيذ قريبًا' : 'متوقفة'}</span>
                   <input type="checkbox" role="switch" checked={Boolean(r.enabled)} disabled={busy === r._id} onChange={() => toggle(r)} aria-label={`تفعيل ${r.name}`} />
                   <span className={s.track} aria-hidden="true" />
                 </label>
@@ -162,7 +120,7 @@ function Automation({ rules, runs, onRules }) {
         ) : <Empty icon={Workflow} title="لا توجد قواعد أتمتة" />}
       </section>
       <section className={s.card} aria-labelledby="runs">
-        <h2 id="runs" className={s.cardTitle}>سجل يحتاج متابعة <small>العمليات المعلقة أو الفاشلة دون تعطيل حفظ التقارير.</small></h2>
+        <h2 id="runs" className={s.cardTitle}>سجل التنفيذ <small>سيظهر هنا عند تشغيل المحرك.</small></h2>
         {runs.length ? (
           <ul className={s.list}>
             {runs.map((x) => {
@@ -179,34 +137,47 @@ function Automation({ rules, runs, onRules }) {
               );
             })}
           </ul>
-        ) : <Empty icon={CheckCircle2} title="لا توجد عمليات معلقة">تُنفّذ القواعد المفعلة بنجاح.</Empty>}
+        ) : <Empty icon={Clock} title="لا يوجد تنفيذ بعد">لم يُطلق محرك الأتمتة؛ لا توجد عمليات منفذة أو معلقة.</Empty>}
       </section>
     </div>
   );
 }
 
-const EMPTY = { listening: [], forms: [], rules: [], runs: [], visits: [] };
+const EMPTY = { listening: { active: 0, completed: 0, overdue: 0 }, forms: [], rules: [], runs: [], visits: [], visitsPage: null };
+const TABS = ['overview', 'listening', 'forms', 'evaluation', 'supervision', 'development', 'automation'];
 
 export default function EducationV2Page() {
   const role = getUserRole();
   const [data, setData] = useState(EMPTY);
   const [state, setState] = useState('loading');
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('overview');
+  // ?tab= يفتح القسم مباشرة (روابط الإشعارات)
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'overview';
+  const setTab = useCallback((v) => setParams(v === 'overview' ? {} : { tab: v }, { replace: true }), [setParams]);
   const [reload, setReload] = useState(0);
   const staff = ['admin', 'supervisor'].includes(role);
   const seesVisits = staff || role === 'teacher';
 
   useEffect(() => {
     let alive = true;
+    // الملخص من بيانات الترقيم (لا تحميل للمجموعة كاملة)
+    const listening = Promise.all([listListening({ status: 'active', limit: 100 }), listListening({ status: 'completed', limit: 1 })])
+      .then(([a, c]) => ({ active: a.pagination?.total ?? a.data.length, completed: c.pagination?.total ?? 0, overdue: a.data.filter((x) => x.state === 'overdue').length }))
+      .catch(() => EMPTY.listening);
     const jobs = {
-      listening: getListening().catch(() => []),
+      listening,
       forms: getForms(),
       ...(role === 'admin' ? { rules: getAutomationRules(), runs: getAutomationFollowUp() } : {}),
-      ...(seesVisits ? { visits: getSupervision() } : {}),
+      ...(seesVisits ? { visits: getSupervision({ limit: 50 }) } : {}),
     };
-    Promise.all(Object.entries(jobs).map(([k, p]) => p.then((v) => [k, Array.isArray(v) ? v : []])))
-      .then((rows) => { if (alive) { setData({ ...EMPTY, ...Object.fromEntries(rows) }); setState('ready'); } })
+    Promise.all(Object.entries(jobs).map(([k, p]) => p.then((v) => [k, v])))
+      .then((rows) => {
+        if (!alive) return;
+        const got = Object.fromEntries(rows);
+        setData({ ...EMPTY, ...got, forms: got.forms || [], rules: got.rules || [], runs: got.runs || [], visits: got.visits?.data || [], visitsPage: got.visits?.pagination || null });
+        setState('ready');
+      })
       .catch((e) => { if (alive) { setError(e.message || 'تعذر تحميل البيانات'); setState('error'); } });
     return () => { alive = false; };
   }, [role, seesVisits, reload]);
@@ -215,14 +186,24 @@ export default function EducationV2Page() {
   const ready = state === 'ready';
   const tabs = useMemo(() => [
     { value: 'overview', label: 'نظرة عامة', icon: LayoutGrid },
-    { value: 'listening', label: 'الاستماع', icon: Headphones, count: ready ? ar(data.listening.length) : undefined },
+    { value: 'listening', label: 'الاستماع', icon: Headphones, count: ready ? ar(data.listening.active) : undefined },
     ...(role === 'admin' ? [{ value: 'forms', label: 'النماذج', icon: ClipboardList, count: ready ? ar(data.forms.length) : undefined }] : []),
     { value: 'evaluation', label: 'تقييم المعلم', icon: ClipboardCheck },
     ...(seesVisits ? [{ value: 'supervision', label: role === 'teacher' ? 'زياراتي' : 'الإشراف', icon: Eye, count: ready ? ar(data.visits.length) : undefined }] : []),
     { value: 'development', label: 'تطوير المعلمين', icon: TrendingUp },
-    ...(role === 'admin' ? [{ value: 'automation', label: 'الأتمتة', icon: Workflow, count: ready && data.runs.length ? ar(data.runs.length) : undefined }] : []),
+    ...(role === 'admin' ? [{ value: 'automation', label: 'الأتمتة (قريبًا)', icon: Workflow }] : []),
   ], [data, role, seesVisits, ready]);
   const replaceVisit = useCallback((v) => setData((d) => ({ ...d, visits: d.visits.map((x) => (x._id === v._id ? v : x)) })), []);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const moreVisits = useCallback(async () => {
+    setMoreBusy(true);
+    try {
+      const r = await getSupervision({ limit: 50, page: (data.visitsPage?.page || 1) + 1 });
+      setData((d) => { const seen = new Set(d.visits.map((x) => x._id)); return { ...d, visits: [...d.visits, ...r.data.filter((x) => !seen.has(x._id))], visitsPage: r.pagination }; });
+    } catch { /* يبقى الزر متاحًا لإعادة المحاولة */ }
+    setMoreBusy(false);
+  }, [data.visitsPage]);
+  const visitsMore = { hasMore: Boolean(data.visitsPage && data.visitsPage.page < data.visitsPage.pages), more: moreBusy, loadMore: moreVisits, items: data.visits, pagination: data.visitsPage };
   const retry = useCallback(() => { setState('loading'); setReload((n) => n + 1); }, []);
 
   return (
@@ -250,13 +231,13 @@ export default function EducationV2Page() {
           </div>
         )}
         {state === 'ready' && tab === 'overview' && <Overview role={role} data={data} go={setTab} />}
-        {state === 'ready' && tab === 'listening' && <Listening items={data.listening} />}
-        {ready && tab !== 'overview' && tab !== 'listening' && tab !== 'automation' && (
+        {ready && tab !== 'overview' && tab !== 'automation' && (
           <Suspense fallback={<Skeleton />}>
+            {tab === 'listening' && <ListeningTab role={role} halaqas={halaqas} />}
             {tab === 'forms' && role === 'admin' && <FormsTab items={data.forms} onChange={(forms) => setData((d) => ({ ...d, forms }))} />}
             {tab === 'evaluation' && <EvaluationTab role={role} forms={data.forms} halaqas={halaqas} />}
-            {tab === 'supervision' && seesVisits && <SupervisionTab role={role} items={data.visits} halaqas={halaqas} forms={data.forms} onAdd={(v) => setData((d) => ({ ...d, visits: [v, ...d.visits] }))} onVisit={replaceVisit} />}
-            {tab === 'development' && <DevelopmentTab role={role} visits={data.visits} halaqas={halaqas} onVisit={replaceVisit} />}
+            {tab === 'supervision' && seesVisits && <SupervisionTab role={role} items={data.visits} halaqas={halaqas} forms={data.forms} onAdd={(v) => setData((d) => ({ ...d, visits: [v, ...d.visits] }))} onVisit={replaceVisit} more={visitsMore} />}
+            {tab === 'development' && <DevelopmentTab role={role} visits={data.visits} halaqas={halaqas} onVisit={replaceVisit} more={visitsMore} />}
           </Suspense>
         )}
         {state === 'ready' && tab === 'automation' && role === 'admin' && <Automation rules={data.rules} runs={data.runs} onRules={(rules) => setData((d) => ({ ...d, rules }))} />}
