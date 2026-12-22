@@ -184,6 +184,8 @@ tr[data-selectable]:focus-within > td { background-color: rgba(15, 121, 134, 0.0
 
 /* مساحة محجوزة أسفل الصفحة أثناء ظهور مشغل القرآن المصغّر */
 body.has-player { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+/* الصفحات ذات التذييل الموحد: مساحة المشغل داخل التذييل نفسه */
+body.has-player:has([data-site-footer]) { padding-bottom: 0; }
 @media (max-width: 420px) { body.has-player { padding-bottom: calc(86px + env(safe-area-inset-bottom)); } }
 
 /* ===== الطباعة المشتركة (Phase 06.4) =====
