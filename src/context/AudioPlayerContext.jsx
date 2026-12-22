@@ -6,6 +6,7 @@ import { SURAHS, surahName } from '../utils/quran.js';
 import { getReciters } from '../services/educationV2Api.js';
 import Select from '../components/ui/Select.jsx';
 import { Field, IconButton, Segmented, Slider, Stepper } from '../components/ui/Controls.jsx';
+import { locate, sessionOf } from './playerSession.js';
 import s from './AudioPlayer.module.css';
 
 /*
@@ -52,25 +53,9 @@ function probeDuration(url) {
   });
 }
 const rangeOf = (t) => Array.from({ length: t.toAyah - t.fromAyah + 1 }, (_, i) => t.fromAyah + i);
-const sum = (list) => list.reduce((n, x) => n + x, 0);
 
-// موضع الجلسة كاملة: (الدورات السابقة) + (الآيات السابقة في الدورة) + موضع الآية الحالية
-function sessionOf(track, time, round) {
-  if (!track) return null;
-  const ayahs = rangeOf(track);
-  const durs = ayahs.map((n) => durations.get(urlFor(track.edition, track.surah, n)));
-  const known = durs.filter((d) => Number.isFinite(d)).length;
-  const failed = durs.some((d) => d === null);
-  const idx = track.ayah - track.fromAyah;
-  const count = ayahs.length * track.repeats;
-  const position = (round - 1) * ayahs.length + idx;
-  // نسبة تقريبية حسب عدد الآيات فقط لشريط العرض أثناء حساب المدة (بدون أرقام وقت)
-  const ratio = Math.min(1, (position + (time.total ? time.now / time.total : 0)) / count);
-  if (known !== ayahs.length) return { complete: false, failed, known, total: ayahs.length, ratio, durs };
-  const roundDur = sum(durs);
-  const elapsed = (round - 1) * roundDur + sum(durs.slice(0, idx)) + Math.min(time.now, durs[idx]);
-  return { complete: true, elapsed, duration: roundDur * track.repeats, roundDur, ratio: elapsed / (roundDur * track.repeats), durs };
-}
+const durationsOf = (track) => rangeOf(track).map((n) => durations.get(urlFor(track.edition, track.surah, n)));
+const sessionFor = (track, time, round) => (track ? sessionOf(track, time, round, durationsOf(track)) : null);
 
 const readSpeed = () => { const v = Number(localStorage.getItem(SPEED_KEY)); return SPEEDS.includes(v) ? v : 1; };
 const normalize = (next) => {
@@ -218,22 +203,16 @@ export function AudioPlayerProvider({ children }) {
     return () => { alive = false; };
   }, [rangeKey]);
 
-  const session = useMemo(() => sessionOf(track, time, round), [track, time, round, durTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const session = useMemo(() => sessionFor(track, time, round), [track, time, round, durTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // التنقل في الجلسة كاملة: يحدد الدورة والآية والموضع داخلها
   const seek = useCallback((pos) => {
     const t = trackRef.current;
-    const info = sessionOf(t, { now: audio.current.currentTime, total: audio.current.duration }, roundRef.current);
-    if (!t || !info?.complete) return;
-    const clamped = Math.max(0, Math.min(info.duration - 0.05, pos));
-    const r = Math.min(t.repeats - 1, Math.floor(clamped / info.roundDur));
-    let rest = clamped - r * info.roundDur;
-    let idx = 0;
-    while (idx < info.durs.length - 1 && rest >= info.durs[idx]) { rest -= info.durs[idx]; idx += 1; }
-    if (r + 1 !== roundRef.current) { roundRef.current = r + 1; setRound(r + 1); }
-    const ayah = t.fromAyah + idx;
-    if (ayah === t.ayah && audio.current.getAttribute('src')) { audio.current.currentTime = rest; return; }
-    load({ ...t, ayah }, !audio.current.paused, rest);
+    const target = locate(t, sessionFor(t, { now: audio.current.currentTime, total: audio.current.duration }, roundRef.current), pos);
+    if (!target) return;
+    if (target.round !== roundRef.current) { roundRef.current = target.round; setRound(target.round); }
+    if (target.ayah === t.ayah && audio.current.getAttribute('src')) { audio.current.currentTime = target.offset; return; }
+    load({ ...t, ayah: target.ayah }, !audio.current.paused, target.offset);
   }, [load]);
 
   // أزرار وسائط النظام (شاشة القفل وسماعات البلوتوث)
