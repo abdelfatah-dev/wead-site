@@ -6,6 +6,10 @@ import {
 import logo from '../../assets/logo.png';
 import { hasSession } from '../../services/api.js';
 import { getPublicSite, siteMediaUrl } from '../../services/siteApi.js';
+import SiteFooter from '../../components/layout/SiteFooter.jsx';
+import { SERVICES } from './services/serviceData.js';
+
+const SERVICE_KEYS = SERVICES.map((x) => x[0]);
 import { InstallAppButton } from '../../components/pwa/PwaUi.jsx';
 import JoinForm from './JoinForm.jsx';
 import s from './PublicHome.module.css';
@@ -112,7 +116,7 @@ export default function PublicHome() {
 
   return (
     <div className={s.page}>
-      <a href="#main" className={s.skip}>انتقل إلى المحتوى</a>
+      <a href="#main" className={s.skip} data-print="hide">انتقل إلى المحتوى</a>
       <header className={s.topbar}>
         <div className={s.container}>
           <a href="#top" className={s.brand} aria-label="مركز واعد — أعلى الصفحة">
@@ -298,13 +302,12 @@ export default function PublicHome() {
         )}
       </main>
 
-      <footer className={s.footer}>
-        <div className={`${s.container} ${s.footerInner}`}>
-          <img src={logo} alt="واعد" width="96" height="49" />
-          <p>© {new Date().getFullYear()} مركز واعد لتعليم القرآن الكريم</p>
-          <Link to={loggedIn ? '/dashboard' : '/login'}>{loggedIn ? 'لوحة التحكم' : 'دخول المستخدمين'}</Link>
-        </div>
-      </footer>
+      <SiteFooter
+        services={data?.services?.visible === false ? [] : (data?.services?.items || SERVICE_KEYS)}
+        sections={nav.filter(([id]) => ['programs', 'contact', 'join'].includes(id))}
+        contact={contact}
+        loggedIn={loggedIn}
+      />
     </div>
   );
 }

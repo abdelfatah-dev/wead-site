@@ -164,11 +164,6 @@ a.contactCard:hover { border-color: var(--color-teal); }
 .socials a { display: inline-flex; min-height: 40px; align-items: center; padding: 0 16px; border-radius: 999px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-teal); font-weight: 600; text-decoration: none; }
 
 /* ===== التذييل ===== */
-.footer { background: var(--color-ink); color: rgba(255, 255, 255, .8); padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); }
-.footerInner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 14px; }
-.footerInner img { height: 40px; width: auto; filter: brightness(0) invert(1); opacity: .9; }
-.footerInner p { margin: 0; }
-.footerInner a { color: var(--color-yellow); font-weight: 600; }
 
 /* ===== الحركة ===== */
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
@@ -192,8 +187,7 @@ a.contactCard:hover { border-color: var(--color-teal); }
   .contactGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .joinGrid { grid-template-columns: .8fr 1.2fr; gap: 40px; }
   .joinIntro { position: sticky; top: 96px; }
-  .footerInner { flex-direction: row; justify-content: space-between; }
-}
+  }
 @media (min-width: 1024px) {
   .nav { display: flex; gap: 2px; position: static; }
   .nav a { padding: 8px 12px; font-size: 15px; }
@@ -204,3 +198,5 @@ a.contactCard:hover { border-color: var(--color-teal); }
   .topActions .btnPrimary { padding: 0 10px; font-size: 13px; }
   .brand img { height: 36px; }
 }
+
+@media print { .container { max-width: none; padding-inline: 0; } .page { background: #fff !important; min-height: 0; } }

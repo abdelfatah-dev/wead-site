@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Clock, Headphones, LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
 import logo from '../../../assets/logo.png';
 import { AudioPlayerProvider } from '../../../context/AudioPlayerContext.jsx';
+import SiteFooter from '../../../components/layout/SiteFooter.jsx';
 import { getPublicSite } from '../../../services/siteApi.js';
 import { hasSession } from '../../../services/api.js';
 import { CITIES, SERVICES, hijriText, read } from './serviceData.js';
@@ -27,11 +28,13 @@ const TOOLS = {
 // الإطار المشترك: شريط الموقع + المشغل المستمر بين الخدمات + التذييل
 export function ServicesLayout() {
   const [keys, setKeys] = useState(null);
+  const [contact, setContact] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
   const loggedIn = hasSession();
   useEffect(() => {
     getPublicSite()
-      .then((x) => setKeys(x.services?.visible === false ? [] : (x.services?.items || ALL).filter((k) => META[k])))
+      .then((x) => { setKeys(x.services?.visible === false ? [] : (x.services?.items || ALL).filter((k) => META[k])); setContact(x.contact || null); })
       .catch(() => setKeys(ALL));
   }, []);
   const shown = keys || ALL;
@@ -39,8 +42,8 @@ export function ServicesLayout() {
   return (
     <AudioPlayerProvider>
       <div className={`${h.page} ${s.page}`}>
-        <a href="#main" className={h.skip}>انتقل إلى المحتوى</a>
-        <header className={h.topbar}>
+        <a href="#main" className={h.skip} data-print="hide">انتقل إلى المحتوى</a>
+        <header className={h.topbar} data-print="hide">
           <div className={h.container}>
             <Link to="/" className={h.brand} aria-label="مركز واعد — الصفحة الرئيسية">
               <img src={logo} alt="واعد" width="110" height="56" />
@@ -61,22 +64,15 @@ export function ServicesLayout() {
           </div>
         </header>
 
+        <div className={`${h.container} ${s.printBrand}`} data-print="only">
+          <span><img src={logo} alt="" /> <strong>خدمات مركز واعد</strong></span>
+          <span dir="ltr">{window.location.host}{pathname}</span>
+        </div>
         <main id="main" className={s.main}>
           <Outlet context={{ keys, shown }} />
         </main>
 
-        <footer className={s.footer}>
-          <div className={`${h.container} ${s.footerInner}`}>
-            <div className={s.footerBrand}>
-              <img src={logo} alt="واعد" width="96" height="49" />
-              <p>أدوات مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط.</p>
-            </div>
-            <nav aria-label="خدمات واعد" className={s.footerLinks}>
-              {shown.map((k) => <Link key={k} to={`/services/${k}`}>{META[k][1]}</Link>)}
-            </nav>
-            <p className={s.copy}>© {new Date().getFullYear()} مركز واعد لتعليم القرآن الكريم · <Link to="/">الصفحة الرئيسية</Link></p>
-          </div>
-        </footer>
+        <SiteFooter services={shown} contact={contact} loggedIn={loggedIn} note="أدوات قرآنية مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط." />
       </div>
     </AudioPlayerProvider>
   );

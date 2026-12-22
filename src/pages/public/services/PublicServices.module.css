@@ -120,22 +120,10 @@
 .toolLoading { padding: 80px 20px; text-align: center; color: var(--color-text-muted); }
 
 /* ===== التذييل ===== */
-.footer { background: var(--color-ink); color: rgba(255, 255, 255, .78); padding: 36px 0 calc(28px + env(safe-area-inset-bottom)); margin-top: auto; }
-.footerInner { display: grid; gap: 22px; }
-.footerBrand { display: grid; gap: 10px; justify-items: start; }
-.footerBrand img { height: 40px; width: auto; filter: brightness(0) invert(1); opacity: .9; }
-.footerBrand p { margin: 0; font-size: 14px; line-height: 1.8; max-width: 360px; }
-.footerLinks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.footerLinks a { color: rgba(255, 255, 255, .88); text-decoration: none; font-size: 14.5px; min-height: 32px; display: inline-flex; align-items: center; }
-.footerLinks a:hover { color: var(--color-yellow); }
-.copy { margin: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 13px; }
-.copy a { color: var(--color-yellow); }
 
 @media (min-width: 900px) {
   .hubHeroGrid { grid-template-columns: minmax(0, 1.25fr) minmax(320px, .9fr); gap: 48px; }
-  .footerInner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }
-  .copy { grid-column: 1 / -1; }
-}
+    }
 @media (max-width: 700px) {
   .withFeature { grid-template-columns: 1fr; }
   .feature { grid-row: auto; min-height: 240px; }
@@ -155,5 +143,12 @@
   .skeletonGrid i { animation: none; }
 }
 @media print {
-  .switcher, .footer, .serviceActions { display: none; }
+  .switcher, .serviceActions, .crumbs { display: none; }
+  .main { padding: 0; }
+  .serviceHead { padding: 0 0 8pt; align-items: center; }
+  .serviceHead h1 { font-size: 18pt; }
+  .serviceHead p { font-size: 10pt; }
+  .printBrand { display: flex !important; align-items: center; justify-content: space-between; gap: 12pt; padding-bottom: 8pt; margin-bottom: 10pt; border-bottom: 1.5pt solid #0c4d61; font-size: 9.5pt; color: #4b6268; }
+  .printBrand img { height: 30pt; width: auto; }
+  .printBrand strong { color: #0c4d61; font-size: 11pt; }
 }

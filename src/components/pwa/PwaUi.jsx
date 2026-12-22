@@ -57,7 +57,7 @@ export function UpdateNotice() {
   const [later, setLater] = useState(false);
   if (mustUpdate) {
     return (
-      <div className={s.mustUpdate} role="alertdialog" aria-modal="true" aria-labelledby="must-update-title">
+      <div className={s.mustUpdate} data-print="hide" role="alertdialog" aria-modal="true" aria-labelledby="must-update-title">
         <div className={s.mustBox}>
           <RefreshCw size={28} aria-hidden="true" />
           <h2 id="must-update-title">يلزم تحديث واعد</h2>
@@ -69,7 +69,7 @@ export function UpdateNotice() {
   }
   if (!updateReady || later) return null;
   return (
-    <div className={s.updateBar} role="status">
+    <div className={s.updateBar} role="status" data-print="hide">
       <span><RefreshCw size={16} aria-hidden="true" />يتوفر إصدار جديد من واعد.</span>
       <div className={s.row}>
         <button type="button" className={s.primarySm} onClick={applyUpdate}>تحديث الآن</button>

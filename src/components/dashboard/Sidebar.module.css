@@ -181,3 +181,32 @@ nav {
   padding: 0;
   font-size: 0;
 }
+
+/* ===== شريط تمرير القائمة بهوية واعد (Phase 06.4) =====
+ * رفيع وشبه شفاف على خلفية الـteal، يظهر أوضح عند المرور أو السحب. CSS فقط (بدون تمرير بالـJS).
+ * scrollbar-gutter: مساحة ثابتة فلا تتحرك العناصر عند ظهور الشريط. المطوي: بلا تمرير (التلميحات تظهر خارجه). */
+/* Firefox: الخصائص القياسية فقط (في Chromium تُلغي تنسيق ::-webkit-scrollbar وتُظهر الأسهم) */
+@supports not selector(::-webkit-scrollbar) {
+  .sidebar nav,
+  .sidebar { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+  .sidebar nav:hover,
+  .sidebar nav:focus-within { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+.sidebar nav { scrollbar-gutter: stable; margin-inline-end: -6px; }
+.sidebar nav::-webkit-scrollbar-button { display: none; height: 0; }
+.sidebar nav::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar nav::-webkit-scrollbar-track,
+.sidebar::-webkit-scrollbar-track { background: transparent; margin-block: 6px; }
+.sidebar nav::-webkit-scrollbar-thumb,
+.sidebar::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(255, 255, 255, 0.18); transition: background 0.2s; }
+.sidebar nav:hover::-webkit-scrollbar-thumb,
+.sidebar nav:focus-within::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.34); }
+.sidebar nav::-webkit-scrollbar-thumb:active { background: rgba(245, 184, 32, 0.7); }
+@media (min-width: 901px) { .collapsed nav { scrollbar-gutter: auto; margin-inline-end: 0; } }
+/* المطوي على الشاشات القصيرة: القائمة تتمرر بدل أن تتجاوز زر الخروج (التلميح الأصلي title بديل للتلميح المخصص) */
+@media (min-width: 901px) and (max-height: 760px) {
+  .collapsed nav { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  .collapsed nav::-webkit-scrollbar { display: none; }
+  .collapsed .link:hover::after, .collapsed .link:focus-visible::after { display: none; }
+}
