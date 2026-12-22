@@ -66,6 +66,7 @@ export default function Sidebar({
                   onClick={onCloseMobile}
                   data-tooltip={label}
                   aria-label={collapsed ? label : undefined}
+                  title={collapsed ? label : undefined}
                   className={({ isActive }) =>
                     `${styles.link} ${isActive ? styles.active : ""}`
                   }
