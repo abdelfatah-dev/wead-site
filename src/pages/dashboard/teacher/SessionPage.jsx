@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Lock, Radio, RefreshCw, Users } from 'lucide-react';
 import { startForSession } from '../../../services/liveApi.js';
+import { useLiveEnabled } from '../../../services/liveStatus.js';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -43,6 +44,7 @@ export default function SessionPage() {
   const { confirm, toast } = useDialogs();
   const navigate = useNavigate();
   const [goingLive, setGoingLive] = useState(false);
+  const liveEnabled = useLiveEnabled();
   // WAED Live: جلسة مباشرة واحدة لهذه الجلسة (تُنشأ أو تُفتح)، والحضور يُراجع ثم يُعتمد هنا
   const goLive = async () => {
     setGoingLive(true);
@@ -211,7 +213,7 @@ export default function SessionPage() {
         </div>
         <div className={edu.row}>
           <PdfReportButton model={() => sessionPdfModel(data)} className={admin.secondaryButton} label="تقرير الجلسة PDF" />
-          {canEdit && !done && <button type="button" className={admin.secondaryButton} onClick={goLive} disabled={goingLive}><Radio size={16} aria-hidden="true" />{goingLive ? 'جاري الفتح…' : 'بث مباشر (WAED Live)'}</button>}
+          {liveEnabled && canEdit && !done && <button type="button" className={admin.secondaryButton} onClick={goLive} disabled={goingLive}><Radio size={16} aria-hidden="true" />{goingLive ? 'جاري الفتح…' : 'بث مباشر (WAED Live)'}</button>}
         </div>
         <div className={s.summaryLine}>
           <span>الحضور المسجل: <strong>{session.counts.recorded} من {session.rosterSize}</strong></span>

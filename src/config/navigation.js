@@ -7,6 +7,7 @@ import {
   Workflow, FileBarChart, PieChart, Radio,
 } from 'lucide-react';
 import { getStoredUser } from '../services/api.js';
+import { isLiveEnabled } from '../services/liveStatus.js';
 
 /**
  * مصدر واحد للقائمة الجانبية وعناوين الصفحات.
@@ -23,7 +24,7 @@ export const NAV_ITEMS = [
   { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
   // WAED Live (Phase 08): لكل الأدوار — كل دور يرى اجتماعاته فقط (الخادم يحدد)
-  { key: 'live', label: 'WAED Live', to: '/dashboard/live', icon: Radio, ready: true },
+  { key: 'live', label: 'WAED Live', to: '/dashboard/live', icon: Radio, ready: true, feature: 'live' },
   { key: 'messages', label: 'الرسائل', to: '/dashboard/messages', icon: MessagesSquare, ready: true, roles: ['admin', 'teacher', 'supervisor', 'parent'], badge: 'chat' },
   { key: 'requests', label: 'التواصل مع المركز', labels: { admin: 'طلبات أولياء الأمور', supervisor: 'طلبات أولياء الأمور' }, to: '/dashboard/requests', icon: MessageCircle, ready: true, roles: [...PARENT, 'admin', 'supervisor'] },
   // البرامج المتخصصة (Phase 04) — لكل الأدوار بمحتوى مختلف
@@ -66,8 +67,9 @@ const allowedBy = (item, role, permissions) => {
   return role === 'admin' || (['teacher', 'supervisor'].includes(role) && permissions.includes(item.permission));
 };
 
-export const navItemsFor = (role, permissions = getStoredUser()?.permissions || []) => NAV_ITEMS
-  .filter((item) => item.ready && allowedBy(item, role, permissions))
+// feature: 'live' — يظهر فقط بعد تأكيد الخادم أن WAED Live مفعّل (مخفي عند الخمول أو الحالة غير المعروفة)
+export const navItemsFor = (role, permissions = getStoredUser()?.permissions || [], { live = isLiveEnabled() } = {}) => NAV_ITEMS
+  .filter((item) => item.ready && allowedBy(item, role, permissions) && (item.feature !== 'live' || live))
   .map((item) => ({ ...item, label: item.labels?.[role] ?? item.label }));
 
 // عناوين الصفحات غير الموجودة في القائمة (للهيدر)

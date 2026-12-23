@@ -55,6 +55,7 @@ import {
   PASSWORD_CHANGE_EVENT, SESSION_EXPIRED_EVENT, getUserRole, hasSession, hasPermission, mustChangePassword,
 } from './services/api.js';
 import { pageTitle } from './utils/pageTitle.js';
+import { useLiveStatus } from './services/liveStatus.js';
 import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
 import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 import { listenForPushNavigation } from './pwa/pushNavigation.js';
@@ -79,6 +80,14 @@ function PermissionRoute({ permission, children }) {
 }
 
 // إخفاء الصفحات عن الأدوار الأخرى في الواجهة؛ الحماية الفعلية في الـbackend
+// WAED Live: متاحة فقط بعد تأكيد الخادم أنها مفعّلة؛ الخاملة أو غير المعروفة ← الرئيسية
+function LiveRoute({ children }) {
+  const status = useLiveStatus();
+  if (status === 'unknown') return null;
+  if (status !== 'on') return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
 function RoleRoute({ roles, children }) {
   if (!roles.includes(getUserRole())) return <Navigate to="/dashboard" replace />;
   return children;
@@ -209,8 +218,8 @@ export default function App() {
           <Route path="quran" element={<QuranPage />} />
           <Route path="education" element={<RoleRoute roles={STAFF}><EducationV2Page /></RoleRoute>} />
           <Route path="analytics" element={<RoleRoute roles={STAFF}><AnalyticsPage /></RoleRoute>} />
-          <Route path="live" element={<LivePage />} />
-          <Route path="live/:meetingId" element={<LiveRoomPage />} />
+          <Route path="live" element={<LiveRoute><LivePage /></LiveRoute>} />
+          <Route path="live/:meetingId" element={<LiveRoute><LiveRoomPage /></LiveRoute>} />
           <Route path="period-reports" element={<RoleRoute roles={[...STAFF, 'parent', 'student']}><PeriodReportsPage /></RoleRoute>} />
           <Route path="period-reports/:reportId" element={<RoleRoute roles={[...STAFF, 'parent', 'student']}><PeriodReportPage /></RoleRoute>} />
           <Route path="finance" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />

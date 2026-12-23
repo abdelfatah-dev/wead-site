@@ -2,6 +2,7 @@ import { request, requestRaw, toQuery, withBody } from './api.js';
 
 // WAED Live (Phase 08): كل القرارات على الخادم؛ هذه طبقة نداءات فقط.
 const base = '/live/meetings';
+export const getLiveStatus = () => request('/live/status');
 export const listMeetings = async (params = {}) => {
   const r = await requestRaw(`${base}${toQuery(params)}`);
   return { data: r.data || [], pagination: r.pagination || null, meta: r.meta || {} };
