@@ -22,6 +22,8 @@ import s from './teacher.module.css';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { sessionPdfModel } from '../../../utils/export/educationReports.js';
+import { getUserRole } from '../../../services/api.js';
+import ReviewPanel, { RevisionNote, ScoreChip } from './ReviewPanel.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 
@@ -156,6 +158,8 @@ export default function SessionPage() {
         return copy;
       });
       setFlash(`تم حفظ متابعة ${row.student.fullName}`);
+      // الدرجة وسجل التعديلات يحسبهما الخادم: تحديث هادئ دون إغلاق المحرر
+      if (session.status === 'completed' || result.record?.overallGrade) reload();
       if (next) {
         // الطالب التالي الذي لم يُسجّل له تسميع بعد (بعد الحالي ثم من أول القائمة)
         const index = attendedRows.findIndex((item) => item.student._id === row.student._id);
@@ -206,6 +210,8 @@ export default function SessionPage() {
         {!canEdit && <p className={s.banner}><Lock size={16} aria-hidden="true" />{readOnlyReason}</p>}
         {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
       </Card>
+
+      {done && <ReviewPanel sessionId={session._id} review={data.review} role={getUserRole()} canEdit={canEdit} onChange={(review) => setData({ ...data, review })} />}
 
       <div className={s.tabs} role="tablist" aria-label="أقسام الجلسة">
         <button type="button" role="tab" className={s.tab} aria-selected={activeTab === 'attendance'} onClick={() => setTab('attendance')}>
@@ -297,8 +303,10 @@ export default function SessionPage() {
                       <strong>{row.student.fullName}</strong>
                       <small>{recordSummary(row.record)}</small>
                       {row.homeworkToCheck.some((item) => item.status === 'pending') && <small>واجب سابق ينتظر المتابعة</small>}
+                      <RevisionNote record={row.record} />
                     </span>
                     <span className={edu.itemSide}>
+                      <ScoreChip score={row.score} />
                       {effective[row.student._id] === 'late' && <Badge tone="warning">متأخر</Badge>}
                       {recorded ? <span className={s.doneDot} aria-label="مسجل"><Check size={15} /></span> : <span className={s.todoDot} aria-label="لم يُسجّل" />}
                       {canEdit && <ChevronDown size={18} aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }} />}

@@ -1,0 +1,20 @@
+.hint { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 12.5px; color: var(--color-text-muted); }
+.empty { margin: 0; font-size: 13.5px; color: var(--color-text-muted); }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timeline li { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-field-bg); border-inline-start: 4px solid var(--color-teal-light); }
+.timeline li[data-kind='correction_request'] { border-inline-start-color: var(--color-warning); background: var(--color-warning-bg); }
+.timeline li[data-kind='correction_response'] { border-inline-start-color: var(--color-success); background: var(--color-success-bg); }
+.timeline p { margin: 4px 0 0; font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.noteHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 13px; }
+.noteHead span { color: var(--color-text-muted); }
+.compose { display: grid; gap: 8px; margin-top: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.score { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 9px; border-radius: 99px; background: var(--color-info-bg); color: var(--color-teal-deep); font-weight: 800; font-size: 13px; white-space: nowrap; cursor: help; }
+.score small { font-size: 10.5px; font-weight: 600; color: var(--color-text-muted); }
+.revision { display: block; color: var(--color-warning); font-size: 12px; }
+
+.section { margin: 14px 0 8px; font-size: 14.5px; font-weight: 800; color: var(--color-teal-deep); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.weight { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--color-border); background: var(--color-field-bg); }
+.weight > span { display: grid; gap: 2px; font-weight: 700; font-size: 14px; }
+.weight small { font-weight: 500; font-size: 12px; color: var(--color-text-muted); }

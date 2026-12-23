@@ -17,6 +17,7 @@ import s from './teacher.module.css';
 import Select from '../../../components/ui/Select.jsx';
 import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { halaqaPdfModel } from '../../../utils/export/educationReports.js';
+import { ReviewQueue, ScoringSettings } from './ReportsExtras.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const PRESETS = [['week', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['30', 'آخر 30 يومًا'], ['custom', 'فترة مخصصة']];
@@ -50,9 +51,19 @@ function SummaryStats({ summary, homework }) {
 // التقارير التعليمية: تقرير الحلقة (والجلسات) وتقرير الطالب لفترة زمنية
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams();
-  const isAdmin = getUserRole() === 'admin';
-  const [kind, setKind] = useState(params.get('kind') === 'admin' || (isAdmin && !params.get('halaqa') && !params.get('student'))
-    ? 'admin' : params.get('student') ? 'student' : 'halaqa');
+  const role = getUserRole();
+  const isAdmin = role === 'admin';
+  const [kind, setKindState] = useState(['review', 'scoring'].includes(params.get('kind')) ? params.get('kind')
+    : params.get('kind') === 'admin' || (isAdmin && !params.get('halaqa') && !params.get('student'))
+      ? 'admin' : params.get('student') ? 'student' : 'halaqa');
+  // قائمة المراجعة والإعدادات قابلة للربط المباشر (?kind=review) من الإشعارات
+  const setKind = (value) => {
+    setKindState(value);
+    const next = new URLSearchParams(params);
+    if (['review', 'scoring'].includes(value)) next.set('kind', value); else next.delete('kind');
+    setParams(next, { replace: true });
+  };
+  const tabCount = 3 + (isAdmin ? 2 : 0);
   const [preset, setPreset] = useState('30');
   const [custom, setCustom] = useState({ from: addDays(todayDay(), -29), to: todayDay() });
   const halaqas = useLoader(() => listHalaqas(), []);
@@ -77,13 +88,15 @@ export default function ReportsPage() {
         </div>
       </header>
 
-      <div className={s.tabs} role="tablist" aria-label="نوع التقرير" style={isAdmin ? { gridTemplateColumns: '1fr 1fr 1fr' } : undefined}>
+      <div className={s.tabs} role="tablist" aria-label="نوع التقرير" style={{ gridTemplateColumns: `repeat(${tabCount}, minmax(max-content, 1fr))`, overflowX: 'auto' }}>
         {isAdmin && <button type="button" role="tab" className={s.tab} aria-selected={kind === 'admin'} onClick={() => setKind('admin')}>تقرير المركز</button>}
         <button type="button" role="tab" className={s.tab} aria-selected={kind === 'halaqa'} onClick={() => setKind('halaqa')}>تقرير الحلقة</button>
         <button type="button" role="tab" className={s.tab} aria-selected={kind === 'student'} onClick={() => setKind('student')}>تقرير الطالب</button>
+        <button type="button" role="tab" className={s.tab} aria-selected={kind === 'review'} onClick={() => setKind('review')}>المراجعة</button>
+        {isAdmin && <button type="button" role="tab" className={s.tab} aria-selected={kind === 'scoring'} onClick={() => setKind('scoring')}>إعدادات الدرجات</button>}
       </div>
 
-      {kind === 'admin' ? <AdminReport params={params} select={select} period={period} preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} halaqas={halaqas.data ?? []} /> : (
+      {kind === 'review' ? <ReviewQueue role={role} /> : kind === 'scoring' && isAdmin ? <ScoringSettings /> : kind === 'admin' ? <AdminReport params={params} select={select} period={period} preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} halaqas={halaqas.data ?? []} /> : (
       <>
       <Card>
         <div className={s.periodRow}>
