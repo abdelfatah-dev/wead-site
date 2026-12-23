@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { createSupervision, getVisit, submitFormResponse, updateImprovement } from '../../../services/educationV2Api.js';
 import ResponseSheet, { ScoreBadge } from './ResponseSheet.jsx';
+import { MoreButton } from './ListeningCard.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Avatar from '../../../components/dashboard/Avatar.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
@@ -233,7 +234,7 @@ export function VisitDetail({ visit: initial, halaqas, onClose, onVisit }) {
   );
 }
 
-export default function SupervisionTab({ role, items, halaqas, forms, onAdd, onVisit }) {
+export default function SupervisionTab({ role, items, halaqas, forms, onAdd, onVisit, more }) {
   const [filter, setFilter] = useState('all');
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
@@ -289,6 +290,7 @@ export default function SupervisionTab({ role, items, halaqas, forms, onAdd, onV
           })}
         </ul>
       ) : <Empty icon={Eye} title="لا توجد زيارات بهذا التصنيف" />}
+      {more && <MoreButton list={more} />}
       {creating && <NewVisit halaqas={halaqas} forms={forms} onClose={() => setCreating(false)} onCreated={(v) => { setCreating(false); onAdd(v); setOpen(v); }} />}
       {open && <VisitDetail visit={open} halaqas={halaqas} onClose={() => setOpen(null)} onVisit={onVisit} />}
     </div>

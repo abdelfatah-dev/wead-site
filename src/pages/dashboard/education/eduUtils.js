@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CircleDot, Hash, ListChecks, Star, ToggleLeft, Type } from 'lucide-react';
 import { listHalaqas } from '../../../services/api.js';
+import { surahName } from '../../../utils/quran.js';
 
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const ar = (n) => String(n ?? 0).replace(/\d/g, (d) => DIGITS[d]);
@@ -84,3 +85,51 @@ export const visitNames = (v, halaqas) => ({
   supervisor: v.supervisor?.name || '',
 });
 
+
+// ===== القوائم المقسمة صفحات (Phase 07a) =====
+// fetcher({ page, limit, ...params }) → { data, pagination }. «عرض المزيد» يضيف الصفحة التالية بدل تحميل الكل.
+export function usePaged(fetcher, params = {}, { limit = 20 } = {}) {
+  const key = JSON.stringify(params);
+  const [state, setState] = useState({ items: [], pagination: null, loading: true, more: false, error: '' });
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setState((x) => ({ ...x, loading: true, error: '' }));
+    fetcher({ ...JSON.parse(key), page: 1, limit })
+      .then((r) => alive && setState({ items: r.data, pagination: r.pagination, loading: false, more: false, error: '' }))
+      .catch((e) => alive && setState({ items: [], pagination: null, loading: false, more: false, error: e.message || 'تعذر التحميل' }));
+    return () => { alive = false; };
+  }, [fetcher, key, limit, n]);
+  const loadMore = useCallback(async () => {
+    const page = (state.pagination?.page || 1) + 1;
+    setState((x) => ({ ...x, more: true }));
+    try {
+      const r = await fetcher({ ...JSON.parse(key), page, limit });
+      setState((x) => {
+        const seen = new Set(x.items.map((i) => String(i._id)));
+        return { ...x, items: [...x.items, ...r.data.filter((i) => !seen.has(String(i._id)))], pagination: r.pagination, more: false };
+      });
+    } catch (e) { setState((x) => ({ ...x, more: false, error: e.message || 'تعذر التحميل' })); }
+  }, [fetcher, key, limit, state.pagination]);
+  const replace = useCallback((item) => setState((x) => ({ ...x, items: x.items.map((i) => (String(i._id) === String(item._id) ? item : i)) })), []);
+  const prepend = useCallback((rows) => setState((x) => ({ ...x, items: [...rows, ...x.items], pagination: x.pagination ? { ...x.pagination, total: x.pagination.total + rows.length } : x.pagination })), []);
+  const hasMore = Boolean(state.pagination && state.pagination.page < state.pagination.pages);
+  return { ...state, hasMore, loadMore, replace, prepend, reload: () => setN((x) => x + 1) };
+}
+
+// ===== واجبات الاستماع =====
+export const LISTEN_STATE = {
+  not_started: ['لم يبدأ', 'neutral'], in_progress: ['قيد الاستماع', 'info'], overdue: ['متأخر', 'danger'],
+  completed: ['مكتمل', 'success'], cancelled: ['ملغى', 'neutral'],
+};
+
+// تشغيل الواجب في المشغل العام: يبدأ من الآية المستأنفة، والتكرارات المتبقية فقط
+export function playAssignment(player, item) {
+  const round = (item.completedRepeats || 0) + 1;
+  const resume = item.currentAyah && item.currentAyah >= item.fromAyah && item.currentAyah <= item.toAyah ? item.currentAyah : item.fromAyah;
+  return player?.play({
+    edition: item.reciter, reciterName: item.reciterName, surah: item.surah, ayah: resume, fromAyah: item.fromAyah, toAyah: item.toAyah,
+    repeats: Math.max(1, item.repeats - (item.completedRepeats || 0)),
+    assignment: { id: item._id, round, title: `سورة ${surahName(item.surah)}` },
+  });
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ClipboardCheck, History as HistoryIcon, ListChecks, MoonStar, RefreshCw, Sunrise } from 'lucide-react';
 import ResponseSheet, { ScoreBadge } from './ResponseSheet.jsx';
 import { listResponses, submitFormResponse } from '../../../services/educationV2Api.js';
@@ -9,7 +9,8 @@ import { Btn, Field, Segmented, Sheet } from '../../../components/ui/Controls.js
 import FormRenderer from './FormRenderer.jsx';
 import { PreviewSheet } from './FormBuilder.jsx';
 import { Empty, Skeleton, TypeIcon } from './shared.jsx';
-import { FIELD_TYPES, PURPOSE, ar, countFields, day, progressOf, sectionsOf, toPayload, validateAnswers } from './eduUtils.js';
+import { FIELD_TYPES, PURPOSE, ar, countFields, day, progressOf, sectionsOf, toPayload, usePaged, validateAnswers } from './eduUtils.js';
+import { MoreButton } from './ListeningCard.jsx';
 import s from './EducationV2Page.module.css';
 import f from './forms.module.css';
 
@@ -142,20 +143,15 @@ function Criteria({ forms }) {
 // ===== سجل التقييمات المرسلة (حسب صلاحية الدور من الخادم) =====
 function History({ role }) {
   const [purpose, setPurpose] = useState('all');
-  const [state, setState] = useState({ loading: true, error: '', list: [] });
-  const [n, setN] = useState(0);
   const [open, setOpen] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    listResponses(purpose === 'all' ? {} : { purpose })
-      .then((list) => alive && setState({ loading: false, error: '', list: list || [] }))
-      .catch((e) => alive && setState({ loading: false, error: e.message || 'تعذر تحميل السجل', list: [] }));
-    return () => { alive = false; };
-  }, [purpose, n]);
-  const retry = () => { setState({ loading: true, error: '', list: [] }); setN((x) => x + 1); };
+  const fetcher = useCallback((p) => listResponses(p), []);
+  const params = useMemo(() => (purpose === 'all' ? {} : { purpose }), [purpose]);
+  const list = usePaged(fetcher, params);
+  const state = { loading: list.loading, error: list.error, list: list.items };
+  const retry = list.reload;
   return (
     <div className={s.stack}>
-      <Segmented label="نوع التقييم في السجل" value={purpose} onChange={(v) => { setState((x) => ({ ...x, loading: true })); setPurpose(v); }} options={[
+      <Segmented label="نوع التقييم في السجل" value={purpose} onChange={setPurpose} options={[
         { value: 'all', label: 'الكل' }, { value: 'pre_session', label: 'قبل الحلقة' }, { value: 'post_session', label: 'ذاتي' }, { value: 'supervision', label: 'إشرافي' },
       ]} />
       {state.loading ? <Skeleton rows={3} /> : state.error ? (
@@ -177,13 +173,14 @@ function History({ role }) {
           ))}
         </ul>
       ) : <Empty icon={HistoryIcon} title="لا توجد تقييمات في السجل">{role === 'teacher' ? 'تظهر هنا التقييمات التي أرسلتها.' : 'تظهر هنا التقييمات المرسلة ضمن صلاحيتك.'}</Empty>}
+      <MoreButton list={list} />
       {open && <ResponseSheet id={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
 export default function EvaluationTab({ role, forms, halaqas }) {
-  const fills = role !== 'admin';
+  const fills = role === 'teacher'; // نماذج ما قبل الحلقة والتقييم الذاتي للمعلم فقط (الخادم يفرض ذلك)
   const [kind, setKind] = useState(fills ? 'pre_session' : 'criteria');
   const [open, setOpen] = useState(null);
   const [sent, setSent] = useState([]);

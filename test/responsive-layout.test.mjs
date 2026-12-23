@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const CDP = 'http://127.0.0.1:9223';
-const APP = 'http://127.0.0.1:4173';
+// عنوان التطبيق ومنفذ Chrome قابلان للتغيير (WAED_TEST_APP / WAED_TEST_CDP)
+const CDP = process.env.WAED_TEST_CDP || 'http://127.0.0.1:9223';
+const APP = process.env.WAED_TEST_APP || 'http://127.0.0.1:4173';
 
 async function openPage() {
   const target = await fetch(`${CDP}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' }).then((r) => r.json());

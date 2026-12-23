@@ -35,6 +35,7 @@ const AccountPage = lazy(() => import('./pages/dashboard/AccountPage.jsx'));
 const StudentHome = lazy(() => import('./pages/dashboard/student/StudentHome.jsx'));
 const StudentHomeworkPage = lazy(() => import('./pages/dashboard/student/StudentHomeworkPage.jsx'));
 const StudentProgressPage = lazy(() => import('./pages/dashboard/student/StudentProgressPage.jsx'));
+const MyListeningPage = lazy(() => import('./pages/dashboard/listening/MyListeningPage.jsx'));
 const ProgramsPage = lazy(() => import('./pages/dashboard/programs/ProgramsPage.jsx'));
 const NewProgramPage = lazy(() => import('./pages/dashboard/programs/ProgramForm.jsx'));
 const ProgramDetailPage = lazy(() => import('./pages/dashboard/programs/ProgramDetailPage.jsx'));
@@ -193,6 +194,7 @@ export default function App() {
           <Route path="account" element={<AccountPage />} />
           <Route path="homework" element={<RoleRoute roles={['student']}><StudentHomeworkPage /></RoleRoute>} />
           <Route path="progress" element={<RoleRoute roles={['student']}><StudentProgressPage /></RoleRoute>} />
+          <Route path="listening" element={<RoleRoute roles={['student', 'parent']}><MyListeningPage /></RoleRoute>} />
           <Route path="messages" element={<RoleRoute roles={CHAT}><MessagesPage /></RoleRoute>} />
           <Route path="messages/rooms" element={<RoleRoute roles={['admin']}><ChatRoomsPage /></RoleRoute>} />
           <Route path="messages/:conversationId" element={<RoleRoute roles={CHAT}><MessagesPage /></RoleRoute>} />

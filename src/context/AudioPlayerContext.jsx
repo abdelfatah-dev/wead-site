@@ -3,7 +3,8 @@ import {
   AlertCircle, ChevronDown, ChevronUp, ListMusic, Loader2, Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, X,
 } from 'lucide-react';
 import { SURAHS, surahName } from '../utils/quran.js';
-import { getReciters } from '../services/educationV2Api.js';
+import { getReciters, saveListeningProgress } from '../services/educationV2Api.js';
+import { ayahEnded, jumpedTo, seekedWithin, startRound } from './listeningTracker.js';
 import Select from '../components/ui/Select.jsx';
 import { Field, IconButton, Segmented, Slider, Stepper } from '../components/ui/Controls.jsx';
 import { locate, sessionOf } from './playerSession.js';
@@ -79,6 +80,33 @@ export function AudioPlayerProvider({ children }) {
   const [expanded, setExpanded] = useState(false);
   const speedRef = useRef(speed);
   const [durTick, setDurTick] = useState(0);
+  // تتبع واجب الاستماع (إن وُجد): حالة الدورة، آخر إرسال، وحالة العرض
+  const assignRef = useRef(null);
+  const [assignView, setAssignView] = useState(null);
+  const PROGRESS_EVERY = 20000;
+  const sendProgress = useCallback((body, force = false) => {
+    const a = assignRef.current;
+    if (!a) return;
+    const now = Date.now();
+    if (!force && now - a.lastSentAt < PROGRESS_EVERY) return;
+    a.lastSentAt = now;
+    saveListeningProgress(a.id, { round: a.tracker.round, ...body })
+      .then((res) => {
+        const data = res?.data;
+        if (data && assignRef.current?.id === a.id) {
+          a.serverRound = (data.completedRepeats || 0) + 1;
+          if (res.counted) setAssignView((v) => ({ ...v, counted: (v?.counted || 0) + 1, completed: data.state === 'completed' }));
+        }
+        window.dispatchEvent(new CustomEvent('waed:listening-progress', { detail: { data, counted: Boolean(res?.counted) } }));
+      })
+      .catch(() => { a.lastSentAt = 0; });
+  }, []);
+  const taint = useCallback((next) => {
+    const a = assignRef.current;
+    if (!a || !next || next === a.tracker) return;
+    a.tracker = next;
+    if (next.tainted) setAssignView((v) => (v ? { ...v, tainted: true } : v));
+  }, []);
 
   const load = useCallback((next, autoplay = true, startAt = 0) => {
     const a = audio.current;
@@ -105,6 +133,8 @@ export function AudioPlayerProvider({ children }) {
     a.removeAttribute('src');
     a.load();
     trackRef.current = null;
+    assignRef.current = null;
+    setAssignView(null);
     setTrack(null);
     setStatus('idle');
     setExpanded(false);
@@ -120,13 +150,38 @@ export function AudioPlayerProvider({ children }) {
         setTime((x) => ({ ...x, total: d }));
       },
       waiting: () => setStatus('loading'),
-      playing: () => setStatus('playing'),
+      playing: () => {
+        setStatus('playing');
+        const asg = assignRef.current; const t = trackRef.current;
+        if (asg && t && !asg.tracker.started && t.ayah === asg.tracker.expected) {
+          asg.tracker = { ...asg.tracker, started: true };
+          sendProgress({ currentAyah: t.ayah, currentTime: Math.floor(a.currentTime) }, true);
+        }
+      },
       play: () => setStatus((x) => (x === 'loading' ? x : 'playing')),
-      pause: () => { if (!a.ended) setStatus((x) => (x === 'error' ? x : 'paused')); },
+      pause: () => {
+        if (!a.ended) setStatus((x) => (x === 'error' ? x : 'paused'));
+        const t = trackRef.current;
+        if (assignRef.current && t && !a.ended) sendProgress({ currentAyah: t.ayah, currentTime: Math.floor(a.currentTime) });
+      },
       error: () => { if (a.getAttribute('src')) setStatus('error'); },
       ended: () => {
         const t = trackRef.current;
         if (!t) return;
+        const asg = assignRef.current;
+        if (asg) {
+          const before = asg.tracker.expected;
+          const res = ayahEnded(asg.tracker, t.ayah);
+          asg.tracker = res.state;
+          // نقطة تأكيد لكل آية انتهت بالترتيب — الخادم يبني الاكتمال منها (لا يوجد إرسال «اكتمل» مباشر)
+          if (!res.state.tainted && t.ayah === before) sendProgress({ ayahEnded: t.ayah, currentTime: 0 }, true);
+          if (t.ayah === t.toAyah) {
+            // دورة جديدة: رقمها حسب آخر ما احتسبه الخادم (الدورة المبطلة تُعاد بنفس الرقم)
+            const nextRound = res.roundDone ? asg.tracker.round + 1 : (asg.serverRound || asg.tracker.round);
+            asg.tracker = startRound(asg.info, nextRound);
+            setAssignView((v) => (v ? { ...v, tainted: false } : v));
+          }
+        }
         if (t.ayah < t.toAyah) { load({ ...t, ayah: t.ayah + 1 }); return; }
         if (roundRef.current < t.repeats) {
           roundRef.current += 1;
@@ -144,10 +199,16 @@ export function AudioPlayerProvider({ children }) {
       window.removeEventListener('waed:session-cleared', stop);
       a.pause();
     };
-  }, [load, stop]);
+  }, [load, stop, sendProgress]);
 
   const play = useCallback((next) => {
     const t = normalize({ ...next, fromAyah: next.fromAyah || next.ayah });
+    // واجب استماع: assignment = { id, fromAyah, toAyah, round, title } — يبدأ التتبع من الآية المستأنفة
+    if (next.assignment) {
+      const info = { ...next.assignment, fromAyah: t.fromAyah, toAyah: t.toAyah };
+      assignRef.current = { id: info.id, info, tracker: startRound(info, info.round, t.ayah), lastSentAt: 0, serverRound: info.round };
+      setAssignView({ id: info.id, title: info.title, tainted: false, counted: 0, completed: false });
+    } else { assignRef.current = null; setAssignView(null); }
     roundRef.current = 1;
     setRound(1);
     try { localStorage.setItem('waed:quran:audio', JSON.stringify(t)); } catch { /* غير متاح */ }
@@ -168,13 +229,14 @@ export function AudioPlayerProvider({ children }) {
   const jump = useCallback((ayah) => {
     const t = trackRef.current;
     if (!t) return;
+    if (assignRef.current) taint(jumpedTo(assignRef.current.tracker, ayah));
     if (ayah >= t.fromAyah && ayah <= t.toAyah) { load({ ...t, ayah }); return; }
     let surah = t.surah, n = ayah;
     if (n > ayahsOf(surah) && surah < 114) { surah += 1; n = 1; }
     if (n < 1 && surah > 1) { surah -= 1; n = ayahsOf(surah); }
     if (n < 1 || n > ayahsOf(surah)) return;
     play({ ...t, surah, ayah: n, fromAyah: n, toAyah: n });
-  }, [load, play]);
+  }, [load, play, taint]);
 
   const setSpeed = useCallback((v) => {
     speedRef.current = v;
@@ -210,10 +272,17 @@ export function AudioPlayerProvider({ children }) {
     const t = trackRef.current;
     const target = locate(t, sessionFor(t, { now: audio.current.currentTime, total: audio.current.duration }, roundRef.current), pos);
     if (!target) return;
+    const asg = assignRef.current;
+    if (asg) {
+      // واجب: القفز للأمام أو لدورة أخرى يبطل احتساب الدورة الحالية
+      if (target.round !== roundRef.current) taint({ ...asg.tracker, tainted: true });
+      else if (target.ayah !== t.ayah) taint(jumpedTo(asg.tracker, target.ayah));
+      else taint(seekedWithin(asg.tracker, t.ayah, audio.current.currentTime, target.offset));
+    }
     if (target.round !== roundRef.current) { roundRef.current = target.round; setRound(target.round); }
     if (target.ayah === t.ayah && audio.current.getAttribute('src')) { audio.current.currentTime = target.offset; return; }
     load({ ...t, ayah: target.ayah }, !audio.current.paused, target.offset);
-  }, [load]);
+  }, [load, taint]);
 
   // أزرار وسائط النظام (شاشة القفل وسماعات البلوتوث)
   useEffect(() => {
@@ -230,7 +299,7 @@ export function AudioPlayerProvider({ children }) {
     return () => document.body.classList.remove('has-player');
   }, [track]);
 
-  const value = useMemo(() => ({ track, playing: status === 'playing' || status === 'loading', status, play, stop, toggle, open: () => setExpanded(true) }), [track, status, play, stop, toggle]);
+  const value = useMemo(() => ({ track, playing: status === 'playing' || status === 'loading', status, play, stop, toggle, assignment: assignView, open: () => setExpanded(true) }), [track, status, play, stop, toggle, assignView]);
 
   return (
     <AudioContext.Provider value={value}>
@@ -238,7 +307,7 @@ export function AudioPlayerProvider({ children }) {
       {track && (
         <>
           <MiniPlayer
-            track={track} status={status} session={session} speed={speed} round={round}
+            track={track} status={status} session={session} speed={speed} round={round} assignment={assignView}
             onToggle={toggle} onPrev={() => jump(track.ayah - 1)} onNext={() => jump(track.ayah + 1)}
             onSeek={seek} onExpand={() => setExpanded(true)} onClose={stop} onSpeed={setSpeed}
           />
@@ -292,7 +361,7 @@ function Timeline({ session, speed, onSeek, onDark, full }) {
   );
 }
 
-function MiniPlayer({ track, status, session, speed, round, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
+function MiniPlayer({ track, status, session, speed, round, assignment, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
   const pct = (session?.ratio || 0) * 100;
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
   return (
@@ -304,6 +373,7 @@ function MiniPlayer({ track, status, session, speed, round, onToggle, onPrev, on
           <strong>سورة {surahName(track.surah)} · الآية {ar(track.ayah)}</strong>
           <small>
             {status === 'error' ? <span className={s.errText}>تعذر تحميل التلاوة</span> : status === 'loading' ? 'جاري التحميل…' : track.reciterName || track.edition}
+            {assignment && <span className={`${s.assignTag} ${assignment.tainted ? s.assignWarn : ''}`} title={assignment.tainted ? 'تخطيت جزءًا من المقطع — هذه الدورة لن تُحتسب، أكمل الاستماع المتصل في الدورة التالية' : 'يُحتسب الاستماع المتصل للمقطع'}>{assignment.completed ? 'اكتمل الواجب' : assignment.tainted ? 'دورة لن تُحتسب' : 'واجب'}</span>}
             {track.repeats > 1 && <span className={s.repeatTag}><Repeat size={12} aria-hidden="true" />{ar(round)}/{ar(track.repeats)}</span>}
             {session?.complete && <span className={s.miniClock}>{clock(session.elapsed / speed)} / {clock(session.duration / speed)}</span>}
           </small>

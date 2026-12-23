@@ -117,3 +117,9 @@
   .tile, .chev, .track, .track::after { transition: none; }
   .skeleton i { animation: none; }
 }
+
+/* حالة «قريبًا» لمحرك الأتمتة (Phase 07a) */
+.soon { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--color-info-bg); color: var(--color-teal-deep); border: 1px dashed color-mix(in srgb, var(--color-teal-light) 45%, var(--color-border)); }
+.soon svg { flex: none; margin-top: 3px; }
+.soon strong { font-size: 15px; }
+.soon p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.8; color: var(--color-text-muted); }
