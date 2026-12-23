@@ -22,6 +22,7 @@ import c from '../../components/dashboard/children/children.module.css';
 import s from './family/family.module.css';
 import ReportExportPanel from '../../components/report/ReportExportPanel.jsx';
 import MyAwardsCard from '../../components/awards/MyAwardsCard.jsx';
+import Achievements from '../../components/report/Achievements.jsx';
 import ParentStatement from '../../components/finance/ParentStatement.jsx';
 
 const TABS = [
@@ -96,6 +97,8 @@ export default function ChildProfilePage() {
       {tab === 'overview' && <OverviewTab overview={overview} />}
       {tab === 'overview' && <MyAwardsCard key={`awards-${child.id}`} studentId={child.id} />}
       {tab === 'progress' && <ProgressTab childId={child.id} />}
+      {tab === 'progress' && <Achievements key={`ach-${child.id}`} studentId={child.id} />}
+      {tab === 'report' && <Link to="/dashboard/period-reports" className={s.back}>التقارير الأسبوعية والشهرية المنشورة ←</Link>}
       {tab === 'attendance' && <AttendancePanel key={child.id} load={(q) => getChildAttendance(child.id, q)} />}
       {tab === 'homework' && <HomeworkPanel key={child.id} load={(q) => getChildHomework(child.id, q)} />}
       {tab === 'report' && <ReportPanel key={child.id} load={(q) => getChildReport(child.id, q)} />}
