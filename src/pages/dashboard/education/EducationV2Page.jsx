@@ -162,8 +162,10 @@ export default function EducationV2Page() {
   useEffect(() => {
     let alive = true;
     // الملخص من بيانات الترقيم (لا تحميل للمجموعة كاملة)
-    const listening = Promise.all([listListening({ status: 'active', limit: 100 }), listListening({ status: 'completed', limit: 1 })])
-      .then(([a, c]) => ({ active: a.pagination?.total ?? a.data.length, completed: c.pagination?.total ?? 0, overdue: a.data.filter((x) => x.state === 'overdue').length }))
+    // الإجماليات من الخادم مباشرة (status=overdue يُحسب على كل السجلات، لا على صفحة واحدة)
+    const total = (status) => listListening({ status, limit: 1 }).then((r) => r.pagination?.total ?? 0);
+    const listening = Promise.all([total('active'), total('completed'), total('overdue')])
+      .then(([active, completed, overdue]) => ({ active, completed, overdue }))
       .catch(() => EMPTY.listening);
     const jobs = {
       listening,

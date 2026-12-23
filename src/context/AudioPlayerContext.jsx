@@ -170,10 +170,11 @@ export function AudioPlayerProvider({ children }) {
         if (!t) return;
         const asg = assignRef.current;
         if (asg) {
+          const before = asg.tracker.expected;
           const res = ayahEnded(asg.tracker, t.ayah);
           asg.tracker = res.state;
-          if (res.roundDone) sendProgress({ currentAyah: t.toAyah, currentTime: 0, repeatCompleted: true }, true);
-          else if (t.ayah < t.toAyah) sendProgress({ currentAyah: t.ayah + 1, currentTime: 0 });
+          // نقطة تأكيد لكل آية انتهت بالترتيب — الخادم يبني الاكتمال منها (لا يوجد إرسال «اكتمل» مباشر)
+          if (!res.state.tainted && t.ayah === before) sendProgress({ ayahEnded: t.ayah, currentTime: 0 }, true);
           if (t.ayah === t.toAyah) {
             // دورة جديدة: رقمها حسب آخر ما احتسبه الخادم (الدورة المبطلة تُعاد بنفس الرقم)
             const nextRound = res.roundDone ? asg.tracker.round + 1 : (asg.serverRound || asg.tracker.round);
