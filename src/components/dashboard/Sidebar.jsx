@@ -5,6 +5,7 @@ import styles from "./Sidebar.module.css";
 import { getUserRole, logout } from "../../services/api.js";
 import { useChat } from "../../context/ChatContext.jsx";
 import { InstallAppButton } from "../pwa/PwaUi.jsx";
+import { useLiveEnabled } from '../../services/liveStatus.js';
 
 export default function Sidebar({
   collapsed,
@@ -12,6 +13,7 @@ export default function Sidebar({
   onToggleCollapse,
   onCloseMobile,
 }) {
+  const live = useLiveEnabled();
   const navigate = useNavigate();
   const { unread: chatUnread } = useChat();
   // الدور من حساب المستخدم المسجّل، والصلاحيات الفعلية بيتحقق منها الـbackend
@@ -57,7 +59,7 @@ export default function Sidebar({
 
       <nav aria-label="التنقل">
         <ul className={styles.list}>
-          {navItemsFor(role).map(
+          {navItemsFor(role, undefined, { live }).map(
             ({ key, label, to, icon: Icon, end, badge }) => (
               <li key={key}>
                 <NavLink

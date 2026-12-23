@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "livekit-client": "2.26.3",
     "lucide-react": "^1.62.0",
     "praytime": "^3.2.0",
     "react": "^19.3.1",

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Lock, RefreshCw, Users } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Lock, Radio, RefreshCw, Users } from 'lucide-react';
+import { startForSession } from '../../../services/liveApi.js';
+import { useLiveEnabled } from '../../../services/liveStatus.js';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -39,7 +41,15 @@ function recordSummary(record) {
 
 // جلسة الحلقة: الحضور الجماعي ثم التسميع والتقييم لكل طالب ثم إنهاء الجلسة
 export default function SessionPage() {
-  const { confirm } = useDialogs();
+  const { confirm, toast } = useDialogs();
+  const navigate = useNavigate();
+  const [goingLive, setGoingLive] = useState(false);
+  const liveEnabled = useLiveEnabled();
+  // WAED Live: جلسة مباشرة واحدة لهذه الجلسة (تُنشأ أو تُفتح)، والحضور يُراجع ثم يُعتمد هنا
+  const goLive = async () => {
+    setGoingLive(true);
+    try { const m = await startForSession(sessionId); navigate(`/dashboard/live/${m._id}`); } catch (e) { toast(e.message, 'error'); setGoingLive(false); }
+  };
   const { sessionId } = useParams();
   const { data, loading, error, reload, setData } = useLoader(() => getSession(sessionId), [sessionId]);
   const [tab, setTab] = useState(null);
@@ -201,7 +211,10 @@ export default function SessionPage() {
           </div>
           <Badge tone={done ? 'success' : 'warning'}>{done ? 'مكتملة' : 'جارية'}</Badge>
         </div>
-        <div className={edu.row}><PdfReportButton model={() => sessionPdfModel(data)} className={admin.secondaryButton} label="تقرير الجلسة PDF" /></div>
+        <div className={edu.row}>
+          <PdfReportButton model={() => sessionPdfModel(data)} className={admin.secondaryButton} label="تقرير الجلسة PDF" />
+          {liveEnabled && canEdit && !done && <button type="button" className={admin.secondaryButton} onClick={goLive} disabled={goingLive}><Radio size={16} aria-hidden="true" />{goingLive ? 'جاري الفتح…' : 'بث مباشر (WAED Live)'}</button>}
+        </div>
         <div className={s.summaryLine}>
           <span>الحضور المسجل: <strong>{session.counts.recorded} من {session.rosterSize}</strong></span>
           <span>حاضر: <strong>{session.counts.present + session.counts.late}</strong></span>
