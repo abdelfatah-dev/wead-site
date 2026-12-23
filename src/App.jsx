@@ -46,6 +46,8 @@ const ServicesHub = lazy(() => import('./pages/public/services/PublicServices.js
 const PublicServicePage = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.PublicServicePage })));
 const EducationV2Page = lazy(() => import('./pages/dashboard/education/EducationV2Page.jsx'));
 const AnalyticsPage = lazy(() => import('./pages/dashboard/analytics/AnalyticsPage.jsx'));
+const LivePage = lazy(() => import('./pages/dashboard/live/LivePage.jsx'));
+const LiveRoomPage = lazy(() => import('./pages/dashboard/live/LiveRoomPage.jsx'));
 const PeriodReportsPage = lazy(() => import('./pages/dashboard/period-reports/PeriodReportsPage.jsx'));
 const PeriodReportPage = lazy(() => import('./pages/dashboard/period-reports/PeriodReportPage.jsx'));
 
@@ -207,6 +209,8 @@ export default function App() {
           <Route path="quran" element={<QuranPage />} />
           <Route path="education" element={<RoleRoute roles={STAFF}><EducationV2Page /></RoleRoute>} />
           <Route path="analytics" element={<RoleRoute roles={STAFF}><AnalyticsPage /></RoleRoute>} />
+          <Route path="live" element={<LivePage />} />
+          <Route path="live/:meetingId" element={<LiveRoomPage />} />
           <Route path="period-reports" element={<RoleRoute roles={[...STAFF, 'parent', 'student']}><PeriodReportsPage /></RoleRoute>} />
           <Route path="period-reports/:reportId" element={<RoleRoute roles={[...STAFF, 'parent', 'student']}><PeriodReportPage /></RoleRoute>} />
           <Route path="finance" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />

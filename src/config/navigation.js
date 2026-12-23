@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
   Bell, ClipboardList, TrendingUp, Layers, BookOpen, Wallet, Award, Sunrise, Globe,
-  Workflow, FileBarChart, PieChart,
+  Workflow, FileBarChart, PieChart, Radio,
 } from 'lucide-react';
 import { getStoredUser } from '../services/api.js';
 
@@ -22,6 +22,8 @@ export const STUDENT = ['student'];
 export const NAV_ITEMS = [
   { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
+  // WAED Live (Phase 08): لكل الأدوار — كل دور يرى اجتماعاته فقط (الخادم يحدد)
+  { key: 'live', label: 'WAED Live', to: '/dashboard/live', icon: Radio, ready: true },
   { key: 'messages', label: 'الرسائل', to: '/dashboard/messages', icon: MessagesSquare, ready: true, roles: ['admin', 'teacher', 'supervisor', 'parent'], badge: 'chat' },
   { key: 'requests', label: 'التواصل مع المركز', labels: { admin: 'طلبات أولياء الأمور', supervisor: 'طلبات أولياء الأمور' }, to: '/dashboard/requests', icon: MessageCircle, ready: true, roles: [...PARENT, 'admin', 'supervisor'] },
   // البرامج المتخصصة (Phase 04) — لكل الأدوار بمحتوى مختلف
@@ -86,6 +88,7 @@ export const PAGE_TITLES = [
   ['/dashboard/students/', 'الملف التعليمي'],
   ['/dashboard/halaqas/', 'الحلقة'],
   ['/dashboard/period-reports/', 'التقرير الدوري'],
+  ['/dashboard/live/', 'WAED Live'],
 ];
 
 export const ROLE_LABELS = {
