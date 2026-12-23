@@ -90,7 +90,7 @@ export function ScoringSettings() {
 
   return (
     <>
-      <Card title="درجة التقرير التعليمي" action={<Badge tone={data.current.provisional ? 'warning' : 'success'}>{data.current.provisional ? 'قيم افتراضية مؤقتة' : `الإصدار ${data.current.version.toLocaleString('ar-EG')}`}</Badge>}>
+      <Card title="درجة التقرير التعليمي" action={<Badge tone={data.current.provisional ? 'warning' : 'success'}>{data.current.provisional ? 'قيم افتراضية مؤقتة' : data.current.version ? `الإصدار ${data.current.version.toLocaleString('ar-EG')}` : 'الإعدادات المبدئية المعتمدة'}</Badge>}>
         <p className={r.hint}><Info size={15} aria-hidden="true" />درجة من ١٠٠ تُحسب على الخادم من بيانات الجلسة فقط. المعيار الذي ليس له بيانات لا يُحتسب ضد الطالب ويُوزع وزنه على الباقي. منفصلة تمامًا عن نقاط المبادرات والتكريم.</p>
         <h3 className={r.section}>الأوزان النسبية</h3>
         <div className={r.grid}>
@@ -135,7 +135,7 @@ export function ScoringSettings() {
               </li>
             ))}
           </ul>
-        ) : <EmptyState icon={ClipboardCheck}>تُستخدم القيم الافتراضية المؤقتة (الإصدار ٠) حتى تحفظ إصدارًا معتمدًا.</EmptyState>}
+        ) : <EmptyState icon={ClipboardCheck}>تُستخدم الإعدادات المبدئية المعتمدة (الإصدار ٠). أي تعديل يُحفظ كإصدار جديد يسري من وقت حفظه.</EmptyState>}
       </Card>
     </>
   );
