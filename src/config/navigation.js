@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, BookOpenCheck,
   CreditCard, MessageCircle, GraduationCap, Activity, BarChart3, ShieldCheck, UserRound, History,
   Bell, ClipboardList, TrendingUp, Layers, BookOpen, Wallet, Award, Sunrise, Globe,
-  Workflow,
+  Workflow, FileBarChart, PieChart,
 } from 'lucide-react';
 import { getStoredUser } from '../services/api.js';
 
@@ -34,7 +34,10 @@ export const NAV_ITEMS = [
   // المعلم والمشرف (labels: تسمية مختلفة حسب الدور)
   { key: 'edu-halaqas', label: 'حلقاتي', labels: { supervisor: 'الحلقات' }, to: '/dashboard/halaqas', icon: BookOpenCheck, ready: true, roles: EDUCATORS },
   { key: 'edu-students', label: 'طلابي', labels: { supervisor: 'الطلاب' }, to: '/dashboard/students', icon: Users, ready: true, roles: EDUCATORS },
+  { key: 'period-reports', label: 'التقارير الدورية', to: '/dashboard/period-reports', icon: FileBarChart, ready: true, roles: ['parent', 'student'] },
   { key: 'edu-reports', label: 'التقارير', to: '/dashboard/reports', icon: BarChart3, ready: true, roles: [...EDUCATORS, 'admin'] },
+  { key: 'staff-period-reports', label: 'التقارير الدورية', to: '/dashboard/period-reports', icon: FileBarChart, ready: true, roles: [...EDUCATORS, 'admin'] },
+  { key: 'analytics', label: 'التحليلات', to: '/dashboard/analytics', icon: PieChart, ready: true, roles: [...EDUCATORS, 'admin'] },
   { key: 'admin-students', label: 'إدارة الطلاب', to: '/dashboard/admin/students', icon: Users, roles: ADMIN, ready: true },
   { key: 'admin-teachers', label: 'إدارة المعلمين', to: '/dashboard/admin/teachers', icon: GraduationCap, roles: ADMIN, ready: true },
   { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
@@ -82,6 +85,7 @@ export const PAGE_TITLES = [
   ['/dashboard/site/', 'الموقع العام'],
   ['/dashboard/students/', 'الملف التعليمي'],
   ['/dashboard/halaqas/', 'الحلقة'],
+  ['/dashboard/period-reports/', 'التقرير الدوري'],
 ];
 
 export const ROLE_LABELS = {
