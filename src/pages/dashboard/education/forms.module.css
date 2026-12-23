@@ -336,3 +336,4 @@
 .listenRow { align-items: center; }
 .more { display: flex; justify-content: center; padding-top: 4px; }
 @media (max-width: 560px) { .listenRow > button { width: 100%; } }
+.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

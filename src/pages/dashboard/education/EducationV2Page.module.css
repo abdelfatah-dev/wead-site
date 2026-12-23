@@ -123,3 +123,16 @@
 .soon svg { flex: none; margin-top: 3px; }
 .soon strong { font-size: 15px; }
 .soon p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.8; color: var(--color-text-muted); }
+
+/* ===== الأتمتة (Phase 07) ===== */
+.cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rowActions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.fieldset { display: grid; gap: 12px; margin: 0; padding: 14px; border-radius: 16px; border: 1px solid var(--color-border); min-width: 0; }
+.fieldset legend { padding: 0 6px; font-weight: 800; font-size: 14px; color: var(--color-teal-deep); }
+.simResult { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 14px; background: var(--color-info-bg); color: var(--color-teal-deep); }
+@media (max-width: 560px) {
+  .ruleRow { flex-wrap: wrap; align-items: flex-start; }
+  .ruleRow > .rowIcon { display: none; }
+  .ruleRow > .rowMain { flex-basis: 100%; }
+  .ruleRow > .switch { order: -1; width: 100%; justify-content: space-between; min-height: 36px; }
+}
