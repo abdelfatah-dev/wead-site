@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, ListOrdered, LogOut, X } from "lucide-react";
 import { navItemsFor, orderNavItems } from "../../config/navigation.js";
+import logo from "../../assets/logo.png";
 import styles from "./Sidebar.module.css";
 import { getStoredUser, getUserRole, logout, saveNavOrder } from "../../services/api.js";
 import { useDialogs } from "./DialogProvider.jsx";
@@ -58,11 +59,13 @@ export default function Sidebar({
   return (
     <aside className={classes} aria-label="القائمة الرئيسية">
       <div className={styles.brand}>
-        {/* TODO: استبدال النص بالشعار الحقيقي بعد الاتفاق على نسخته للخلفية الداكنة */}
-        <div className={styles.brandText}>
-          <strong>مركز واعد</strong>
-          <small>{brandSubtitle}</small>
-        </div>
+        <Link to="/" className={styles.home} aria-label="مركز واعد — الصفحة الرئيسية للموقع" title="الصفحة الرئيسية للموقع">
+          <span className={styles.logo}><img src={logo} alt="" /></span>
+          <span className={styles.brandText}>
+            <strong>مركز واعد</strong>
+            <small>{brandSubtitle}</small>
+          </span>
+        </Link>
 
         <button
           type="button"
