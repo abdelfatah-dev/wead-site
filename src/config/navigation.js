@@ -21,38 +21,39 @@ export const EDUCATORS = ['teacher', 'supervisor'];
 export const STUDENT = ['student'];
 
 export const NAV_ITEMS = [
+  // اليومي: ما يُفتح كل يوم
   { key: 'home', label: 'الرئيسية', to: '/dashboard', icon: LayoutDashboard, end: true, ready: true },
   { key: 'children', label: 'أبنائي', to: '/dashboard/children', icon: Users, ready: true, roles: PARENT },
-  // WAED Live (Phase 08): لكل الأدوار — كل دور يرى اجتماعاته فقط (الخادم يحدد)
   { key: 'live', label: 'WAED Live', to: '/dashboard/live', icon: Radio, ready: true, feature: 'live' },
+  { key: 'edu-halaqas', label: 'حلقاتي', labels: { supervisor: 'الحلقات' }, to: '/dashboard/halaqas', icon: BookOpenCheck, ready: true, roles: EDUCATORS },
+  { key: 'edu-students', label: 'طلابي', labels: { supervisor: 'الطلاب' }, to: '/dashboard/students', icon: Users, ready: true, roles: EDUCATORS },
+  // إدارة المركز: الطلاب والحلقات ثم الأشخاص
+  { key: 'admin-students', label: 'إدارة الطلاب', to: '/dashboard/admin/students', icon: Users, roles: ADMIN, ready: true },
+  { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
+  { key: 'admin-teachers', label: 'إدارة المعلمين', to: '/dashboard/admin/teachers', icon: GraduationCap, roles: ADMIN, ready: true },
+  { key: 'admin-supervisors', label: 'إدارة المشرفين', to: '/dashboard/admin/supervisors', icon: ShieldCheck, roles: ADMIN, ready: true },
+  { key: 'admin-parents', label: 'أولياء الأمور', to: '/dashboard/admin/parents', icon: UserRound, roles: ADMIN, ready: true },
+  // التواصل
   { key: 'messages', label: 'الرسائل', to: '/dashboard/messages', icon: MessagesSquare, ready: true, roles: ['admin', 'teacher', 'supervisor', 'parent'], badge: 'chat' },
   { key: 'requests', label: 'التواصل مع المركز', labels: { admin: 'طلبات أولياء الأمور', supervisor: 'طلبات أولياء الأمور' }, to: '/dashboard/requests', icon: MessageCircle, ready: true, roles: [...PARENT, 'admin', 'supervisor'] },
-  // البرامج المتخصصة (Phase 04) — لكل الأدوار بمحتوى مختلف
-  { key: 'programs', label: 'البرامج', labels: { teacher: 'برامجي', student: 'برامجي' }, to: '/dashboard/programs', icon: Layers, ready: true },
-  // الطالب
+  // التعلّم والأنشطة (التوسع التعليمي والمبادرات والتكريم بعد البرامج)
   { key: 'my-homework', label: 'واجباتي', to: '/dashboard/homework', icon: ClipboardList, ready: true, roles: STUDENT },
   { key: 'my-progress', label: 'حفظي وتقدمي', to: '/dashboard/progress', icon: TrendingUp, ready: true, roles: STUDENT },
   { key: 'my-listening', label: 'واجبات الاستماع', to: '/dashboard/listening', icon: Headphones, ready: true, roles: ['student', 'parent'] },
-  { key: 'notifications', label: 'الإشعارات', to: '/dashboard/notifications', icon: Bell, ready: true, roles: [...PARENT, ...STUDENT] },
-  // المعلم والمشرف (labels: تسمية مختلفة حسب الدور)
-  { key: 'edu-halaqas', label: 'حلقاتي', labels: { supervisor: 'الحلقات' }, to: '/dashboard/halaqas', icon: BookOpenCheck, ready: true, roles: EDUCATORS },
-  { key: 'edu-students', label: 'طلابي', labels: { supervisor: 'الطلاب' }, to: '/dashboard/students', icon: Users, ready: true, roles: EDUCATORS },
-  { key: 'period-reports', label: 'التقارير الدورية', to: '/dashboard/period-reports', icon: FileBarChart, ready: true, roles: ['parent', 'student'] },
-  { key: 'edu-reports', label: 'التقارير', to: '/dashboard/reports', icon: BarChart3, ready: true, roles: [...EDUCATORS, 'admin'] },
-  { key: 'staff-period-reports', label: 'التقارير الدورية', to: '/dashboard/period-reports', icon: FileBarChart, ready: true, roles: [...EDUCATORS, 'admin'] },
-  { key: 'analytics', label: 'التحليلات', to: '/dashboard/analytics', icon: PieChart, ready: true, roles: [...EDUCATORS, 'admin'] },
-  { key: 'admin-students', label: 'إدارة الطلاب', to: '/dashboard/admin/students', icon: Users, roles: ADMIN, ready: true },
-  { key: 'admin-teachers', label: 'إدارة المعلمين', to: '/dashboard/admin/teachers', icon: GraduationCap, roles: ADMIN, ready: true },
-  { key: 'admin-circles', label: 'إدارة الحلقات', to: '/dashboard/admin/circles', icon: BookOpenCheck, roles: ADMIN, ready: true },
-  { key: 'admin-supervisors', label: 'إدارة المشرفين', to: '/dashboard/admin/supervisors', icon: ShieldCheck, roles: ADMIN, ready: true },
-  { key: 'admin-parents', label: 'أولياء الأمور', to: '/dashboard/admin/parents', icon: UserRound, roles: ADMIN, ready: true },
-  // Next Generation: المصحف للجميع، والميزات الإدارية حسب الصلاحية المحددة (permission) أو الإدارة
   { key: 'quran', label: 'المصحف', to: '/dashboard/quran', icon: BookOpen, ready: true },
+  { key: 'programs', label: 'البرامج', labels: { teacher: 'برامجي', student: 'برامجي' }, to: '/dashboard/programs', icon: Layers, ready: true },
   { key: 'education-v2', label: 'التوسع التعليمي', to: '/dashboard/education', icon: Workflow, ready: true, roles: ['admin','teacher','supervisor'] },
   { key: 'initiatives', label: 'المبادرات', to: '/dashboard/initiatives', icon: Sunrise, ready: true },
+  { key: 'awards', label: 'التكريم', to: '/dashboard/awards', icon: Award, ready: true, permission: 'student_affairs' },
+  // المتابعة والتقارير
+  { key: 'edu-reports', label: 'التقارير', to: '/dashboard/reports', icon: BarChart3, ready: true, roles: [...EDUCATORS, 'admin'] },
+  { key: 'staff-period-reports', label: 'التقارير الدورية', to: '/dashboard/period-reports', icon: FileBarChart, ready: true, roles: [...EDUCATORS, 'admin'] },
+  { key: 'period-reports', label: 'التقارير الدورية', to: '/dashboard/period-reports', icon: FileBarChart, ready: true, roles: ['parent', 'student'] },
+  { key: 'analytics', label: 'التحليلات', to: '/dashboard/analytics', icon: PieChart, ready: true, roles: [...EDUCATORS, 'admin'] },
+  { key: 'notifications', label: 'الإشعارات', to: '/dashboard/notifications', icon: Bell, ready: true, roles: [...PARENT, ...STUDENT] },
+  // الماليات والموقع والنظام
   { key: 'finance', label: 'الماليات', to: '/dashboard/finance', icon: Wallet, ready: true, permission: 'finance' },
   { key: 'my-salary', label: 'مستحقاتي', to: '/dashboard/my-salary', icon: CreditCard, ready: true, roles: EDUCATORS },
-  { key: 'awards', label: 'التكريم', to: '/dashboard/awards', icon: Award, ready: true, permission: 'student_affairs' },
   { key: 'site', label: 'الموقع العام', to: '/dashboard/site', icon: Globe, ready: true, permission: 'site_content' },
   { key: 'admin-audit', label: 'سجل العمليات', to: '/dashboard/audit', icon: History, roles: ADMIN, ready: true },
   { key: 'system', label: 'حالة النظام', to: '/dashboard/system', icon: Activity, roles: ADMIN, ready: true },
@@ -71,6 +72,21 @@ const allowedBy = (item, role, permissions) => {
 export const navItemsFor = (role, permissions = getStoredUser()?.permissions || [], { live = isLiveEnabled() } = {}) => NAV_ITEMS
   .filter((item) => item.ready && allowedBy(item, role, permissions) && (item.feature !== 'live' || live))
   .map((item) => ({ ...item, label: item.labels?.[role] ?? item.label }));
+
+/**
+ * ترتيب المستخدم المحفوظ فوق الترتيب الأساسي. أي عنصر لم يكن موجودًا وقت الحفظ
+ * (ميزة جديدة أو صلاحية جديدة) يظهر بعد جاره في الترتيب الأساسي، ولا يختفي أبدًا.
+ */
+export const orderNavItems = (items, order = []) => {
+  const byKey = new Map(items.map((item) => [item.key, item]));
+  const result = [...new Set(order)].filter((key) => byKey.has(key)).map((key) => byKey.get(key));
+  if (!result.length) return items;
+  items.forEach((item, i) => {
+    if (result.includes(item)) return;
+    result.splice(i ? result.indexOf(items[i - 1]) + 1 : 0, 0, item);
+  });
+  return result;
+};
 
 // عناوين الصفحات غير الموجودة في القائمة (للهيدر)
 export const PAGE_TITLES = [

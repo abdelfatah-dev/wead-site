@@ -4,6 +4,8 @@
   box-sizing: border-box;
 }
 
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 html,
 body,
 #root {
@@ -33,7 +35,14 @@ body {
 img, video, canvas, svg { max-width: 100%; }
 main, section, article, aside, form, fieldset { min-width: 0; }
 input, textarea, select, button { max-width: 100%; }
+input, textarea, select { min-width: 0; }
 textarea { font: inherit; }
+/* الضغط السريع على الأزرار لا يكبّر الصفحة (التكبير بإصبعين يظل متاحًا) */
+a, button, input, select, textarea, label, summary, [role="button"] { touch-action: manipulation; }
+/* آيفون يكبّر الصفحة ويحركها عند الكتابة في خانة خطها أصغر من 16px */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px !important; }
+}
 [hidden] { display: none !important; }
 
 .route-loading {

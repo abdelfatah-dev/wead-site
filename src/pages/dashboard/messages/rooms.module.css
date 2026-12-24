@@ -4,7 +4,8 @@
 .head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 4px; font-size: 21px; color: var(--color-teal); }
 .head p { margin: 0; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
-.search { flex: 1 1 260px; margin: 0 !important; }
+.page > * { min-width: 0; }
+.search { flex: 1 1 260px; min-width: 0; max-width: 100%; margin: 0 !important; }
 .rooms, .members, .history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .room { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); font: inherit; color: var(--color-ink); text-align: start; cursor: pointer; }
 .room:hover, .room:focus-visible { border-color: var(--color-teal-light); background: rgba(15, 121, 134, 0.03); outline: none; }
