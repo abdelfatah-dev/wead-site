@@ -10,6 +10,13 @@ import { getAyahTimings, getReciters } from '../../services/educationV2Api.js';
 export const DEFAULT_RECITER = { id: 'ar.mp3quran.123', name: 'مشاري العفاسي', style: 'murattal', legacy: 'ar.alafasy' };
 const STYLES = { mujawwad: 'المصحف المجود', muallim: 'المصحف المعلم' };
 
+export const MUSHAF_TYPES = [{ value: 'murattal', label: 'مرتل' }, { value: 'mujawwad', label: 'مجود' }, { value: 'muallim', label: 'معلم' }];
+// تغيير نوع المصحف: نفس القارئ لو له تسجيل من هذا النوع، وإلا أول قارئ فيه
+export const reciterInType = (list, type, current) => {
+  const rows = list.filter((r) => r.style === type);
+  return rows.find((r) => r.name === current?.name) || rows[0] || null;
+};
+
 export const isTimed = (edition) => String(edition).startsWith('ar.mp3quran.');
 export const reciterLabel = (r) => [r.name, STYLES[r.style], r.note].filter(Boolean).join(' · ');
 export const hasSurah = (r, surah) => !r?.surahs || !surah || r.surahs.includes(Number(surah));

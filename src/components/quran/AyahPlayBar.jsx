@@ -28,7 +28,7 @@ export default function AyahPlayBar({ selected, edition, onEditionChange, childr
   const playing = player.track && selected && player.track.surah === selected.surah && player.track.ayah === selected.ayah;
   const start = (count = span1) => {
     if (!selected) return;
-    player.play({ surah: selected.surah, ayah: selected.ayah, toAyah: selected.ayah + count - 1, edition: reciter?.id || edition, reciterName: reciter?.name || '', repeats });
+    player.play({ surah: selected.surah, ayah: selected.ayah, toAyah: selected.ayah + count - 1, edition: reciter?.id || edition, reciterName: reciter ? reciterLabel(reciter) : '', repeats });
   };
 
   return (
@@ -68,7 +68,7 @@ export default function AyahPlayBar({ selected, edition, onEditionChange, childr
           onClose={() => setOpen(false)}
           footer={<Btn block large icon={Play} disabled={!selected} onClick={() => { start(); setOpen(false); }}>{selected ? 'تشغيل الآن' : 'اختر آية أولًا'}</Btn>}
         >
-          <Field label="القارئ" help={`${reciters ? `${ar(reciters.length)} تلاوة — ` : ''}ابحث بالاسم. «المصحف المعلم» أبطأ ومناسب للحفظ.`}>
+          <Field label="القارئ" help="اختر نوع المصحف ثم القارئ. «المعلم» أبطأ ومناسب للحفظ.">
             <ReciterSelect reciters={reciters} value={edition} surah={selected?.surah} onChange={onEditionChange} />
           </Field>
           <div className={s.pair}>
