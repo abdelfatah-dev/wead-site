@@ -104,3 +104,27 @@
 .arrived { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 10px 3px 4px; border-radius: 99px; background: var(--color-success-bg); color: var(--color-success); font-size: 12px; font-weight: 700; }
 .arrivedNo { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; background: var(--color-success); color: #fff; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .arriveBtn { transition: none; } }
+
+/* اختيارات الإرسال لولي الأمر في تقييم اليوم */
+.shareCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.shareCheck input { width: 20px; height: 20px; accent-color: var(--color-teal); }
+
+/* تعديل وقت الوصول من قائمة الحضور */
+.arrivedEdit { display: inline-flex; align-items: center; gap: 6px; }
+.arrivedEdit input { min-height: 36px; border: 1px solid var(--color-border); border-radius: 8px; padding: 2px 6px; font: inherit; }
+.arrivedButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline dotted; }
+
+/* كارت الطالب */
+.cardHead { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.incident { border: 1px solid var(--color-border); border-radius: 10px; padding: 10px 12px; list-style: none; }
+.incident p { margin: 6px 0 0; }
+.incidentHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.incidentHead small { color: var(--color-text-muted); flex: 1; }

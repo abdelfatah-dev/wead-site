@@ -15,7 +15,7 @@ import {
 import { useLoader } from '../../../hooks/useLoader.js';
 import { portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, formatDay, portionSummary, todayDay,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
@@ -68,6 +68,21 @@ export default function SessionPage() {
   const effective = { ...savedAttendance, ...attendance };
   const attDirty = Object.entries(attendance).some(([id, value]) => savedAttendance[id] !== value);
   const [arriving, setArriving] = useState('');
+  // تعديل وقت الوصول من قائمة الحضور (مثلًا لو المعلم سجّل الحضور متأخرًا)
+  const [arrivalEdit, setArrivalEdit] = useState(null);
+  const saveArrival = async () => {
+    const { id, value } = arrivalEdit;
+    if (!/^\d{2}:\d{2}$/.test(value || '')) return;
+    setArriving(id);
+    try {
+      await saveStudentRecord(data.session._id, id, { attendance: savedAttendance[id], arrivalTime: value });
+      setArrivalEdit(null);
+      reload();
+    } catch (err) {
+      setAttState({ status: 'error', message: err.message });
+    }
+    setArriving('');
+  };
   // تسجيل وصول فردي موثّق (وقت الخادم) — يُستخدم في ترتيب «أول الحاضرين»
   const markArrival = async (studentId) => {
     setArriving(studentId);
@@ -245,7 +260,7 @@ export default function SessionPage() {
             <Users size={16} aria-hidden="true" />الباقي حاضر
           </button>
         )}>
-          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />سجّل «وصل الآن» لحظة دخول كل طالب؛ يُحفظ الوقت من الخادم ويُستخدم في ترتيب «أول الحاضرين».</p>}
+          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />وقت الوصول يتسجل لحظة تسجيل الطالب حاضر. لو سجّلت متأخر، اضغط على الوقت جنب اسمه وعدّله. اللي يوصل لحد 5 دقايق بعد الميعاد يدخل «أول الحاضرين».</p>}
           {current.length ? (
             <div>
               {current.map((row) => (
@@ -253,10 +268,21 @@ export default function SessionPage() {
                   <span className={s.attName}>
                     <strong>{row.student.fullName}</strong>
                     {!row.student.inHalaqa && <small>انتقل من الحلقة</small>}
-                    {row.record?.arrivedAt ? (
-                      <span className={s.arrived} title="وقت الوصول الموثّق">
+                    {arrivalEdit?.id === row.student._id ? (
+                      <span className={s.arrivedEdit}>
+                        <input type="time" aria-label={`وقت وصول ${row.student.fullName}`} value={arrivalEdit.value}
+                          onChange={(event) => setArrivalEdit({ ...arrivalEdit, value: event.target.value })} />
+                        <button type="button" className={admin.secondaryButton} onClick={saveArrival} disabled={arriving === row.student._id}>حفظ</button>
+                        <button type="button" className={s.toggleLink} onClick={() => setArrivalEdit(null)}>إلغاء</button>
+                      </span>
+                    ) : row.record?.arrivedAt ? (
+                      <span className={s.arrived} title="وقت الوصول — اضغط للتعديل">
                         <span className={s.arrivedNo}>{arrivalOrder.get(row.student._id)}</span>
-                        {new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+                        {canEdit && ATTENDED.includes(savedAttendance[row.student._id]) ? (
+                          <button type="button" className={s.arrivedButton} onClick={() => setArrivalEdit({ id: row.student._id, value: centerTime(row.record.arrivedAt) })}>
+                            {new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+                          </button>
+                        ) : new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
                       </span>
                     ) : liveArrival && (
                       <button type="button" className={s.arriveBtn} disabled={arriving === row.student._id} onClick={() => markArrival(row.student._id)}>

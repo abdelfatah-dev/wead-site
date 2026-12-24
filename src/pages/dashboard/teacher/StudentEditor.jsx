@@ -55,6 +55,8 @@ function initialDraft(row, attendance, defaultDueDay) {
     listening: ratingOf(record.evaluation?.listening),
     bag: ratingOf(record.evaluation?.bag),
     behaviorNote: record.evaluation?.behaviorNote || '',
+    shareBehavior: Boolean(record.shareBehavior),
+    shareReport: Boolean(record.shareReport),
   };
 }
 
@@ -138,6 +140,8 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
         behaviorNote: draft.behaviorNote.trim() || null,
       };
       if (Object.values(evaluation).some((value) => value !== null) || record.evaluation) body.evaluation = evaluation;
+      if (draft.shareBehavior !== Boolean(record.shareBehavior)) body.shareBehavior = draft.shareBehavior;
+      if (draft.shareReport !== Boolean(record.shareReport)) body.shareReport = draft.shareReport;
       if (draft.arrivalTime && draft.arrivalTime !== (row.daily?.arrivalTime || centerTime(record.arrivedAt))) body.arrivalTime = draft.arrivalTime;
     }
 
@@ -283,9 +287,15 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
         </div>
       ))}
       <label className={edu.fieldLabel}>
-        ملاحظة السلوك (اختياري — داخلية)
+        ملاحظة السلوك (اختياري — تُسجَّل في كارت الطالب)
         <input className={edu.input} value={draft.behaviorNote} maxLength={300} onChange={(event) => set({ behaviorNote: event.target.value })} />
       </label>
+      {draft.behaviorNote.trim() && (
+        <label className={s.shareCheck}>
+          <input type="checkbox" checked={draft.shareBehavior} onChange={(event) => set({ shareBehavior: event.target.checked })} />
+          ابعت ملاحظة السلوك لولي الأمر
+        </label>
+      )}
       <div className={edu.fieldLabel}>
         الحقيبة
         <ChoiceGroup label="الحقيبة" options={BAG_OPTIONS} tones={BAG_TONES} value={draft.bag} onChange={(value) => set({ bag: value })} compact allowClear />
@@ -386,8 +396,14 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
         <p className={edu.inlineHint}>{draft.attendance ? 'الطالب غائب: لا يُسجَّل له تسميع في هذه الجلسة.' : 'اختر حالة الحضور أولًا.'}</p>
       )}
 
+      {attended && (
+        <label className={s.shareCheck}>
+          <input type="checkbox" checked={draft.shareReport} onChange={(event) => set({ shareReport: event.target.checked })} />
+          ابعت التقرير كامل (من 50) لولي الأمر
+        </label>
+      )}
       <label className={edu.fieldLabel}>
-        ملاحظة لولي الأمر (تظهر له بعد إنهاء الجلسة)
+        {draft.shareReport ? 'رسالة تحفيزية لولي الأمر (تظهر مع التقرير)' : 'ملاحظة لولي الأمر (تظهر له بعد إنهاء الجلسة)'}
         <textarea className={edu.textarea} value={draft.parentNote} maxLength={500} rows={2}
           onChange={(event) => set({ parentNote: event.target.value })} />
       </label>

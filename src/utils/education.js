@@ -135,10 +135,12 @@ export function minutesLate(arrivalTime, startTime) {
   return arrival === null || start === null ? null : arrival - start;
 }
 
-// التبكير: في الموعد 5، حتى ربع ساعة 3، أقل من نصف ساعة 1، نصف ساعة فأكثر 0
+// سماح الوصول: حتى 5 دقائق بعد الموعد يُعد في الموعد (نفس قاعدة «أول الحاضرين»)
+export const ON_TIME_GRACE = 5;
+// التبكير: حتى 5 دقائق بعد الموعد 5، حتى ربع ساعة 3، أقل من نصف ساعة 1، نصف ساعة فأكثر 0
 export function punctualityPoints(late) {
   if (late === null || late === undefined) return null;
-  if (late <= 0) return 5;
+  if (late <= ON_TIME_GRACE) return 5;
   if (late <= 15) return 3;
   if (late < 30) return 1;
   return 0;
@@ -147,5 +149,6 @@ export function punctualityPoints(late) {
 export function lateText(late) {
   if (late === null || late === undefined) return '';
   if (late <= 0) return 'في الموعد';
+  if (late <= ON_TIME_GRACE) return `في الموعد (بعد ${late} دقيقة)`;
   return `متأخر ${late} دقيقة`;
 }

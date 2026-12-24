@@ -367,6 +367,36 @@ export async function fetchAttachmentBlob(id) {
   return response.blob();
 }
 
+// صورة الطالب (بالتوكن) — للطاقم ولأولياء أمور نفس الحلقة
+export async function fetchStudentPhotoBlob(id, version) {
+  const url = `${API_URL}/students/${id}/photo?v=${version || 0}`;
+  let response = await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem('waed_token')}` } });
+  if (response.status === 401 && (await refreshSession())) {
+    response = await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem('waed_token')}` } });
+  }
+  if (!response.ok) throw new Error('لا توجد صورة');
+  return response.blob();
+}
+
+// رفع صورة الطالب (الإدارة) — الجسم هو الصورة نفسها
+export async function uploadStudentPhoto(id, file) {
+  const send = () => fetch(`${API_URL}/students/${id}/photo`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${localStorage.getItem('waed_token')}`, 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  });
+  let response = await send();
+  if (response.status === 401 && (await refreshSession())) response = await send();
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || 'تعذر رفع الصورة');
+  return result.data;
+}
+export const deleteStudentPhoto = (id) => request(`/students/${id}/photo`, { method: 'DELETE' });
+export const getStudentCard = (id) => request(`/students/${id}/card`);
+export const addStudentIncident = (id, body) => request(`/students/${id}/incidents`, withBody('POST', body));
+export const updateStudentIncident = (id, incidentId, body) => request(`/students/${id}/incidents/${incidentId}`, withBody('PATCH', body));
+export const deleteStudentIncident = (id, incidentId) => request(`/students/${id}/incidents/${incidentId}`, { method: 'DELETE' });
+
 // رفع مرفق بجسم خام مع نسبة التقدم (XHR لأن fetch لا يعطي تقدم الرفع)
 export function uploadChatAttachment(conversationId, file, { voice = false, duration, onProgress, signal } = {}) {
   const run = (token) => new Promise((resolve, reject) => {
