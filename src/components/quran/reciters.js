@@ -1,3 +1,4 @@
+import { riwayahInfo, riwayahOf } from '../../utils/riwayat.js';
 import { useEffect, useState } from 'react';
 import { getAyahTimings, getReciters } from '../../services/educationV2Api.js';
 
@@ -12,13 +13,13 @@ const STYLES = { mujawwad: 'المصحف المجود', muallim: 'المصحف �
 
 export const MUSHAF_TYPES = [{ value: 'murattal', label: 'مرتل' }, { value: 'mujawwad', label: 'مجود' }, { value: 'muallim', label: 'معلم' }];
 // تغيير نوع المصحف: نفس القارئ لو له تسجيل من هذا النوع، وإلا أول قارئ فيه
-export const reciterInType = (list, type, current) => {
-  const rows = list.filter((r) => r.style === type);
-  return rows.find((r) => r.name === current?.name) || rows[0] || null;
-};
+export const reciterInType = (list, type, current) => sameName(list.filter((r) => r.style === type), current);
+// تغيير الرواية: نفس القارئ لو له تسجيل بها، وإلا أول قارئ فيها
+export const reciterInRiwayah = (list, riwayah, current) => sameName(list.filter((r) => riwayahOf(r.id) === riwayah), current);
+const sameName = (rows, current) => rows.find((r) => r.name === current?.name) || rows[0] || null;
 
 export const isTimed = (edition) => String(edition).startsWith('ar.mp3quran.');
-export const reciterLabel = (r) => [r.name, STYLES[r.style], r.note].filter(Boolean).join(' · ');
+export const reciterLabel = (r) => [r.name, riwayahOf(r.id) !== 'hafs' && `رواية ${riwayahInfo(riwayahOf(r.id)).short}`, STYLES[r.style], r.note].filter(Boolean).join(' · ');
 export const hasSurah = (r, surah) => !r?.surahs || !surah || r.surahs.includes(Number(surah));
 export const currentReciter = (list, id) => {
   const plain = String(id || '').replace(/-2$/, '');
@@ -38,6 +39,18 @@ export function useReciters() {
     return () => { alive = false; };
   }, []);
   return list;
+}
+
+// قارئ صفحة المصحف: يحدد الرواية المعروضة. بدء تلاوة برواية أخرى (من واجب أو من المشغل) يفتح مصحفها.
+// pinned: الصفحة مفتوحة على موضع محدد بترقيم حفص، فلا تنقلها تلاوة كانت شغالة قبلها.
+export function useMushafEdition(initial, track, pinned = false) {
+  const [edition, setEdition] = useState(initial);
+  const [seen, setSeen] = useState(pinned ? track?.session : null);
+  if (track && track.session !== seen) {
+    setSeen(track.session);
+    if (riwayahOf(track.edition) !== riwayahOf(edition)) setEdition(track.edition);
+  }
+  return [edition, setEdition];
 }
 
 // توقيت الآيات بالثواني: { url, ayahs: [[start, end], …] } — مرة واحدة لكل سورة وقارئ في الجلسة

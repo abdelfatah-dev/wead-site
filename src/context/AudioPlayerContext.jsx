@@ -4,6 +4,7 @@ import {
   AlertCircle, BookOpen, ChevronDown, ChevronUp, ListMusic, Loader2, Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, X,
 } from 'lucide-react';
 import { SURAHS, surahName } from '../utils/quran.js';
+import { ayahCountIn, fitRange, riwayahOf } from '../utils/riwayat.js';
 import { saveListeningProgress } from '../services/educationV2Api.js';
 import { ayahEnded, jumpedTo, seekedWithin, startRound } from './listeningTracker.js';
 import { endOf, endedAyahs, startOf } from './timedAyahs.js';
@@ -37,7 +38,7 @@ const BITRATES = { 'ar.abdullahbasfar': 192, 'ar.abdurrahmaansudais': 192, 'ar.h
 const urlFor = (edition, surah, ayah) => `https://cdn.islamic.network/quran/audio/${BITRATES[edition] || 128}/${edition}/${globalAyah(surah, ayah)}.mp3`;
 // 0.05 ثانية صمت: تشغيلها داخل ضغطة المستخدم يسمح لآيفون ببدء التلاوة بعد وصول التوقيت من الشبكة
 const SILENCE = `data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA${'gICA'.repeat(133)}`;
-const ayahsOf = (surah) => SURAHS[surah - 1]?.[1] || 1;
+const ayahsOf = (surah, edition) => ayahCountIn(riwayahOf(edition), surah) || 1;
 // مدد الآيات من بيانات الملف (metadata فقط عبر preload=metadata) — لا يُنزَّل الصوت كاملًا.
 // المدة تُحفظ في الذاكرة لكل رابط؛ الفشل يُسجَّل null فلا نعرض مدة مخترعة.
 const durations = new Map();
@@ -72,7 +73,7 @@ const sessionFor = (track, time, round) => (track ? sessionOf(track, time, round
 
 const readSpeed = () => { const v = Number(localStorage.getItem(SPEED_KEY)); return SPEEDS.includes(v) ? v : 1; };
 const normalize = (next) => {
-  const count = ayahsOf(next.surah);
+  const count = ayahsOf(next.surah, next.edition);
   const ayah = Math.min(count, Math.max(1, Number(next.ayah) || 1));
   const fromAyah = Math.min(ayah, Math.max(1, Number(next.fromAyah) || ayah));
   const toAyah = Math.min(count, Math.max(ayah, Number(next.toAyah) || ayah));
@@ -348,9 +349,9 @@ export function AudioPlayerProvider({ children }) {
     if (assignRef.current) taint(jumpedTo(assignRef.current.tracker, ayah));
     if (ayah >= t.fromAyah && ayah <= t.toAyah) { load({ ...t, ayah }); return; }
     let surah = t.surah, n = ayah;
-    if (n > ayahsOf(surah) && surah < 114) { surah += 1; n = 1; }
-    if (n < 1 && surah > 1) { surah -= 1; n = ayahsOf(surah); }
-    if (n < 1 || n > ayahsOf(surah)) return;
+    if (n > ayahsOf(surah, t.edition) && surah < 114) { surah += 1; n = 1; }
+    if (n < 1 && surah > 1) { surah -= 1; n = ayahsOf(surah, t.edition); }
+    if (n < 1 || n > ayahsOf(surah, t.edition)) return;
     play({ ...t, surah, ayah: n, fromAyah: n, toAyah: n });
   }, [load, play, taint]);
 
@@ -526,7 +527,7 @@ function ExpandedPlayer({ track, status, session, speed, round, errorText, onTog
   }, [onClose]);
   useEffect(() => { listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }); }, [track.ayah, tab]);
 
-  const count = ayahsOf(draft.surah);
+  const count = ayahsOf(draft.surah, draft.edition);
   const changed = draft.edition !== track.edition || draft.surah !== track.surah || draft.fromAyah !== track.fromAyah || draft.toAyah !== track.toAyah || draft.repeats !== track.repeats;
   const apply = () => {
     onPlay({ ...draft, ayah: draft.fromAyah, reciterName: draft.reciterName || track.reciterName });
@@ -600,10 +601,10 @@ function ExpandedPlayer({ track, status, session, speed, round, errorText, onTog
         {tab === 'setup' && (
           <div className={s.setup}>
             <Field label="القارئ">
-              <ReciterSelect reciters={reciters} value={draft.edition} name={track.reciterName} surah={draft.surah} onChange={(edition, r) => setDraft((d) => ({ ...d, edition, reciterName: r && reciterLabel(r) }))} />
+              <ReciterSelect reciters={reciters} value={draft.edition} name={track.reciterName} surah={draft.surah} onChange={(edition, r) => setDraft((d) => ({ ...d, ...fitRange(d, d.edition, edition), edition, reciterName: r && reciterLabel(r) }))} />
             </Field>
             <Field label="السورة">
-              <Select aria-label="السورة" searchable value={draft.surah} onChange={(e) => { const n = Number(e.target.value); setDraft((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: ayahsOf(n) })); }} searchPlaceholder="ابحث باسم السورة…">
+              <Select aria-label="السورة" searchable value={draft.surah} onChange={(e) => { const n = Number(e.target.value); setDraft((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: ayahsOf(n, d.edition) })); }} searchPlaceholder="ابحث باسم السورة…">
                 {SURAHS.map((x, i) => <option key={x[0]} value={i + 1}>{ar(i + 1)}. {x[0]}</option>)}
               </Select>
             </Field>

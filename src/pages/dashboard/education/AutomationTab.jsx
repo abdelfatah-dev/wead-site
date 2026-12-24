@@ -3,7 +3,7 @@ import {
   AlertTriangle, CheckCircle2, FlaskConical, History, Info, Pencil, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, Workflow, Zap,
 } from 'lucide-react';
 import ReciterSelect from '../../../components/quran/ReciterSelect.jsx';
-import { DEFAULT_RECITER, useReciters } from '../../../components/quran/reciters.js';
+import { DEFAULT_RECITER, reciterLabel, useReciters } from '../../../components/quran/reciters.js';
 import {
   createAutomationRule, getAutomationRules, updateAutomationRule,
 } from '../../../services/educationV2Api.js';
@@ -15,7 +15,8 @@ import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { Btn, ChipToggle, Field, Input, Segmented, Sheet, Stepper, Switch, TextArea } from '../../../components/ui/Controls.jsx';
-import { SURAHS, ayahCount } from '../../../utils/quran.js';
+import { SURAHS } from '../../../utils/quran.js';
+import { ayahCountIn, fitRange, riwayahOf } from '../../../utils/riwayat.js';
 import { Empty, Skeleton } from './shared.jsx';
 import { ar, day, usePaged } from './eduUtils.js';
 import s from './EducationV2Page.module.css';
@@ -98,7 +99,8 @@ function RuleBuilder({ catalog, halaqas, rule, onClose, onSaved }) {
       onSaved(saved);
     } catch (e) { toast(e.message || 'تعذر الحفظ', 'error'); setBusy(false); }
   };
-  const count = ayahCount(Number(cfg.surah) || 1);
+  const countOf = (surah) => ayahCountIn(riwayahOf(cfg.reciter), surah);
+  const count = countOf(Number(cfg.surah) || 1);
 
   return (
     <Sheet wide title={rule ? 'تعديل قاعدة أتمتة' : 'قاعدة أتمتة جديدة'} subtitle="عند حدث ← بشروط اختيارية ← إجراء واحد. القواعد الجديدة تُحفظ متوقفة." onClose={onClose} footer={(
@@ -164,10 +166,10 @@ function RuleBuilder({ catalog, halaqas, rule, onClose, onSaved }) {
         {action === 'listening.create' && (
           <div className={f.fieldGrid}>
             <Field label="القارئ">
-              <ReciterSelect reciters={reciters} value={cfg.reciter} name={cfg.reciterName} surah={cfg.surah} onChange={(id, r) => setD((x) => ({ ...x, config: { ...x.config, reciter: id, reciterName: r?.name } }))} />
+              <ReciterSelect reciters={reciters} value={cfg.reciter} name={cfg.reciterName} surah={cfg.surah} onChange={(id, r) => setD((x) => ({ ...x, config: { ...x.config, ...fitRange(x.config, x.config.reciter, id), reciter: id, reciterName: r && (riwayahOf(id) === 'hafs' ? r.name : reciterLabel(r)) } }))} />
             </Field>
             <Field label="السورة">
-              <Select value={cfg.surah} onChange={(e) => { const n = Number(e.target.value); setD((x) => ({ ...x, config: { ...x.config, surah: n, fromAyah: 1, toAyah: Math.min(ayahCount(n), 10) } })); }} aria-label="السورة" searchable>
+              <Select value={cfg.surah} onChange={(e) => { const n = Number(e.target.value); setD((x) => ({ ...x, config: { ...x.config, surah: n, fromAyah: 1, toAyah: Math.min(countOf(n), 10) } })); }} aria-label="السورة" searchable>
                 {SURAHS.map((x, i) => <option key={x[0]} value={i + 1}>{ar(i + 1)}. {x[0]}</option>)}
               </Select>
             </Field>

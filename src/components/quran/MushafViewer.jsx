@@ -4,18 +4,21 @@ import Select from '../ui/Select.jsx';
 import { loadPage } from './mushafStore.js';
 import MushafSave from './MushafSave.jsx';
 import {
-  JUZ_COUNT, PAGE_COUNT, SURAHS, ayahCount, clampPage, juzOf, pageOf, pageOfJuz, surahName,
+  JUZ_COUNT, PAGE_COUNT, SURAHS, clampPage, juzOf, pageOfJuz, surahName,
 } from './quranIndex.js';
+import { pageOf } from './riwayatIndex.js';
+import { ayahCountIn, riwayahInfo, riwayahOf } from '../../utils/riwayat.js';
 import styles from './MushafViewer.module.css';
 
 /*
- * عارض صفحات مصحف المدينة الرسمية (حفص، مجمع الملك فهد) مع مضلعات آيات موثقة.
+ * عارض صفحات مصحف المدينة الرسمية (مجمع الملك فهد) مع مضلعات آيات موثقة.
  *   <MushafViewer page={n} focus={{ surah, fromAyah, toAyah }} selectedAyah={{ surah, ayah }}
- *     playing={{ surah, ayah, session }}
+ *     playing={{ surah, ayah, session, edition }} riwayah="hafs|shubah|warsh|qalon|douri"
  *     onAyahSelect={({ surah, ayah, page }) => …} onPageChange={(page, firstAyah) => …} compact />
  * - page: الصفحة الابتدائية/المطلوبة (تغييرها من الخارج ينقل العارض إليها).
  * - focus: مقطع يُميَّز بصريًا؛ تغييره ينقل تلقائيًا لصفحة بدايته.
  * - playing: الآية المتلوّة الآن؛ تُظلل ويقلب المصحف صفحاته معها. تقليب المستخدم بنفسه يوقف المتابعة حتى يضغط «تابع التلاوة» أو يبدأ تشغيلًا جديدًا.
+ * - riwayah: ترقيم الآيات في كل الخصائص بترقيم هذه الرواية؛ تلاوة برواية أخرى لا تُظلل هنا.
  * - SVG ومضلعات الآيات تُحمّل صفحةً صفحة من خادم WAED بعد تحقق SHA-256، ثم تُحفظ على الجهاز (mushafStore).
  * - fill: يملأ ارتفاع الحاوية (لوحة البث) بدون زر ملء شاشة أو تذييل.
  */
@@ -31,16 +34,17 @@ const readScale = () => {
 
 const focusKey = (focus) => (focus?.surah ? `${focus.surah}:${focus.fromAyah || 1}:${focus.toAyah || focus.fromAyah || 1}` : '');
 const inFocus = (focus, s, a) => Boolean(focus?.surah) && s === Number(focus.surah)
-  && a >= Number(focus.fromAyah || 1) && a <= Number(focus.toAyah || focus.fromAyah || ayahCount(s));
+  && a >= Number(focus.fromAyah || 1) && a <= Number(focus.toAyah || focus.fromAyah || Infinity);
 
-export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, playing = null, onAyahSelect, onPageChange, compact = false, fill = false }) {
-  const initial = focus?.surah ? pageOf(focus.surah, focus.fromAyah || 1) : clampPage(page);
+export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, playing: track = null, riwayah = 'hafs', onAyahSelect, onPageChange, compact = false, fill = false }) {
+  const playing = track && riwayahOf(track.edition) === riwayah ? track : null;
+  const initial = focus?.surah ? pageOf(focus.surah, focus.fromAyah || 1, riwayah) : clampPage(page);
   const [current, setCurrent] = useState(initial);
   // تغيّر page أو focus من الخارج ← انتقال (تعديل الحالة أثناء العرض بدل effect)
   const [external, setExternal] = useState({ page: clampPage(page), focus: focusKey(focus) });
   const nextFocus = focusKey(focus);
   if (external.focus !== nextFocus || external.page !== clampPage(page)) {
-    if (nextFocus && external.focus !== nextFocus) setCurrent(pageOf(focus.surah, focus.fromAyah || 1));
+    if (nextFocus && external.focus !== nextFocus) setCurrent(pageOf(focus.surah, focus.fromAyah || 1, riwayah));
     else if (external.page !== clampPage(page)) setCurrent(clampPage(page));
     setExternal({ page: clampPage(page), focus: nextFocus });
   }
@@ -49,7 +53,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
 
   // متابعة التلاوة: كل آية جديدة تنقل العارض لصفحتها ما دامت المتابعة مفعلة
   const playingKey = playing ? `${playing.surah}:${playing.ayah}` : '';
-  const playingPage = playing ? pageOf(playing.surah, playing.ayah) : 0;
+  const playingPage = playing ? pageOf(playing.surah, playing.ayah, riwayah) : 0;
   const pageShown = (p) => p === current || (wide && p === current + 1);
   const [follow, setFollow] = useState({ session: null, key: '', on: !focusKey(focus) });
   if (playing && (follow.key !== playingKey || follow.session !== playing.session)) {
@@ -79,17 +83,17 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   useEffect(() => {
     let alive = true;
     const requested = [current, ...(wide && current < PAGE_COUNT ? [current + 1] : [])];
-    const key = requested.join(':');
-    Promise.all(requested.map(loadPage)).then(
+    const key = [riwayah, ...requested].join(':');
+    Promise.all(requested.map((p) => loadPage(p, riwayah))).then(
       (pages) => { if (alive) setState({ key, pages, error: false }); },
       () => { if (alive) setState({ key, pages: [], error: true }); },
     );
     // تحميل مسبق للصفحتين المجاورتين
-    [current + 1, current - 1, current + 2].filter((p) => p >= 1 && p <= PAGE_COUNT).forEach((p) => loadPage(p).catch(() => {}));
+    [current + 1, current - 1, current + 2].filter((p) => p >= 1 && p <= PAGE_COUNT).forEach((p) => loadPage(p, riwayah).catch(() => {}));
     return () => { alive = false; };
-  }, [current, retry, wide]);
+  }, [current, retry, wide, riwayah]);
 
-  const expectedKey = [current, ...(wide && current < PAGE_COUNT ? [current + 1] : [])].join(':');
+  const expectedKey = [riwayah, current, ...(wide && current < PAGE_COUNT ? [current + 1] : [])].join(':');
   const pages = state.key === expectedKey ? state.pages : [];
   const data = pages[0] || null;
   const error = state.key === expectedKey && state.error;
@@ -173,8 +177,8 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   const renderPage = (pageData) => (
     <article className={styles.page} key={pageData.page} aria-label={`صفحة ${pageData.page}`}>
       <div className={styles.sheet}>
-        <img src={pageData.image} alt={`صفحة ${pageData.page} من مصحف المدينة برواية حفص`} decoding="async" draggable="false" />
-        <svg className={styles.ayahLayer} viewBox={isPath(pageData.polygons?.[0]) ? '0 0 345 550' : '-53.3109 -198.4777 345 550'} aria-label="حدود الآيات التفاعلية">
+        <img src={pageData.image} alt={`صفحة ${pageData.page} من مصحف المدينة برواية ${riwayahInfo(riwayah).short}`} decoding="async" draggable="false" />
+        <svg className={styles.ayahLayer} viewBox={pageData.viewBox || (isPath(pageData.polygons?.[0]) ? '0 0 345 550' : '-53.3109 -198.4777 345 550')} aria-label="حدود الآيات التفاعلية">
           {(pageData.polygons || []).map((item) => {
             const focused = inFocus(focus, item.surahNumber, item.ayahNumber);
             const selected = selectedAyah?.surah === item.surahNumber && selectedAyah?.ayah === item.ayahNumber;
@@ -227,8 +231,8 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
           <Headphones size={17} aria-hidden="true" /> تابع التلاوة في صفحة {arabicNumber(playingPage)}
         </button>
       )}
-      {saveOpen && <MushafSave page={current} />}
-      {searchOpen && <SearchPanel current={current} onGo={goTo} />}
+      {saveOpen && <MushafSave page={current} riwayah={riwayah} />}
+      {searchOpen && <SearchPanel key={riwayah} current={current} riwayah={riwayah} onGo={goTo} />}
 
       <div
         ref={textRef}
@@ -248,17 +252,17 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
           </div>
         )}
       </div>
-      <p className={styles.attribution} hidden={fill}>مصحف المدينة النبوية — رواية حفص، مجمع الملك فهد. إحداثيات الآيات: quran-svg (CC BY 4.0).</p>
+      <p className={styles.attribution} hidden={fill}>مصحف المدينة النبوية — رواية {riwayahInfo(riwayah).label}، مجمع الملك فهد. إحداثيات الآيات: quran-svg (CC BY 4.0).</p>
     </div>
   );
 }
 
-function SearchPanel({ current, onGo }) {
+function SearchPanel({ current, riwayah, onGo }) {
   const [surah, setSurah] = useState('');
   const [ayah, setAyah] = useState('');
   const [page, setPage] = useState('');
   const [error, setError] = useState('');
-  const max = surah ? ayahCount(Number(surah)) : 286;
+  const max = surah ? ayahCountIn(riwayah, Number(surah)) : 286;
 
   const goSurah = (event) => {
     event.preventDefault();
@@ -266,7 +270,7 @@ function SearchPanel({ current, onGo }) {
     const a = ayah === '' ? 1 : Number(ayah);
     if (!Number.isInteger(a) || a < 1 || a > max) { setError(`سورة ${surahName(Number(surah))} آياتها من 1 إلى ${max}.`); return; }
     setError('');
-    onGo(pageOf(Number(surah), a));
+    onGo(pageOf(Number(surah), a, riwayah));
   };
   const goPage = (event) => {
     event.preventDefault();

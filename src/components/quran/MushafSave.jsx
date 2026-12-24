@@ -1,11 +1,13 @@
 import { Check, Download, X } from 'lucide-react';
 import { PAGE_COUNT, juzOf } from './quranIndex.js';
 import { allPages, juzPages, savePages, sizeText, stopSaving, useMushafStore } from './mushafStore.js';
+import { riwayahInfo } from '../../utils/riwayat.js';
 import styles from './MushafViewer.module.css';
 
 // حفظ المصحف على الجهاز: الجزء الحالي أو المصحف كله
-export default function MushafSave({ page }) {
-  const { ready, saved, job, error } = useMushafStore();
+export default function MushafSave({ page, riwayah = 'hafs' }) {
+  const { ready, saved, job, error } = useMushafStore(riwayah);
+  const label = (text) => (riwayah === 'hafs' ? text : `${text} (${riwayahInfo(riwayah).short})`);
   const juz = juzOf(page);
   const juzLeft = juzPages(juz).filter((p) => !saved.has(p)).length;
   const allLeft = PAGE_COUNT - saved.size;
@@ -20,11 +22,11 @@ export default function MushafSave({ page }) {
         </div>
       ) : (
         <div className={styles.saveRow}>
-          <button type="button" className={styles.saveBtn} disabled={!ready || !juzLeft} onClick={() => savePages(juzPages(juz), `الجزء ${juz}`)}>
+          <button type="button" className={styles.saveBtn} disabled={!ready || !juzLeft} onClick={() => savePages(juzPages(juz), label(`الجزء ${juz}`), riwayah)}>
             {juzLeft ? <Download size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
             <span>{juzLeft ? `الجزء ${juz}` : `الجزء ${juz} محفوظ`}{juzLeft > 0 && <small>{sizeText(juzLeft)}</small>}</span>
           </button>
-          <button type="button" className={styles.saveBtn} disabled={!ready || !allLeft} onClick={() => savePages(allPages(), 'المصحف كله')}>
+          <button type="button" className={styles.saveBtn} disabled={!ready || !allLeft} onClick={() => savePages(allPages(), label('المصحف كله'), riwayah)}>
             {allLeft ? <Download size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
             <span>{allLeft ? 'المصحف كله' : 'المصحف كله محفوظ'}{allLeft > 0 && <small>{sizeText(allLeft)} — يُفضل على واي فاي</small>}</span>
           </button>
