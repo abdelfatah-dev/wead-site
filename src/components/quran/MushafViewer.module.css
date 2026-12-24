@@ -74,24 +74,26 @@
   background: #fffdf7;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
 }
 
 .sheet {
   position: relative;
-  width: min(100%, calc(540px * var(--quran-scale)));
+  flex: none;
+  width: calc(min(100%, 540px) * var(--quran-scale));
+  margin-inline: auto;
   aspect-ratio: 345 / 550;
   background: #fff;
   box-shadow: 0 5px 20px rgba(23, 50, 58, 0.12);
 }
 .sheet img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
 .ayahLayer { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ayahLayer polygon { fill: transparent; stroke: transparent; stroke-width: 1.2; cursor: default; transition: fill 0.15s ease, stroke 0.15s ease; }
-.ayahLayer polygon[role="button"] { cursor: pointer; }
-.ayahLayer polygon[role="button"]:hover { fill: rgba(15, 121, 134, 0.08); }
-.ayahLayer polygon:focus-visible { outline: none; fill: rgba(15, 121, 134, 0.14); stroke: #0f7986; }
+.ayahLayer :is(polygon, path) { fill: transparent; stroke: transparent; stroke-width: 1.2; cursor: default; transition: fill 0.15s ease, stroke 0.15s ease; }
+.ayahLayer :is(polygon, path)[role="button"] { cursor: pointer; }
+.ayahLayer :is(polygon, path)[role="button"]:hover { fill: rgba(15, 121, 134, 0.08); }
+.ayahLayer :is(polygon, path):focus-visible { outline: none; fill: rgba(15, 121, 134, 0.14); stroke: #0f7986; }
 .focusPolygon { fill: rgba(245, 184, 32, 0.22) !important; stroke: rgba(185, 122, 0, 0.6) !important; }
 .selectedPolygon { fill: rgba(15, 121, 134, 0.22) !important; stroke: #0f7986 !important; }
+.ayahLayer path { stroke: none !important; } /* الآية عدة أسطر: بلا خطوط بينها */
 .attribution { margin: 0; padding: 6px 10px; background: #fff; color: var(--color-text-muted, #6b8187); font-size: 11px; text-align: center; border-top: 1px solid var(--color-border, #dce6e8); }
 
 .pageNumber {
@@ -203,6 +205,36 @@
 .compact .pageSpread { min-height: 220px; max-height: min(62vh, 560px); }
 .compact .page { padding: 8px; }
 .compact .toolbar { padding: 6px 8px; }
+
+/* يملأ حاويته (لوحة المصحف داخل البث): سطر أدوات واحد والصفحة بأكبر عرض */
+.fill { height: 100%; border: 0; border-radius: 0; }
+.fill .pageSpread, .fill.compact .pageSpread { min-height: 0; max-height: none; }
+.fill.compact .page { padding: 6px; }
+.fill .toolbar { flex-wrap: nowrap; }
+.fill .nav { flex: 1 1 auto; justify-content: flex-start; }
+.fill .where strong { font-size: 13.5px; }
+.fill .where small { font-size: 11px; }
+@media (max-width: 860px) {
+  .fill .iconBtn { width: 36px; height: 40px; border-radius: 10px; }
+  .fill .nav, .fill .tools { gap: 4px; }
+  .fill.compact .toolbar { padding: 5px 6px; gap: 4px; }
+  .fill.compact .page { padding: 0; }
+}
+/* التكبير: الصفحة أكبر من الشاشة وتتحرك باللمس في كل اتجاه */
+.zoomed { overflow-x: auto; touch-action: pan-x pan-y; }
+
+/* حفظ على الجهاز */
+.save { display: grid; gap: 10px; padding: 12px; background: #f7fbfb; border-bottom: 1px solid var(--color-border, #dce6e8); font-size: 13.5px; line-height: 1.7; color: var(--color-ink, #17323a); }
+.save p { margin: 0; }
+.saveRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.saveBtn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--color-border, #dce6e8); border-radius: 12px; background: #fff; color: var(--color-teal-deep, #0c4d61); font: inherit; font-weight: 700; cursor: pointer; }
+.saveBtn small { display: block; font-weight: 500; color: var(--color-text-muted, #6b8187); }
+.saveBtn:disabled { opacity: 0.65; cursor: default; }
+.saveBtn:focus-visible { outline: 2px solid var(--color-teal, #0f7986); outline-offset: 2px; }
+.saveJob { display: grid; gap: 8px; }
+.saveBar { block-size: 8px; border-radius: 999px; background: #dfe9ea; overflow: hidden; }
+.saveBar i { display: block; block-size: 100%; background: var(--color-teal, #0f7986); transition: inline-size 0.2s; }
+.saveNote { color: var(--color-text-muted, #6b8187); }
 
 /* ملء الشاشة: Fullscreen API أو طبقة ثابتة (iOS) مع مراعاة المناطق الآمنة */
 .fullscreen {
