@@ -15,6 +15,7 @@ import { INSUFFICIENT, followUpSentences, portionWords } from './helpers.js';
 import { formatDate } from '../../../utils/format.js';
 import s from './family.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import SharedFromTeacher from '../../../components/dashboard/SharedFromTeacher.jsx';
 
 // ===== تبديل الأبناء (أزرار ظاهرة بدل قائمة مخفية) =====
 export function KidTabs({ kids, selectedId, onSelect }) {
@@ -85,6 +86,7 @@ export function LastFollowUpCard({ report, child, className, title = 'آخر م�
         <>
           {lines.map((line) => <p key={line} className={s.sentence}>{line}</p>)}
           {report.parentNote && <p className={s.sentence}><strong>رسالة المعلم: </strong>{report.parentNote}</p>}
+          <SharedFromTeacher shared={report.sharedWithParent} className={s.sentence} />
           {report.teacher && <p className={s.note}>المعلم: {report.teacher}</p>}
         </>
       )}

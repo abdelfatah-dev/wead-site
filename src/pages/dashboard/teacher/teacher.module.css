@@ -29,6 +29,8 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .banner { display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; line-height: 1.7; }
 .bannerInfo { background: var(--color-info-bg); color: var(--color-teal); }
+.bannerWarn { align-items: center; flex-wrap: wrap; }
+.bannerWarn > span { flex: 1; min-width: 180px; }
 .muted { color: var(--color-text-muted); font-size: 12.5px; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: var(--color-field-bg); }
 .tab { min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--color-text-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -104,3 +106,47 @@
 .arrived { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 10px 3px 4px; border-radius: 99px; background: var(--color-success-bg); color: var(--color-success); font-size: 12px; font-weight: 700; }
 .arrivedNo { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; background: var(--color-success); color: #fff; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .arriveBtn { transition: none; } }
+
+/* اختيارات الإرسال لولي الأمر في تقييم اليوم */
+.shareCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.shareCheck input { width: 20px; height: 20px; accent-color: var(--color-teal); }
+
+/* تعديل وقت الوصول من قائمة الحضور */
+.arrivedEdit { display: inline-flex; align-items: center; gap: 6px; }
+.arrivedEdit input { min-height: 36px; border: 1px solid var(--color-border); border-radius: 8px; padding: 2px 6px; font: inherit; }
+.arrivedButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline dotted; }
+
+/* كارت الطالب */
+.cardHead { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.incident { border: 1px solid var(--color-border); border-radius: 10px; padding: 10px 12px; list-style: none; }
+.incident p { margin: 6px 0 0; }
+.incidentHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.incidentHead small { color: var(--color-text-muted); flex: 1; }
+
+/* عنوان «المطلوب للحلقة القادمة» في محرر الطالب */
+.nextHead {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-teal);
+}
+
+/* يوم الهمة */
+.hemmaEditor { display: grid; gap: 10px; }
+.hemmaField { display: grid; gap: 4px; flex: 1; min-width: 160px; font-size: 13px; font-weight: 600; }
+.hemmaRows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hemmaRows li { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto; align-items: center; gap: 8px; }
+.hemmaRows strong { font-size: 13px; }
+@media (max-width: 560px) { .hemmaRows li { grid-template-columns: 1fr; } }
+.hemmaItem { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.hemmaItem > span:first-child { flex: 1; min-width: 160px; }

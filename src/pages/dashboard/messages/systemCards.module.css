@@ -1,0 +1,58 @@
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: min(300px, 72vw);
+  max-width: 420px;
+  color: var(--color-ink);
+}
+.head { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--color-teal); padding-bottom: 8px; }
+.head strong { display: block; font-size: 16px; color: var(--color-teal-deep); }
+.head small { color: var(--color-text-muted); font-size: 12px; }
+.logo { width: 40px; height: 40px; object-fit: contain; }
+.count { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; color: var(--color-teal-deep); }
+.topic { margin: 0; color: var(--color-text-muted); font-size: 13px; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.row { background: var(--color-field-bg); border-radius: 10px; padding: 8px 10px; }
+.row > strong { display: block; margin-bottom: 4px; }
+.row dl { margin: 0; display: grid; gap: 2px; }
+.row dl > div { display: grid; grid-template-columns: 56px 1fr; gap: 6px; font-size: 13px; }
+.row dt { color: var(--color-text-muted); }
+.row dd { margin: 0; }
+.portion em { font-style: normal; font-weight: 700; margin-inline-start: 6px; }
+.g_excellent, .g_very_good { color: var(--color-success); }
+.g_good { color: var(--color-teal); }
+.g_weak, .g_repeat { color: var(--color-warning); }
+.empty { color: var(--color-text-faint); }
+.fajr { background: var(--color-info-bg); border-radius: 10px; padding: 8px 10px; }
+.fajr strong { display: flex; align-items: center; gap: 6px; color: var(--color-teal-deep); }
+.fajr p { margin: 4px 0 0; }
+.first .faces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.first .faces li { display: grid; justify-items: center; gap: 4px; width: 80px; text-align: center; font-size: 12px; font-weight: 600; }
+.cheer { margin: 0; text-align: center; color: var(--color-teal-deep); font-weight: 600; }
+.next { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--color-border); }
+.nextTitle { display: block; font-size: 12px; font-weight: 700; color: var(--color-teal); margin-bottom: 2px; }
+.fajrCall { justify-items: stretch; }
+.poster { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.callTitle { font-size: 16px; color: var(--color-teal-deep); text-align: center; }
+.callHint { color: var(--color-text-muted); font-size: 12px; text-align: center; }
+.callButton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 10px; background: var(--color-teal); color: #fff;
+  font-weight: 700; text-decoration: none;
+}
+.callButton:hover { filter: brightness(1.05); }
+
+/* يوم الهمة */
+.hemma { border-color: #f0c36a; }
+.hemmaNote { margin: 0; font-size: 13px; color: var(--color-text-muted); line-height: 1.7; }
+.hemmaList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hemmaList li { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--color-field-bg); font-size: 13px; }
+.hemmaList strong { font-weight: 700; color: var(--color-teal-deep); }
+.hemmaList em { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.done { background: #e3f4ea; color: #1f7a45; }
+.partial { background: #fff4dc; color: #9a6400; }
+.notDone { background: #fde8e8; color: #b42318; }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import {
-  Award, CheckCircle2, ChevronDown, Palette, RotateCcw, Send, Sparkles, Trophy, UserPlus, XCircle,
+  Award, CalendarDays, CheckCircle2, ChevronDown, Palette, RotateCcw, Send, Sparkles, Trophy, UserPlus, XCircle,
 } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -11,6 +11,7 @@ import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { useLoader } from '../../../hooks/useLoader.js';
 import AwardDesigner from '../../../components/awards/AwardDesigner.jsx';
 import TemplateDefaults from './TemplateDefaults.jsx';
+import MonthlyTab from './MonthlyTab.jsx';
 import { periodText, TYPE_LABELS } from '../../../components/awards/certificateTemplates.js';
 import {
   approveAward, cancelAward, createAward, getAwardCriteria, getNominations, listAwardHalaqas, listAwards,
@@ -18,7 +19,7 @@ import {
 } from '../../../services/awardsApi.js';
 import s from './awards.module.css';
 
-const TABS = [['', 'الترشيح', Sparkles], ['history', 'سجل التكريمات', Trophy], ['criteria', 'المعايير', Award]];
+const TABS = [['', 'الترشيح', Sparkles], ['monthly', 'فرسان الشهر والتقرير الشهري', CalendarDays], ['history', 'سجل التكريمات', Trophy], ['criteria', 'المعايير', Award]];
 const STATUS_TONES = { draft: 'muted', approved: 'info', published: 'success', cancelled: 'danger' };
 const STATUS_LABELS = { draft: 'مسودة', approved: 'معتمد', published: 'منشور', cancelled: 'ملغى' };
 const CRITERIA_KEYS = ['attendance', 'memorization', 'review', 'grades', 'homework'];
@@ -59,6 +60,7 @@ export default function AwardsPage() {
         ))}
       </nav>
       {tab === '' && <NominateTab />}
+      {tab === 'monthly' && <MonthlyTab />}
       {tab === 'history' && <HistoryTab />}
       {tab === 'criteria' && <><CriteriaTab /><TemplateDefaults /></>}
     </div>

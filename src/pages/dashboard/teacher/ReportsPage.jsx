@@ -17,7 +17,7 @@ import s from './teacher.module.css';
 import Select from '../../../components/ui/Select.jsx';
 import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { halaqaPdfModel } from '../../../utils/export/educationReports.js';
-import { ReviewQueue, ScoringSettings } from './ReportsExtras.jsx';
+import { ReviewQueue, RoomReportQueue, ScoringSettings } from './ReportsExtras.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const PRESETS = [['week', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['30', 'آخر 30 يومًا'], ['custom', 'فترة مخصصة']];
@@ -33,7 +33,8 @@ const gradeText = (value) => {
   if (value === null || value === undefined) return '—';
   if (value >= 3.5) return GRADE_LABELS.excellent;
   if (value >= 2.5) return GRADE_LABELS.very_good;
-  if (value >= 1.5) return GRADE_LABELS.good;
+  if (value >= 1.75) return GRADE_LABELS.good;
+  if (value >= 1.25) return GRADE_LABELS.weak;
   return 'يحتاج متابعة';
 };
 
@@ -96,7 +97,7 @@ export default function ReportsPage() {
         {isAdmin && <button type="button" role="tab" className={s.tab} aria-selected={kind === 'scoring'} onClick={() => setKind('scoring')}>إعدادات الدرجات</button>}
       </div>
 
-      {kind === 'review' ? <ReviewQueue role={role} /> : kind === 'scoring' && isAdmin ? <ScoringSettings /> : kind === 'admin' ? <AdminReport params={params} select={select} period={period} preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} halaqas={halaqas.data ?? []} /> : (
+      {kind === 'review' ? <><RoomReportQueue /><ReviewQueue role={role} /></> : kind === 'scoring' && isAdmin ? <ScoringSettings /> : kind === 'admin' ? <AdminReport params={params} select={select} period={period} preset={preset} setPreset={setPreset} custom={custom} setCustom={setCustom} halaqas={halaqas.data ?? []} /> : (
       <>
       <Card>
         <div className={s.periodRow}>

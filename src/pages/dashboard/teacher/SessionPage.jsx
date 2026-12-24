@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Lock, Radio, RefreshCw, Users } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Hourglass, Lock, Radio, RefreshCw, Send, Users } from 'lucide-react';
+import { publishRoomReport } from '../../../services/platformApi.js';
 import { startForSession } from '../../../services/liveApi.js';
 import { useLiveEnabled } from '../../../services/liveStatus.js';
 import Card from '../../../components/dashboard/Card.jsx';
@@ -15,7 +16,7 @@ import {
 import { useLoader } from '../../../hooks/useLoader.js';
 import { portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, formatDay, portionSummary, todayDay,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
@@ -68,6 +69,21 @@ export default function SessionPage() {
   const effective = { ...savedAttendance, ...attendance };
   const attDirty = Object.entries(attendance).some(([id, value]) => savedAttendance[id] !== value);
   const [arriving, setArriving] = useState('');
+  // تعديل وقت الوصول من قائمة الحضور (مثلًا لو المعلم سجّل الحضور متأخرًا)
+  const [arrivalEdit, setArrivalEdit] = useState(null);
+  const saveArrival = async () => {
+    const { id, value } = arrivalEdit;
+    if (!/^\d{2}:\d{2}$/.test(value || '')) return;
+    setArriving(id);
+    try {
+      await saveStudentRecord(data.session._id, id, { attendance: savedAttendance[id], arrivalTime: value });
+      setArrivalEdit(null);
+      reload();
+    } catch (err) {
+      setAttState({ status: 'error', message: err.message });
+    }
+    setArriving('');
+  };
   // تسجيل وصول فردي موثّق (وقت الخادم) — يُستخدم في ترتيب «أول الحاضرين»
   const markArrival = async (studentId) => {
     setArriving(studentId);
@@ -75,6 +91,7 @@ export default function SessionPage() {
       const { record } = await recordArrival(data.session._id, studentId);
       setData((d) => ({ ...d, students: d.students.map((row) => (row.student._id === studentId ? { ...row, record: { ...(row.record || {}), ...record } } : row)) }));
       setAttendance((a) => { const next = { ...a }; delete next[studentId]; return next; });
+      reload();
     } catch (err) {
       setAttState({ status: 'error', message: err.message });
     }
@@ -146,6 +163,8 @@ export default function SessionPage() {
       });
       setAttendance({});
       setAttState({ status: 'saved', message: `تم حفظ حضور ${records.length} طالب` });
+      // وقت الوصول وتقييم اليوم يحسبهما الخادم مع الحضور
+      reload();
     } catch (err) {
       setAttState({ status: 'error', message: err.message });
     }
@@ -159,6 +178,7 @@ export default function SessionPage() {
       const statusOf = Object.fromEntries((body.homeworkChecks || []).map((item) => [item.id, item.status]));
       updateRow(row.student._id, {
         record: result.record,
+        daily: result.daily ?? row.daily,
         assignedHomework: result.homework.filter((item) => item.session === session._id),
         homeworkToCheck: row.homeworkToCheck.map((item) => (checkedIds.has(item._id) ? { ...item, status: statusOf[item._id] } : item)),
       });
@@ -174,9 +194,9 @@ export default function SessionPage() {
         // الطالب التالي الذي لم يُسجّل له تسميع بعد (بعد الحالي ثم من أول القائمة)
         const index = attendedRows.findIndex((item) => item.student._id === row.student._id);
         const ordered = [...attendedRows.slice(index + 1), ...attendedRows.slice(0, index)];
-        const following = ordered.find((item) => !item.record?.memorization && !item.record?.review);
+        const following = ordered.find((item) => (item.daily ? !item.daily.complete : !item.record?.memorization && !item.record?.review));
         setOpenId(following ? following.student._id : null);
-        if (!following) setFlash(`تم حفظ متابعة ${row.student.fullName} — سُجّل التسميع لكل الحاضرين`);
+        if (!following) setFlash(`تم حفظ متابعة ${row.student.fullName} — اكتمل تقييم كل الحاضرين`);
       } else {
         setOpenId(null);
       }
@@ -192,6 +212,22 @@ export default function SessionPage() {
   };
 
   const done = session.status === 'completed';
+  const pendingReview = done && session.roomReport === 'pending';
+  const publishReport = async () => {
+    const ok = await confirm({
+      title: 'نشر التقرير في غرفة الحلقة',
+      description: 'هيظهر تقرير الجلسة (الحضور، الفرسان، المطلوب للحلقة الجاية) لأولياء الأمور في غرفة الحلقة.',
+      confirmLabel: 'انشر', tone: 'primary',
+    });
+    if (!ok) return;
+    try {
+      await publishRoomReport(session._id);
+      toast('اتنشر التقرير في غرفة الحلقة');
+      reload();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
   const liveArrival = canEdit && session.status === 'open' && session.day === todayDay();
   const arrivalOrder = new Map(students.filter((row) => row.record?.arrivedAt)
     .sort((a, b) => new Date(a.record.arrivedAt) - new Date(b.record.arrivedAt))
@@ -221,6 +257,13 @@ export default function SessionPage() {
           <span>غائب: <strong>{session.counts.absent + session.counts.excused}</strong></span>
         </div>
         {!canEdit && <p className={s.banner}><Lock size={16} aria-hidden="true" />{readOnlyReason}</p>}
+        {pendingReview && (
+          <div className={`${s.banner} ${s.bannerWarn}`}>
+            <Hourglass size={16} aria-hidden="true" />
+            <span>{session.canPublishReport ? 'التقرير مستني مراجعتك قبل ما ينزل غرفة الحلقة.' : 'التقرير مستني مراجعة المشرف قبل ما ينزل غرفة الحلقة.'}</span>
+            {session.canPublishReport && <button type="button" className={admin.primaryButton} onClick={publishReport}><Send size={15} aria-hidden="true" />انشر في الغرفة</button>}
+          </div>
+        )}
         {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
       </Card>
 
@@ -241,7 +284,7 @@ export default function SessionPage() {
             <Users size={16} aria-hidden="true" />الباقي حاضر
           </button>
         )}>
-          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />سجّل «وصل الآن» لحظة دخول كل طالب؛ يُحفظ الوقت من الخادم ويُستخدم في ترتيب «أول الحاضرين».</p>}
+          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />وقت الوصول يتسجل لحظة تسجيل الطالب حاضر. لو سجّلت متأخر، اضغط على الوقت جنب اسمه وعدّله. اللي يوصل لحد 5 دقايق بعد الميعاد يدخل «أول الحاضرين».</p>}
           {current.length ? (
             <div>
               {current.map((row) => (
@@ -249,10 +292,21 @@ export default function SessionPage() {
                   <span className={s.attName}>
                     <strong>{row.student.fullName}</strong>
                     {!row.student.inHalaqa && <small>انتقل من الحلقة</small>}
-                    {row.record?.arrivedAt ? (
-                      <span className={s.arrived} title="وقت الوصول الموثّق">
+                    {arrivalEdit?.id === row.student._id ? (
+                      <span className={s.arrivedEdit}>
+                        <input type="time" aria-label={`وقت وصول ${row.student.fullName}`} value={arrivalEdit.value}
+                          onChange={(event) => setArrivalEdit({ ...arrivalEdit, value: event.target.value })} />
+                        <button type="button" className={admin.secondaryButton} onClick={saveArrival} disabled={arriving === row.student._id}>حفظ</button>
+                        <button type="button" className={s.toggleLink} onClick={() => setArrivalEdit(null)}>إلغاء</button>
+                      </span>
+                    ) : row.record?.arrivedAt ? (
+                      <span className={s.arrived} title="وقت الوصول — اضغط للتعديل">
                         <span className={s.arrivedNo}>{arrivalOrder.get(row.student._id)}</span>
-                        {new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+                        {canEdit && ATTENDED.includes(savedAttendance[row.student._id]) ? (
+                          <button type="button" className={s.arrivedButton} onClick={() => setArrivalEdit({ id: row.student._id, value: centerTime(row.record.arrivedAt) })}>
+                            {new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+                          </button>
+                        ) : new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
                       </span>
                     ) : liveArrival && (
                       <button type="button" className={s.arriveBtn} disabled={arriving === row.student._id} onClick={() => markArrival(row.student._id)}>
@@ -308,7 +362,8 @@ export default function SessionPage() {
           <ul className={s.history}>
             {attendedRows.map((row) => {
               const isOpen = openId === row.student._id;
-              const recorded = row.record?.memorization || row.record?.review || row.record?.overallGrade;
+              // الخادم القديم لا يرسل daily: نرجع لعلامة التسميع السابقة
+              const recorded = row.daily ? row.daily.complete : (row.record?.memorization || row.record?.review || row.record?.overallGrade);
               return (
                 <li key={row.student._id} className={s.recRow} data-open={isOpen}>
                   <RowHead canEdit={canEdit} isOpen={isOpen} onToggle={() => toggleStudent(row.student._id)}>
@@ -319,9 +374,9 @@ export default function SessionPage() {
                       <RevisionNote record={row.record} />
                     </span>
                     <span className={edu.itemSide}>
-                      <ScoreChip score={row.score} />
+                      {row.daily ? <Badge tone={row.daily.complete ? 'success' : 'neutral'}>{row.daily.total}/{row.daily.max}</Badge> : <ScoreChip score={row.score} />}
                       {effective[row.student._id] === 'late' && <Badge tone="warning">متأخر</Badge>}
-                      {recorded ? <span className={s.doneDot} aria-label="مسجل"><Check size={15} /></span> : <span className={s.todoDot} aria-label="لم يُسجّل" />}
+                      {recorded ? <span className={s.doneDot} aria-label="التقييم مكتمل"><Check size={15} /></span> : <span className={s.todoDot} aria-label="التقييم ناقص" />}
                       {canEdit && <ChevronDown size={18} aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }} />}
                     </span>
                   </RowHead>
@@ -331,6 +386,7 @@ export default function SessionPage() {
                       attendance={effective[row.student._id]}
                       sessionId={session._id}
                       sessionDay={session.day}
+                      startTime={session.startTime}
                       defaultDueDay={defaultDueDay}
                       saving={savingStudent}
                       onCancel={() => setOpenId(null)}
@@ -374,6 +430,8 @@ export default function SessionPage() {
           session={session}
           unrecorded={unrecorded.length}
           withoutRecitation={attendedRows.filter((row) => !row.record?.memorization && !row.record?.review).length}
+          incomplete={attendedRows.filter((row) => row.daily && !row.daily.complete).length}
+          withoutHomework={current.filter((row) => effective[row.student._id] && !row.assignedHomework.length).length}
           onClose={() => setFinishOpen(false)}
           onDone={(updated) => { setData({ ...data, session: { ...session, ...updated } }); setFinishOpen(false); }}
         />
@@ -398,7 +456,7 @@ function RowHead({ canEdit, isOpen, onToggle, children }) {
 }
 
 // تأكيد إنهاء الجلسة (أو إعادة فتحها) — إجراء حساس لأنه يتيح البيانات لأولياء الأمور
-function FinishDialog({ session, unrecorded, withoutRecitation, onClose, onDone }) {
+function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, withoutHomework, onClose, onDone }) {
   const reopening = session.status === 'completed';
   const [topic, setTopic] = useState(session.generalTopic || '');
   const [state, setState] = useState({ saving: false, error: '' });
@@ -408,7 +466,7 @@ function FinishDialog({ session, unrecorded, withoutRecitation, onClose, onDone 
       setState({ saving: true, error: '' });
       const result = await updateSession(session._id, reopening
         ? { status: 'open' }
-        : { status: 'completed', generalTopic: topic.trim() || null });
+        : { status: 'completed', dailyEvaluation: true, generalTopic: topic.trim() || null });
       onDone(result);
     } catch (err) {
       setState({ saving: false, error: err.message });
@@ -424,7 +482,12 @@ function FinishDialog({ session, unrecorded, withoutRecitation, onClose, onDone 
           <>
             <p>بعد الإنهاء ستظهر متابعة الطلاب والواجبات وملاحظات ولي الأمر في بوابة أولياء الأمور. الملاحظات الداخلية لا تظهر لهم.</p>
             {unrecorded > 0 && <p className={s.banner}>{unrecorded} طالب بلا حضور مسجل — لن يُحتسبوا حاضرين أو غائبين.</p>}
-            {withoutRecitation > 0 && <p className={`${s.banner} ${s.bannerInfo}`}>{withoutRecitation} طالب حاضر بدون تسميع مسجل.</p>}
+            {incomplete > 0 ? (
+              <p className={s.banner}>{incomplete} طالب حاضر تقييمه ناقص. لازم تكمل تقييم اليوم لكل الحاضرين قبل إنهاء الجلسة.</p>
+            ) : withoutRecitation > 0 && <p className={`${s.banner} ${s.bannerInfo}`}>{withoutRecitation} طالب حاضر بدون تسميع مسجل.</p>}
+            {incomplete === 0 && withoutHomework > 0 && (
+              <p className={s.banner}>{withoutHomework} طالب (حاضر أو غايب) من غير «مطلوب للحلقة القادمة». تقدر تنهي الجلسة، لكن ولي الأمر مش هيعرف المطلوب.</p>
+            )}
             <label className={edu.fieldLabel}>
               موضوع الجلسة (اختياري)
               <input className={edu.input} value={topic} maxLength={200} onChange={(event) => setTopic(event.target.value)} placeholder="مثال: سورة الملك" />

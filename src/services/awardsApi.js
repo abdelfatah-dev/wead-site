@@ -15,3 +15,7 @@ export const cancelAward = (id, reason) => requestRaw(`/awards/${id}/cancel`, wi
 export const getMyAwards = (params) => request(`/awards/mine${toQuery(params)}`);
 export const getAwardTemplates = () => request('/awards/template-settings');
 export const saveAwardTemplates = (body) => requestRaw('/awards/template-settings', withBody('PUT', body));
+
+// فرسان/نجمات الشهر من تقييم اليوم + تقرير الإدارة الشهري
+export const generateMonthlyKnights = (body) => requestRaw('/awards/monthly', withBody('POST', body));
+export const getMonthOverview = (params) => request(`/awards/month-overview${toQuery(params)}`);

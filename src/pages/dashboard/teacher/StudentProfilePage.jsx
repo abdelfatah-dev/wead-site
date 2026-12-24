@@ -18,6 +18,7 @@ import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 import ReportExportPanel from '../../../components/report/ReportExportPanel.jsx';
+import StudentCardPanel from './StudentCardPanel.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const CHECK_OPTIONS = [['done', 'أنجزه'], ['partial', 'جزئيًا'], ['not_done', 'لم ينجزه']];
@@ -124,6 +125,8 @@ export default function StudentProfilePage() {
           </>
         )}
       </Card>
+
+      <StudentCardPanel studentId={studentId} />
 
       <Card title="آخر 30 يومًا">
         {report.insufficient ? (

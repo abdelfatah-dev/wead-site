@@ -89,6 +89,10 @@ export default function PeriodReportPage() {
           <Metric label="المراجعة" value={m.revision ? `${ar(m.revision.ayahs)} آية` : 'لا توجد بيانات'} sub={m.revision ? `في ${ar(m.revision.sessions)} تسميع` : null} change={prev && delta(m.revision?.ayahs, prev.revision?.ayahs, ' آية')} />
           <Metric label="الواجبات" value={hw ? `${ar(hw.done)} من ${ar(hw.checked)}` : 'لم تُتابع واجبات'} sub={hw ? `جزئي ${ar(hw.partial)} · لم يُنجز ${ar(hw.notDone)}` : null} />
           <Metric label="واجبات الاستماع" value={m.listening ? `${ar(m.listening.completed)} مكتمل` : 'لا توجد واجبات'} sub={m.listening ? `أُسند ${ar(m.listening.assigned)} في الفترة` : null} />
+          {m.evaluation?.daily?.average != null && <Metric label="متوسط تقييم اليوم" value={`${ar(m.evaluation.daily.average)} من ٥٠`} sub={m.evaluation.daily.level ? `المستوى: ${m.evaluation.daily.level}` : null} change={prev && delta(m.evaluation.daily.average, prev.evaluation?.daily?.average)} />}
+          {m.evaluation && <Metric label="فارس اليوم" value={`${ar(m.evaluation.knights)} مرة`} />}
+          {m.evaluation?.fajr?.commitment && <Metric label="صلاة الفجر" value={m.evaluation.fajr.commitment} sub={`${ar(m.evaluation.fajr.approvedDays)} يوم موثّق`} />}
+          {m.evaluation && <Metric label="التأخير" value={m.evaluation.late.count ? `${ar(m.evaluation.late.count)} مرة` : 'ملتزم بالميعاد'} sub={m.evaluation.late.count ? `متوسط ${ar(m.evaluation.late.averageMinutes)} دقيقة` : null} />}
           {m.score !== undefined && <Metric label="متوسط درجة التقرير" value={m.score ? `${ar(m.score.average)} من ١٠٠` : 'لا توجد بيانات'} sub={m.score ? `من ${ar(m.score.count)} سجل` : null} change={prev && delta(m.score?.average, prev.score?.average)} />}
         </section>
       )}

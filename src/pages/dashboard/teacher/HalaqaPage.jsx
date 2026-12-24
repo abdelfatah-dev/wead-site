@@ -12,6 +12,7 @@ import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { halaqaPdfModel } from '../../../utils/export/educationReports.js';
+import HemmaCard from './HemmaCard.jsx';
 
 // صفحة الحلقة: الطلاب، المواعيد، آخر الجلسات، والإجراء الرئيسي "جلسة اليوم"
 export default function HalaqaPage() {
@@ -96,6 +97,8 @@ export default function HalaqaPage() {
         )}
       </Card>
 
+      {!h.program && <HemmaCard halaqaId={h._id} />}
+
       <Card title={`الطلاب (${students.length})`}>
         {students.length ? (
           <ul className={edu.list}>
@@ -120,7 +123,8 @@ export default function HalaqaPage() {
                     <strong>{relativeDay(item.day)}</strong>
                     <small>حاضر {item.counts.present + item.counts.late} · غائب {item.counts.absent + item.counts.excused}{item.generalTopic ? ` · ${item.generalTopic}` : ''}</small>
                   </span>
-                  <Badge tone={item.status === 'completed' ? 'success' : 'warning'}>{item.status === 'completed' ? 'مكتملة' : 'جارية'}</Badge>
+                  {item.roomReport === 'pending' ? <Badge tone="warning">مستني المراجعة</Badge>
+                    : <Badge tone={item.status === 'completed' ? 'success' : 'warning'}>{item.status === 'completed' ? 'مكتملة' : 'جارية'}</Badge>}
                 </Link>
               </li>
             ))}

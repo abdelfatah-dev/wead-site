@@ -2,6 +2,7 @@ import { formatDate } from '../../utils/format.js';
 import { ATTENDANCE_LABELS } from '../../utils/labels.js';
 import { GRADE_LABELS, formatDay, portionSummary } from '../../utils/education.js';
 import styles from './ReportDetails.module.css';
+import SharedFromTeacher from './SharedFromTeacher.jsx';
 
 // الحقول المسجلة فعلًا في متابعة الحصة فقط — لا تقييمات مشتقة ولا ملاحظات داخلية
 // (الحقول النصية القديمة تظهر للسجلات المسجلة قبل الحفظ المنظم)
@@ -37,6 +38,7 @@ export default function ReportDetails({ report }) {
       {report.parentNote && (
         <p className={styles.note}><strong>ملاحظة المعلم: </strong>{report.parentNote}</p>
       )}
+      <SharedFromTeacher shared={report.sharedWithParent} className={styles.note} />
     </div>
   );
 }

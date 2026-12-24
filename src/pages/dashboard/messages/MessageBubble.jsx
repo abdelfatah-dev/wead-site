@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCheck, Clock3, Copy, CornerUpLeft, MoreVertical, RotateCcw, Trash2, X } from 'lucide-react';
 import AttachmentView from './AttachmentView.jsx';
+import { SystemCard } from './SystemCards.jsx';
 import { formatTime, ROLE_LABELS } from './chatUtils.js';
 import s from './messages.module.css';
 
@@ -61,7 +62,9 @@ export default function MessageBubble({ message, mine, showSender, read, canDele
                 <span style={{ width: `${Math.round((message.progress || 0) * 100)}%` }} />
               </div>
             )}
-            {message.text && <p className={s.text} dir="auto">{message.text}</p>}
+            {message.payload && ['session_report', 'first_attendees', 'fajr_call', 'month_knights', 'hemma_day'].includes(message.kind)
+              ? <SystemCard message={message} />
+              : message.text && <p className={s.text} dir="auto">{message.text}</p>}
           </>
         )}
         <div className={s.meta}>
