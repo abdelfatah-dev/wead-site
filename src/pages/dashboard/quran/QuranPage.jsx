@@ -5,6 +5,7 @@ import { ayahCount, clampPage, pageOf } from '../../../components/quran/quranInd
 import { getQuranPosition, saveQuranPosition } from '../../../services/quranApi.js';
 import styles from './QuranPage.module.css';
 import AyahPlayBar from '../../../components/quran/AyahPlayBar.jsx';
+import { DEFAULT_RECITER } from '../../../components/quran/reciters.js';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 
 const LOCAL_KEY = 'waed:quran:position';
@@ -34,7 +35,7 @@ function fromSearch(params) {
 // المصحف الإلكتروني: يفتح على آخر موضع قراءة للمستخدم (من الخادم، أو الجهاز احتياطيًا)
 export default function QuranPage() {
   const player = useAudioPlayer();
-  const [edition, setEdition] = useState(() => localStorage.getItem('waed:quran:reciter') || 'ar.alafasy');
+  const [edition, setEdition] = useState(() => localStorage.getItem('waed:quran:reciter') || DEFAULT_RECITER.id);
   const [params, setParams] = useSearchParams();
   const [deepLink] = useState(() => fromSearch(params));
   const [start, setStart] = useState(() => deepLink || null);
@@ -96,7 +97,8 @@ export default function QuranPage() {
         <MushafViewer
           page={clampPage(start.page)}
           focus={deepLink?.surah ? { surah: deepLink.surah, fromAyah: deepLink.ayah, toAyah: deepLink.ayah } : null}
-          selectedAyah={player.track ? { surah: player.track.surah, ayah: player.track.ayah } : selected}
+          selectedAyah={selected}
+          playing={player.track}
           onAyahSelect={onAyahSelect}
           onPageChange={onPageChange}
         />
@@ -110,7 +112,7 @@ export default function QuranPage() {
           <a href="https://qurancomplex.gov.sa/mushaf-printing/" target="_blank" rel="noopener noreferrer">مجمع الملك فهد لطباعة المصحف الشريف</a>.
           {' '}مضلعات الآيات الموثقة: <a href="https://github.com/quran-ws/quran-svg" target="_blank" rel="noopener noreferrer">quran-svg (CC BY 4.0)</a>.
           {' '}يُستخدم <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">Tanzil</a> لفهرس البحث فقط دون تعديل الصفحة المطبوعة.
-          {' '}التلاوات من شبكة Islamic Network، ويستمر المشغل أثناء التنقل داخل المنصة.
+          {' '}التلاوات وتوقيت الآيات من <a href="https://www.mp3quran.net/ar" target="_blank" rel="noopener noreferrer">mp3quran.net</a>، ويستمر المشغل أثناء التنقل داخل المنصة.
         </p>
       </details>
     </div>

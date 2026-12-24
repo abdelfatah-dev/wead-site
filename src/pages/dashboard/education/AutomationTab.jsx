@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, CheckCircle2, FlaskConical, History, Info, Pencil, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, Workflow, Zap,
 } from 'lucide-react';
+import ReciterSelect from '../../../components/quran/ReciterSelect.jsx';
+import { DEFAULT_RECITER, useReciters } from '../../../components/quran/reciters.js';
 import {
-  createAutomationRule, getAutomationRules, getReciters, updateAutomationRule,
+  createAutomationRule, getAutomationRules, updateAutomationRule,
 } from '../../../services/educationV2Api.js';
 import {
   getAutomationCatalog, listAutomationRuns, retryAutomationRun, simulateAutomationRule,
@@ -52,7 +54,7 @@ const emptyDraft = (catalog) => {
 const defaultConfig = (action, event, catalog) => {
   if (action === 'notification.send') return { recipients: catalog.events[event].recipients.slice(0, 1), title: '', body: '' };
   if (action === 'supervision_task.create') return { title: '', body: '' };
-  if (action === 'listening.create') return { reciter: 'ar.alafasy', reciterName: 'مشاري العفاسي', surah: 1, fromAyah: 1, toAyah: 7, repeats: 3, dueInDays: 3 };
+  if (action === 'listening.create') return { reciter: DEFAULT_RECITER.id, reciterName: DEFAULT_RECITER.name, surah: 1, fromAyah: 1, toAyah: 7, repeats: 3, dueInDays: 3 };
   if (action === 'period_report.generate') return { publish: false };
   if (action.startsWith('award.')) return event.startsWith('schedule.') ? { awardType: event === 'schedule.monthly' ? 'month_knight' : 'halaqa_knight', ...(action === 'award.generate' ? { autoPublish: false } : {}) } : { ...(action === 'award.generate' ? { autoPublish: false } : {}) };
   return {};
@@ -63,7 +65,7 @@ function RuleBuilder({ catalog, halaqas, rule, onClose, onSaved }) {
   const [d, setD] = useState(() => (rule
     ? { name: rule.name, event: catalog.events[rule.event] ? rule.event : Object.keys(catalog.events)[0], action: rule.action, conditions: rule.conditions || {}, config: rule.config || {} }
     : emptyDraft(catalog)));
-  const [reciters, setReciters] = useState(null);
+  const reciters = useReciters();
   const [initiatives, setInitiatives] = useState(null);
   const [busy, setBusy] = useState(false);
   const ev = catalog.events[d.event];
@@ -76,7 +78,6 @@ function RuleBuilder({ catalog, halaqas, rule, onClose, onSaved }) {
     if (v === undefined || (Array.isArray(v) && !v.length)) delete conditions[k]; else conditions[k] = v;
     return { ...x, conditions };
   });
-  useEffect(() => { if (action === 'listening.create' && !reciters) getReciters().then(setReciters).catch(() => setReciters([])); }, [action, reciters]);
   useEffect(() => { if (ev.conditions.includes('initiatives') && !initiatives) listInitiatives().then((r) => setInitiatives(Array.isArray(r) ? r : r?.items || [])).catch(() => setInitiatives([])); }, [ev, initiatives]);
 
   const changeEvent = (event) => setD((x) => {
@@ -163,10 +164,7 @@ function RuleBuilder({ catalog, halaqas, rule, onClose, onSaved }) {
         {action === 'listening.create' && (
           <div className={f.fieldGrid}>
             <Field label="القارئ">
-              <Select value={cfg.reciter} onChange={(e) => { const r = (reciters || []).find((x) => x.id === e.target.value); setD((x) => ({ ...x, config: { ...x.config, reciter: e.target.value, reciterName: r?.name } })); }} aria-label="القارئ" searchable>
-                {!(reciters || []).some((r) => r.id === cfg.reciter) && <option value={cfg.reciter}>{cfg.reciterName || cfg.reciter}</option>}
-                {(reciters || []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </Select>
+              <ReciterSelect reciters={reciters} value={cfg.reciter} name={cfg.reciterName} surah={cfg.surah} onChange={(id, r) => setD((x) => ({ ...x, config: { ...x.config, reciter: id, reciterName: r?.name } }))} />
             </Field>
             <Field label="السورة">
               <Select value={cfg.surah} onChange={(e) => { const n = Number(e.target.value); setD((x) => ({ ...x, config: { ...x.config, surah: n, fromAyah: 1, toAyah: Math.min(ayahCount(n), 10) } })); }} aria-label="السورة" searchable>

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Maximize2, Minimize2, Minus, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, Headphones, Maximize2, Minimize2, Minus, Plus, RefreshCw, Search, X } from 'lucide-react';
 import Select from '../ui/Select.jsx';
 import { loadPage } from './mushafStore.js';
 import MushafSave from './MushafSave.jsx';
@@ -11,9 +11,11 @@ import styles from './MushafViewer.module.css';
 /*
  * عارض صفحات مصحف المدينة الرسمية (حفص، مجمع الملك فهد) مع مضلعات آيات موثقة.
  *   <MushafViewer page={n} focus={{ surah, fromAyah, toAyah }} selectedAyah={{ surah, ayah }}
+ *     playing={{ surah, ayah, session }}
  *     onAyahSelect={({ surah, ayah, page }) => …} onPageChange={(page, firstAyah) => …} compact />
  * - page: الصفحة الابتدائية/المطلوبة (تغييرها من الخارج ينقل العارض إليها).
  * - focus: مقطع يُميَّز بصريًا؛ تغييره ينقل تلقائيًا لصفحة بدايته.
+ * - playing: الآية المتلوّة الآن؛ تُظلل ويقلب المصحف صفحاته معها. تقليب المستخدم بنفسه يوقف المتابعة حتى يضغط «تابع التلاوة» أو يبدأ تشغيلًا جديدًا.
  * - SVG ومضلعات الآيات تُحمّل صفحةً صفحة من خادم WAED بعد تحقق SHA-256، ثم تُحفظ على الجهاز (mushafStore).
  * - fill: يملأ ارتفاع الحاوية (لوحة البث) بدون زر ملء شاشة أو تذييل.
  */
@@ -31,7 +33,7 @@ const focusKey = (focus) => (focus?.surah ? `${focus.surah}:${focus.fromAyah || 
 const inFocus = (focus, s, a) => Boolean(focus?.surah) && s === Number(focus.surah)
   && a >= Number(focus.fromAyah || 1) && a <= Number(focus.toAyah || focus.fromAyah || ayahCount(s));
 
-export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, onAyahSelect, onPageChange, compact = false, fill = false }) {
+export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, playing = null, onAyahSelect, onPageChange, compact = false, fill = false }) {
   const initial = focus?.surah ? pageOf(focus.surah, focus.fromAyah || 1) : clampPage(page);
   const [current, setCurrent] = useState(initial);
   // تغيّر page أو focus من الخارج ← انتقال (تعديل الحالة أثناء العرض بدل effect)
@@ -44,6 +46,18 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   }
 
   const [wide, setWide] = useState(() => !compact && window.matchMedia?.('(min-width: 1100px)').matches);
+
+  // متابعة التلاوة: كل آية جديدة تنقل العارض لصفحتها ما دامت المتابعة مفعلة
+  const playingKey = playing ? `${playing.surah}:${playing.ayah}` : '';
+  const playingPage = playing ? pageOf(playing.surah, playing.ayah) : 0;
+  const pageShown = (p) => p === current || (wide && p === current + 1);
+  const [follow, setFollow] = useState({ session: null, key: '', on: !focusKey(focus) });
+  if (playing && (follow.key !== playingKey || follow.session !== playing.session)) {
+    const on = follow.session !== null && follow.session !== playing.session ? true : follow.on;
+    setFollow({ session: playing.session, key: playingKey, on });
+    if (on && !pageShown(playingPage)) setCurrent(playingPage);
+  }
+
   const [state, setState] = useState({ key: '', pages: [], error: false });
   const [retry, setRetry] = useState(0);
   const [scale, setScale] = useState(readScale);
@@ -80,11 +94,25 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   const data = pages[0] || null;
   const error = state.key === expectedKey && state.error;
 
-  const goTo = useCallback((target) => {
+  const goTo = (target) => {
     const p = clampPage(target);
     setCurrent(p);
     setSearchOpen(false);
-  }, []);
+    // المستخدم يتصفح بنفسه: لا نسحبه لصفحة التلاوة إلا لو رجع إليها
+    setFollow((f) => ({ ...f, on: !playingPage || p === playingPage }));
+  };
+
+  // الآية المتلوّة تبقى ظاهرة على الشاشات القصيرة (فقط لو المصحف نفسه معروض أمام المستخدم)
+  useEffect(() => {
+    const box = textRef.current;
+    const shape = follow.on && data ? box?.querySelector('[data-playing]') : null;
+    if (!shape) return;
+    const view = box.getBoundingClientRect(); const r = shape.getBoundingClientRect();
+    if (view.bottom < 80 || view.top > window.innerHeight - 80) return;
+    if (r.top < 70 || r.bottom > window.innerHeight - 130) {
+      shape.scrollIntoView({ block: r.height > window.innerHeight - 220 ? 'start' : 'center', inline: 'nearest', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }, [playingKey, data, follow.on]);
 
   useEffect(() => {
     if (data) onPageChange?.(data.page, data.ayahs[0] ? { surah: data.ayahs[0].s, ayah: data.ayahs[0].a } : null);
@@ -150,8 +178,9 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
           {(pageData.polygons || []).map((item) => {
             const focused = inFocus(focus, item.surahNumber, item.ayahNumber);
             const selected = selectedAyah?.surah === item.surahNumber && selectedAyah?.ayah === item.ayahNumber;
+            const isPlaying = playing?.surah === item.surahNumber && playing?.ayah === item.ayahNumber;
             const Shape = isPath(item) ? 'path' : 'polygon';
-            return <Shape key={`${item.surahNumber}:${item.ayahNumber}`} {...(Shape === 'path' ? { d: item.polygon } : { points: item.polygon })} className={`${focused ? styles.focusPolygon : ''} ${selected ? styles.selectedPolygon : ''}`} role={onAyahSelect ? 'button' : undefined} tabIndex={onAyahSelect ? 0 : undefined} aria-label={`${surahName(item.surahNumber)} آية ${item.ayahNumber}`} onClick={onAyahSelect ? () => select(item.surahNumber, item.ayahNumber, pageData.page) : undefined} onKeyDown={onAyahSelect ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.surahNumber, item.ayahNumber, pageData.page); } } : undefined} />;
+            return <Shape key={`${item.surahNumber}:${item.ayahNumber}`} {...(Shape === 'path' ? { d: item.polygon } : { points: item.polygon })} className={`${focused ? styles.focusPolygon : ''} ${selected ? styles.selectedPolygon : ''} ${isPlaying ? styles.playingPolygon : ''}`} data-playing={isPlaying ? '' : undefined} aria-current={isPlaying ? 'true' : undefined} role={onAyahSelect ? 'button' : undefined} tabIndex={onAyahSelect ? 0 : undefined} aria-label={`${surahName(item.surahNumber)} آية ${item.ayahNumber}`} onClick={onAyahSelect ? () => select(item.surahNumber, item.ayahNumber, pageData.page) : undefined} onKeyDown={onAyahSelect ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.surahNumber, item.ayahNumber, pageData.page); } } : undefined} />;
           })}
         </svg>
       </div>
@@ -193,6 +222,11 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
         </div>
       </div>
 
+      {playing && !follow.on && !pageShown(playingPage) && (
+        <button type="button" className={styles.followBtn} onClick={() => goTo(playingPage)}>
+          <Headphones size={17} aria-hidden="true" /> تابع التلاوة في صفحة {arabicNumber(playingPage)}
+        </button>
+      )}
       {saveOpen && <MushafSave page={current} />}
       {searchOpen && <SearchPanel current={current} onGo={goTo} />}
 

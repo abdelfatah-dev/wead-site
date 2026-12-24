@@ -36,6 +36,12 @@ test('known Madani mushaf positions', () => {
   assert.equal(pageOf(2, 1), 2);
   assert.equal(pageOf(2, 5), 2);
   assert.equal(pageOf(2, 6), 3);
+  // حدود الصفحات المطبوعة المعروضة (تختلف عن فهرس Tanzil في هذه المواضع)
+  assert.equal(pageOf(94, 2), 596);
+  assert.equal(pageOf(94, 3), 597);
+  assert.equal(pageOf(5, 77), 120);
+  assert.equal(pageOf(5, 78), 121);
+  assert.equal(pageOf(6, 131), 145);
   assert.equal(pageOf(18, 1), 293);
   assert.equal(pageOf(36, 1), 440);
   assert.equal(pageOf(67, 1), 562);

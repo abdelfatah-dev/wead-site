@@ -1,7 +1,7 @@
 import { Children, Fragment, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
-import { normalizeSearch } from '../../utils/search.js';
+import { matchesSearch, normalizeSearch } from '../../utils/search.js';
 import styles from './Select.module.css';
 
 /*
@@ -66,7 +66,7 @@ export default function Select({
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
     if (!q) return options;
-    return options.filter((item) => normalizeSearch(item.label).includes(q));
+    return options.filter((item) => matchesSearch(item.label, q));
   }, [options, query]);
   const shown = filtered.slice(0, MAX_RENDERED);
 
@@ -183,7 +183,7 @@ export default function Select({
     const next = event.target.value;
     setQuery(next);
     const q = normalizeSearch(next);
-    setActive(options.filter((item) => !q || normalizeSearch(item.label).includes(q)).slice(0, MAX_RENDERED).findIndex((item) => !item.disabled));
+    setActive(options.filter((item) => !q || matchesSearch(item.label, q)).slice(0, MAX_RENDERED).findIndex((item) => !item.disabled));
   };
 
   const display = selected?.label || '';

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Ban, Headphones, Info, Plus, RefreshCw, RotateCcw, Send } from 'lucide-react';
-import { createListening, getReciters, listListening, updateListening } from '../../../services/educationV2Api.js';
+import ReciterSelect from '../../../components/quran/ReciterSelect.jsx';
+import { DEFAULT_RECITER, currentReciter, hasSurah, useReciters } from '../../../components/quran/reciters.js';
+import { createListening, listListening, updateListening } from '../../../services/educationV2Api.js';
 import { getHalaqa } from '../../../services/api.js';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
@@ -22,13 +24,12 @@ function NewAssignment({ halaqas, onClose, onCreated }) {
   const [students, setStudents] = useState(null);
   const [target, setTarget] = useState('all');
   const [picked, setPicked] = useState([]);
-  const [reciters, setReciters] = useState(null);
-  const [v, setV] = useState({ reciter: 'ar.alafasy', surah: 1, fromAyah: 1, toAyah: 7, repeats: 3, dueAt: '' });
+  const reciters = useReciters();
+  const [v, setV] = useState({ reciter: DEFAULT_RECITER.id, surah: 1, fromAyah: 1, toAyah: 7, repeats: 3, dueAt: '' });
   const [busy, setBusy] = useState(false);
   const count = ayahCount(v.surah);
   const set = (k, x) => setV((d) => ({ ...d, [k]: x }));
 
-  useEffect(() => { getReciters().then(setReciters).catch(() => setReciters([])); }, []);
   useEffect(() => {
     if (!halaqa) return undefined;
     let alive = true;
@@ -43,7 +44,8 @@ function NewAssignment({ halaqas, onClose, onCreated }) {
     if (target === 'some' && !picked.length) { toast('اختر طالبًا واحدًا على الأقل', 'error'); return; }
     setBusy(true);
     try {
-      const reciter = reciters?.find((r) => r.id === v.reciter) || (v.reciter === 'ar.alafasy' ? { name: 'مشاري العفاسي', style: 'murattal' } : null);
+      const reciter = currentReciter(reciters, v.reciter);
+      if (!hasSurah(reciter, v.surah)) { toast('القارئ لم يسجل هذه السورة، اختر قارئًا آخر', 'error'); setBusy(false); return; }
       const rows = await createListening({
         ...(target === 'all' ? { halaqa } : { students: picked }),
         reciter: v.reciter, reciterName: reciter?.name, style: reciter?.style,
@@ -79,11 +81,7 @@ function NewAssignment({ halaqas, onClose, onCreated }) {
       )}
       <div className={f.fieldGrid}>
         <Field label="القارئ">
-          <Select value={v.reciter} onChange={(e) => set('reciter', e.target.value)} aria-label="القارئ" searchable searchPlaceholder="ابحث باسم القارئ…">
-            {/* القارئ المختار يبقى متاحًا حتى لو تعذر تحميل القائمة */}
-            {!(reciters || []).some((r) => r.id === v.reciter) && <option value={v.reciter}>{v.reciter === 'ar.alafasy' ? 'مشاري العفاسي' : v.reciter}</option>}
-            {(reciters || []).map((r) => <option key={r.id} value={r.id}>{r.name}{r.style === 'muallim' ? ' · معلم' : ''}</option>)}
-          </Select>
+          <ReciterSelect reciters={reciters} value={v.reciter} surah={v.surah} onChange={(id) => set('reciter', id)} />
         </Field>
         <Field label="السورة">
           <Select value={v.surah} onChange={(e) => { const n = Number(e.target.value); setV((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: Math.min(ayahCount(n), 10) })); }} aria-label="السورة" searchable searchPlaceholder="ابحث باسم السورة…">

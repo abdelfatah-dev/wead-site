@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle, ChevronDown, ChevronUp, ListMusic, Loader2, Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, X,
+  AlertCircle, BookOpen, ChevronDown, ChevronUp, ListMusic, Loader2, Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, X,
 } from 'lucide-react';
 import { SURAHS, surahName } from '../utils/quran.js';
-import { getReciters, saveListeningProgress } from '../services/educationV2Api.js';
+import { saveListeningProgress } from '../services/educationV2Api.js';
 import { ayahEnded, jumpedTo, seekedWithin, startRound } from './listeningTracker.js';
+import { endOf, endedAyahs, startOf } from './timedAyahs.js';
+import { cachedTimings, isTimed, loadTimings, useReciters } from '../components/quran/reciters.js';
+import ReciterSelect from '../components/quran/ReciterSelect.jsx';
 import Select from '../components/ui/Select.jsx';
 import { Field, IconButton, Segmented, Slider, Stepper } from '../components/ui/Controls.jsx';
 import { locate, sessionOf } from './playerSession.js';
@@ -28,7 +32,11 @@ const clock = (sec) => {
   return ar(`${m}:${String(x).padStart(2, '0')}`);
 };
 const globalAyah = (surah, ayah) => SURAHS.slice(0, surah - 1).reduce((n, x) => n + x[1], 0) + ayah;
-const urlFor = (edition, surah, ayah) => `https://cdn.islamic.network/quran/audio/128/${edition}/${globalAyah(surah, ayah)}.mp3`;
+// قراء بملف لكل آية (واجبات قديمة): الجودة المتاحة تختلف حسب القارئ — نفس قائمة الخادم (utils/reciters.js)
+const BITRATES = { 'ar.abdullahbasfar': 192, 'ar.abdurrahmaansudais': 192, 'ar.hanirifai': 192, 'ar.abdulsamad': 64, 'ar.saoodshuraym': 64, 'ar.aymanswoaid': 64 };
+const urlFor = (edition, surah, ayah) => `https://cdn.islamic.network/quran/audio/${BITRATES[edition] || 128}/${edition}/${globalAyah(surah, ayah)}.mp3`;
+// 0.05 ثانية صمت: تشغيلها داخل ضغطة المستخدم يسمح لآيفون ببدء التلاوة بعد وصول التوقيت من الشبكة
+const SILENCE = `data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA${'gICA'.repeat(133)}`;
 const ayahsOf = (surah) => SURAHS[surah - 1]?.[1] || 1;
 // مدد الآيات من بيانات الملف (metadata فقط عبر preload=metadata) — لا يُنزَّل الصوت كاملًا.
 // المدة تُحفظ في الذاكرة لكل رابط؛ الفشل يُسجَّل null فلا نعرض مدة مخترعة.
@@ -55,7 +63,11 @@ function probeDuration(url) {
 }
 const rangeOf = (t) => Array.from({ length: t.toAyah - t.fromAyah + 1 }, (_, i) => t.fromAyah + i);
 
-const durationsOf = (track) => rangeOf(track).map((n) => durations.get(urlFor(track.edition, track.surah, n)));
+const durationsOf = (track) => {
+  if (!isTimed(track.edition)) return rangeOf(track).map((n) => durations.get(urlFor(track.edition, track.surah, n)));
+  const ayahs = cachedTimings(track.edition, track.surah)?.ayahs;
+  return rangeOf(track).map((n) => (ayahs ? endOf(ayahs, n, track.toAyah) - startOf(ayahs, n) : undefined));
+};
 const sessionFor = (track, time, round) => (track ? sessionOf(track, time, round, durationsOf(track)) : null);
 
 const readSpeed = () => { const v = Number(localStorage.getItem(SPEED_KEY)); return SPEEDS.includes(v) ? v : 1; };
@@ -72,6 +84,12 @@ export function AudioPlayerProvider({ children }) {
   const audio = useRef(element);
   const trackRef = useRef(null);
   const roundRef = useRef(1);
+  const timedRef = useRef(null); // توقيت السورة المشغلة (قارئ موقوت)، وإلا null
+  const waitingRef = useRef(false); // في انتظار التوقيت: أحداث مقطع الصمت لا تخص التلاوة
+  const loadSeq = useRef(0);
+  const playSeq = useRef(0);
+  const finishedRef = useRef(false);
+  const [errorText, setErrorText] = useState('');
   const [track, setTrack] = useState(null);
   const [status, setStatus] = useState('idle'); // idle | loading | playing | paused | error
   const [time, setTime] = useState({ now: 0, total: 0 });
@@ -108,27 +126,83 @@ export function AudioPlayerProvider({ children }) {
     if (next.tainted) setAssignView((v) => (v ? { ...v, tainted: true } : v));
   }, []);
 
+  // الموضع داخل الآية الحالية بالثواني (مهما كان شكل ملف الصوت)
+  const localTime = useCallback(() => {
+    const t = trackRef.current; const timed = timedRef.current;
+    if (waitingRef.current) return 0;
+    return timed && t ? Math.max(0, audio.current.currentTime - startOf(timed.ayahs, t.ayah)) : audio.current.currentTime;
+  }, []);
+
+  const announce = useCallback((next) => {
+    if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: `${surahName(next.surah)} — الآية ${next.ayah}`, artist: next.reciterName || '', album: 'واعد' });
+    }
+  }, []);
+
   const load = useCallback((next, autoplay = true, startAt = 0) => {
     const a = audio.current;
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
+    const sameFile = timedRef.current && trackRef.current?.edition === next.edition && trackRef.current?.surah === next.surah;
     trackRef.current = next;
+    finishedRef.current = false;
     setTrack(next);
+    setErrorText('');
     setTime({ now: startAt, total: 0 });
-    a.src = urlFor(next.edition, next.surah, next.ayah);
-    a.playbackRate = speedRef.current;
-    a.defaultPlaybackRate = speedRef.current;
-    if (startAt > 0) a.addEventListener('loadedmetadata', () => { a.currentTime = startAt; }, { once: true });
-    if (!autoplay) { setStatus('paused'); return Promise.resolve(); }
-    setStatus('loading');
-    return a.play().then(() => {
-      a.playbackRate = speedRef.current;
-      if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: `${surahName(next.surah)} — الآية ${next.ayah}`, artist: next.reciterName || '', album: 'واعد' });
+
+    // تشغيل ملف من موضع محدد؛ نفس الملف ← انتقال فقط بدون إعادة تحميل
+    const begin = (url, position, keep) => {
+      waitingRef.current = false;
+      const ready = keep && !a.error && a.readyState > 0;
+      if (ready) a.currentTime = position;
+      else {
+        a.src = url;
+        if (position > 0) a.addEventListener('loadedmetadata', () => { if (seq === loadSeq.current) a.currentTime = position; }, { once: true });
       }
-    }).catch((error) => { if (error?.name !== 'AbortError') setStatus('error'); });
-  }, []);
+      a.playbackRate = speedRef.current;
+      a.defaultPlaybackRate = speedRef.current;
+      if (!autoplay) { setStatus('paused'); return Promise.resolve(); }
+      if (!ready || a.paused) setStatus('loading');
+      return a.play().then(() => {
+        if (seq !== loadSeq.current) return;
+        a.playbackRate = speedRef.current;
+        if (!a.paused) setStatus('playing');
+        announce(next);
+      }).catch((error) => { if (error?.name !== 'AbortError' && seq === loadSeq.current) setStatus('error'); });
+    };
+
+    if (!isTimed(next.edition)) {
+      timedRef.current = null;
+      return begin(urlFor(next.edition, next.surah, next.ayah), startAt, false);
+    }
+    const cached = cachedTimings(next.edition, next.surah);
+    if (cached) {
+      timedRef.current = cached;
+      return begin(cached.url, startOf(cached.ayahs, next.ayah) + startAt, sameFile);
+    }
+    timedRef.current = null;
+    waitingRef.current = true;
+    setStatus(autoplay ? 'loading' : 'paused');
+    a.src = SILENCE;
+    if (autoplay) a.play().catch(() => {});
+    return loadTimings(next.edition, next.surah).then((timed) => {
+      if (seq !== loadSeq.current) return undefined;
+      timedRef.current = timed;
+      setDurTick((n) => n + 1);
+      return begin(timed.url, startOf(timed.ayahs, next.ayah) + startAt, false);
+    }, (error) => {
+      if (seq !== loadSeq.current) return;
+      a.pause();
+      setErrorText(error?.message || '');
+      setStatus('error');
+    });
+  }, [announce]);
 
   const stop = useCallback(() => {
     const a = audio.current;
+    loadSeq.current += 1;
+    timedRef.current = null;
+    waitingRef.current = false;
     a.pause();
     a.removeAttribute('src');
     a.load();
@@ -142,32 +216,10 @@ export function AudioPlayerProvider({ children }) {
 
   useEffect(() => {
     const a = audio.current;
-    const on = {
-      timeupdate: () => setTime({ now: a.currentTime, total: Number.isFinite(a.duration) ? a.duration : 0 }),
-      durationchange: () => {
-        const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
-        if (d && a.currentSrc && !Number.isFinite(durations.get(a.currentSrc))) { durations.set(a.currentSrc, d); setDurTick((n) => n + 1); }
-        setTime((x) => ({ ...x, total: d }));
-      },
-      waiting: () => setStatus('loading'),
-      playing: () => {
-        setStatus('playing');
-        const asg = assignRef.current; const t = trackRef.current;
-        if (asg && t && !asg.tracker.started && t.ayah === asg.tracker.expected) {
-          asg.tracker = { ...asg.tracker, started: true };
-          sendProgress({ currentAyah: t.ayah, currentTime: Math.floor(a.currentTime) }, true);
-        }
-      },
-      play: () => setStatus((x) => (x === 'loading' ? x : 'playing')),
-      pause: () => {
-        if (!a.ended) setStatus((x) => (x === 'error' ? x : 'paused'));
+    let edge = null;
+    // انتهت الآية t.ayah: احتساب الواجب، ثم الآية التالية أو الدورة التالية أو التوقف
+    const finishAyah = () => {
         const t = trackRef.current;
-        if (assignRef.current && t && !a.ended) sendProgress({ currentAyah: t.ayah, currentTime: Math.floor(a.currentTime) });
-      },
-      error: () => { if (a.getAttribute('src')) setStatus('error'); },
-      ended: () => {
-        const t = trackRef.current;
-        if (!t) return;
         const asg = assignRef.current;
         if (asg) {
           const before = asg.tracker.expected;
@@ -182,27 +234,90 @@ export function AudioPlayerProvider({ children }) {
             setAssignView((v) => (v ? { ...v, tainted: false } : v));
           }
         }
-        if (t.ayah < t.toAyah) { load({ ...t, ayah: t.ayah + 1 }); return; }
+        if (t.ayah < t.toAyah) {
+          const following = { ...t, ayah: t.ayah + 1 };
+          if (!timedRef.current) { load(following); return; }
+          // نفس الملف مستمر: ننقل المؤشر فقط
+          trackRef.current = following;
+          setTrack(following);
+          announce(following);
+          return;
+        }
         if (roundRef.current < t.repeats) {
           roundRef.current += 1;
           setRound(roundRef.current);
           load({ ...t, ayah: t.fromAyah });
           return;
         }
+        finishedRef.current = true;
+        a.pause();
         setStatus('paused');
+    };
+    // ملف السورة الواحد: تحديد الآيات المنتهية عند الموضع الحالي، ومؤقت دقيق لحد الآية القادم
+    const follow = (atEnd = false) => {
+      clearTimeout(edge);
+      const t = trackRef.current; const timed = timedRef.current;
+      if (!t || !timed || waitingRef.current || finishedRef.current || a.seeking) return;
+      if (!atEnd && a.paused) return;
+      const seq = loadSeq.current;
+      const done = endedAyahs(timed.ayahs, t.ayah, t.toAyah, atEnd ? Infinity : a.currentTime);
+      for (let i = 0; i < done.length && seq === loadSeq.current; i += 1) finishAyah();
+      if (finishedRef.current || seq !== loadSeq.current) return;
+      const left = (endOf(timed.ayahs, trackRef.current.ayah, t.toAyah) - a.currentTime) / (a.playbackRate || 1);
+      if (left < 0.6) edge = setTimeout(() => follow(), Math.max(10, left * 1000));
+    };
+    const on = {
+      timeupdate: () => {
+        if (waitingRef.current) return;
+        const timed = timedRef.current;
+        if (!timed) { setTime({ now: a.currentTime, total: Number.isFinite(a.duration) ? a.duration : 0 }); return; }
+        follow();
+        const t = trackRef.current;
+        if (t) setTime({ now: localTime(), total: endOf(timed.ayahs, t.ayah, t.toAyah) - startOf(timed.ayahs, t.ayah) });
+      },
+      durationchange: () => {
+        if (waitingRef.current || timedRef.current) return;
+        const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
+        if (d && a.currentSrc && !Number.isFinite(durations.get(a.currentSrc))) { durations.set(a.currentSrc, d); setDurTick((n) => n + 1); }
+        setTime((x) => ({ ...x, total: d }));
+      },
+      waiting: () => setStatus('loading'),
+      playing: () => {
+        if (waitingRef.current) return;
+        setStatus('playing');
+        const asg = assignRef.current; const t = trackRef.current;
+        if (asg && t && !asg.tracker.started && t.ayah === asg.tracker.expected) {
+          asg.tracker = { ...asg.tracker, started: true };
+          sendProgress({ currentAyah: t.ayah, currentTime: Math.floor(localTime()) }, true);
+        }
+      },
+      play: () => !waitingRef.current && setStatus((x) => (x === 'loading' ? x : 'playing')),
+      pause: () => {
+        if (waitingRef.current) return;
+        if (!a.ended) setStatus((x) => (x === 'error' ? x : 'paused'));
+        const t = trackRef.current;
+        if (assignRef.current && t && !a.ended) sendProgress({ currentAyah: t.ayah, currentTime: Math.floor(localTime()) });
+      },
+      error: () => { if (!waitingRef.current && a.getAttribute('src')) setStatus('error'); },
+      ended: () => {
+        if (waitingRef.current || !trackRef.current) return;
+        if (timedRef.current) follow(true); else finishAyah();
       },
     };
     Object.entries(on).forEach(([k, f]) => a.addEventListener(k, f));
     window.addEventListener('waed:session-cleared', stop);
     return () => {
+      clearTimeout(edge);
       Object.entries(on).forEach(([k, f]) => a.removeEventListener(k, f));
       window.removeEventListener('waed:session-cleared', stop);
       a.pause();
     };
-  }, [load, stop, sendProgress]);
+  }, [load, stop, sendProgress, announce, localTime]);
 
   const play = useCallback((next) => {
-    const t = normalize({ ...next, fromAyah: next.fromAyah || next.ayah });
+    playSeq.current += 1;
+    // session: رقم كل تشغيل جديد — المصحف يعود لمتابعة التلاوة معه
+    const t = { ...normalize({ ...next, fromAyah: next.fromAyah || next.ayah }), session: playSeq.current };
     // واجب استماع: assignment = { id, fromAyah, toAyah, round, title } — يبدأ التتبع من الآية المستأنفة
     if (next.assignment) {
       const info = { ...next.assignment, fromAyah: t.fromAyah, toAyah: t.toAyah };
@@ -220,12 +335,13 @@ export function AudioPlayerProvider({ children }) {
     if (!trackRef.current) return;
     if (status === 'error') { load(trackRef.current); return; }
     if (a.paused) {
-      if (a.ended || (a.duration && a.currentTime >= a.duration - 0.05)) { roundRef.current = 1; setRound(1); load({ ...trackRef.current, ayah: trackRef.current.fromAyah }); return; }
+      if (finishedRef.current || a.ended || (!timedRef.current && a.duration && a.currentTime >= a.duration - 0.05)) { roundRef.current = 1; setRound(1); load({ ...trackRef.current, ayah: trackRef.current.fromAyah }); return; }
       setStatus('loading');
       a.play().catch(() => setStatus('error'));
     } else a.pause();
   }, [load, status]);
 
+  // المستخدم حرّك المشغل: موضع الواجب يُقاس داخل الآية
   const jump = useCallback((ayah) => {
     const t = trackRef.current;
     if (!t) return;
@@ -251,6 +367,7 @@ export function AudioPlayerProvider({ children }) {
   useEffect(() => {
     if (!rangeKey) return undefined;
     const [edition, surah, from, to] = rangeKey.split('|');
+    if (isTimed(edition)) return undefined; // المدد من التوقيت نفسه
     const urls = rangeOf({ fromAyah: Number(from), toAyah: Number(to) }).map((n) => urlFor(edition, Number(surah), n)).filter((u) => !durations.has(u));
     let alive = true;
     let i = 0;
@@ -270,19 +387,19 @@ export function AudioPlayerProvider({ children }) {
   // التنقل في الجلسة كاملة: يحدد الدورة والآية والموضع داخلها
   const seek = useCallback((pos) => {
     const t = trackRef.current;
-    const target = locate(t, sessionFor(t, { now: audio.current.currentTime, total: audio.current.duration }, roundRef.current), pos);
+    const target = locate(t, sessionFor(t, { now: localTime(), total: 0 }, roundRef.current), pos);
     if (!target) return;
     const asg = assignRef.current;
     if (asg) {
       // واجب: القفز للأمام أو لدورة أخرى يبطل احتساب الدورة الحالية
       if (target.round !== roundRef.current) taint({ ...asg.tracker, tainted: true });
       else if (target.ayah !== t.ayah) taint(jumpedTo(asg.tracker, target.ayah));
-      else taint(seekedWithin(asg.tracker, t.ayah, audio.current.currentTime, target.offset));
+      else taint(seekedWithin(asg.tracker, t.ayah, localTime(), target.offset));
     }
     if (target.round !== roundRef.current) { roundRef.current = target.round; setRound(target.round); }
-    if (target.ayah === t.ayah && audio.current.getAttribute('src')) { audio.current.currentTime = target.offset; return; }
+    if (!timedRef.current && target.ayah === t.ayah && audio.current.getAttribute('src')) { audio.current.currentTime = target.offset; return; }
     load({ ...t, ayah: target.ayah }, !audio.current.paused, target.offset);
-  }, [load, taint]);
+  }, [load, taint, localTime]);
 
   // أزرار وسائط النظام (شاشة القفل وسماعات البلوتوث)
   useEffect(() => {
@@ -299,7 +416,7 @@ export function AudioPlayerProvider({ children }) {
     return () => document.body.classList.remove('has-player');
   }, [track]);
 
-  const value = useMemo(() => ({ track, playing: status === 'playing' || status === 'loading', status, play, stop, toggle, assignment: assignView, open: () => setExpanded(true) }), [track, status, play, stop, toggle, assignView]);
+  const value = useMemo(() => ({ track, playing: status === 'playing' || status === 'loading', status, errorText, play, stop, toggle, assignment: assignView, open: () => setExpanded(true) }), [track, status, errorText, play, stop, toggle, assignView]);
 
   return (
     <AudioContext.Provider value={value}>
@@ -307,13 +424,13 @@ export function AudioPlayerProvider({ children }) {
       {track && (
         <>
           <MiniPlayer
-            track={track} status={status} session={session} speed={speed} round={round} assignment={assignView}
+            track={track} status={status} session={session} speed={speed} round={round} assignment={assignView} errorText={errorText}
             onToggle={toggle} onPrev={() => jump(track.ayah - 1)} onNext={() => jump(track.ayah + 1)}
             onSeek={seek} onExpand={() => setExpanded(true)} onClose={stop} onSpeed={setSpeed}
           />
           {expanded && (
             <ExpandedPlayer
-              track={track} status={status} session={session} speed={speed} round={round}
+              track={track} status={status} session={session} speed={speed} round={round} errorText={errorText}
               onToggle={toggle} onJump={jump} onSeek={seek} onSpeed={setSpeed} onPlay={play}
               onClose={() => setExpanded(false)}
             />
@@ -361,7 +478,7 @@ function Timeline({ session, speed, onSeek, onDark, full }) {
   );
 }
 
-function MiniPlayer({ track, status, session, speed, round, assignment, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
+function MiniPlayer({ track, status, session, speed, round, assignment, errorText, onToggle, onPrev, onNext, onSeek, onExpand, onClose, onSpeed }) {
   const pct = (session?.ratio || 0) * 100;
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
   return (
@@ -372,7 +489,7 @@ function MiniPlayer({ track, status, session, speed, round, assignment, onToggle
         <span className={s.miniText}>
           <strong>سورة {surahName(track.surah)} · الآية {ar(track.ayah)}</strong>
           <small>
-            {status === 'error' ? <span className={s.errText}>تعذر تحميل التلاوة</span> : status === 'loading' ? 'جاري التحميل…' : track.reciterName || track.edition}
+            {status === 'error' ? <span className={s.errText}>{errorText || 'تعذر تحميل التلاوة'}</span> : status === 'loading' ? 'جاري التحميل…' : track.reciterName || track.edition}
             {assignment && <span className={`${s.assignTag} ${assignment.tainted ? s.assignWarn : ''}`} title={assignment.tainted ? 'تخطيت جزءًا من المقطع — هذه الدورة لن تُحتسب، أكمل الاستماع المتصل في الدورة التالية' : 'يُحتسب الاستماع المتصل للمقطع'}>{assignment.completed ? 'اكتمل الواجب' : assignment.tainted ? 'دورة لن تُحتسب' : 'واجب'}</span>}
             {track.repeats > 1 && <span className={s.repeatTag}><Repeat size={12} aria-hidden="true" />{ar(round)}/{ar(track.repeats)}</span>}
             {session?.complete && <span className={s.miniClock}>{clock(session.elapsed / speed)} / {clock(session.duration / speed)}</span>}
@@ -392,13 +509,14 @@ function MiniPlayer({ track, status, session, speed, round, assignment, onToggle
   );
 }
 
-function ExpandedPlayer({ track, status, session, speed, round, onToggle, onJump, onSeek, onSpeed, onPlay, onClose }) {
-  const [reciters, setReciters] = useState(null);
+function ExpandedPlayer({ track, status, session, speed, round, errorText, onToggle, onJump, onSeek, onSpeed, onPlay, onClose }) {
+  const reciters = useReciters();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [draft, setDraft] = useState({ edition: track.edition, surah: track.surah, fromAyah: track.fromAyah, toAyah: track.toAyah, repeats: track.repeats });
   const [tab, setTab] = useState('now');
   const ref = useRef(null);
   const listRef = useRef(null);
-  useEffect(() => { getReciters().then(setReciters).catch(() => setReciters([])); }, []);
   useEffect(() => {
     const prev = document.activeElement;
     ref.current?.focus();
@@ -411,8 +529,7 @@ function ExpandedPlayer({ track, status, session, speed, round, onToggle, onJump
   const count = ayahsOf(draft.surah);
   const changed = draft.edition !== track.edition || draft.surah !== track.surah || draft.fromAyah !== track.fromAyah || draft.toAyah !== track.toAyah || draft.repeats !== track.repeats;
   const apply = () => {
-    const r = reciters?.find((x) => x.id === draft.edition);
-    onPlay({ ...draft, ayah: draft.fromAyah, reciterName: r?.name || (draft.edition === track.edition ? track.reciterName : draft.edition) });
+    onPlay({ ...draft, ayah: draft.fromAyah, reciterName: draft.reciterName || track.reciterName });
     setTab('now');
   };
   const list = Array.from({ length: track.toAyah - track.fromAyah + 1 }, (_, i) => track.fromAyah + i);
@@ -441,7 +558,7 @@ function ExpandedPlayer({ track, status, session, speed, round, onToggle, onJump
             {status === 'error' && (
               <div className={s.errorBox} role="alert">
                 <AlertCircle size={18} aria-hidden="true" />
-                <span>تعذر تحميل التلاوة. تأكد من الاتصال ثم أعد المحاولة.</span>
+                <span>{errorText || 'تعذر تحميل التلاوة. تأكد من الاتصال ثم أعد المحاولة.'}</span>
                 <button type="button" onClick={onToggle}>إعادة المحاولة</button>
               </div>
             )}
@@ -459,6 +576,9 @@ function ExpandedPlayer({ track, status, session, speed, round, onToggle, onJump
                 <Stepper label="عدد مرات التكرار" min={1} max={100} value={draft.repeats} onChange={(v) => setDraft((d) => ({ ...d, repeats: v }))} />
               </Field>
             </div>
+            <button type="button" className={s.mushafBtn} onClick={() => { onClose(); navigate(pathname.startsWith('/dashboard') ? '/dashboard/quran' : '/services/quran'); }}>
+              <BookOpen size={18} aria-hidden="true" /> متابعة التلاوة في المصحف
+            </button>
             {draft.repeats !== track.repeats && <button type="button" className={s.applyBtn} onClick={apply}>تطبيق التكرار وإعادة التشغيل</button>}
           </div>
         )}
@@ -480,10 +600,7 @@ function ExpandedPlayer({ track, status, session, speed, round, onToggle, onJump
         {tab === 'setup' && (
           <div className={s.setup}>
             <Field label="القارئ">
-              <Select aria-label="القارئ" searchable value={draft.edition} onChange={(e) => setDraft((d) => ({ ...d, edition: e.target.value }))} searchPlaceholder="ابحث باسم القارئ…">
-                {reciters === null && <option value={track.edition}>{track.reciterName || track.edition}</option>}
-                {(reciters || []).map((r) => <option key={r.id} value={r.id}>{r.name}{r.style === 'muallim' ? ' · معلم' : ''}</option>)}
-              </Select>
+              <ReciterSelect reciters={reciters} value={draft.edition} name={track.reciterName} surah={draft.surah} onChange={(edition, r) => setDraft((d) => ({ ...d, edition, reciterName: r?.name }))} />
             </Field>
             <Field label="السورة">
               <Select aria-label="السورة" searchable value={draft.surah} onChange={(e) => { const n = Number(e.target.value); setDraft((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: ayahsOf(n) })); }} searchPlaceholder="ابحث باسم السورة…">
