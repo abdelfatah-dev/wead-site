@@ -2,6 +2,7 @@
 // الاسم لا يبدأ بـ waed- عمدًا: الـService Worker يحذف كاشات waed- القديمة عند كل تحديث للتطبيق.
 import { useSyncExternalStore } from 'react';
 import { API_URL } from '../../services/api.js';
+import { RIWAYAT } from '../../utils/riwayat.js';
 import { JUZ_COUNT, PAGE_COUNT, clampPage, juzOf, pageOfJuz, pageUrl } from './quranIndex.js';
 
 const CACHE_NAME = 'mushaf-pages-v1.1.1';
@@ -10,8 +11,10 @@ const PARALLEL = 4;
 const PAGE_MB = 0.16; // متوسط الصفحة مضغوطة
 
 const pad = (page) => String(clampPage(page)).padStart(3, '0');
-const assetUrl = (page, extension) => `${API_URL}/quran/mushaf/pages/${pad(page)}/${extension}`;
-const urlsOf = (page) => [pageUrl(clampPage(page)), assetUrl(page, 'json'), assetUrl(page, 'svg')];
+// عناوين حفص كما كانت حتى يبقى المحفوظ على الأجهزة صالحًا
+const assetUrl = (page, extension, riwayah) => `${API_URL}/quran/mushaf/${riwayah === 'hafs' ? 'pages' : `riwayat/${riwayah}`}/${pad(page)}/${extension}`;
+// نص الصفحة المفهرس (رقم الجزء والآيات) متاح لحفص فقط؛ لغيرها يُستخرج من حدود الآيات
+const urlsOf = (page, riwayah) => [assetUrl(page, 'json', riwayah), assetUrl(page, 'svg', riwayah), ...(riwayah === 'hafs' ? [pageUrl(clampPage(page))] : [])];
 const openStore = () => (globalThis.caches ? globalThis.caches.open(CACHE_NAME).catch(() => null) : Promise.resolve(null));
 
 // محفوظ مضغوطًا (الربع تقريبًا) حيث يدعم المتصفح ذلك
@@ -45,16 +48,21 @@ async function readAsset(url, { keep = true } = {}) {
 
 // ===== الصفحات المفتوحة (ذاكرة صغيرة) =====
 const memory = new Map();
-export function loadPage(page) {
+const describe = (page, polygons) => ({ page, juz: juzOf(page), ayahs: polygons.map((x) => ({ s: x.surahNumber, a: x.ayahNumber })).sort((x, y) => x.s - y.s || x.a - y.a) });
+export function loadPage(page, riwayah = 'hafs') {
   const p = clampPage(page);
-  const known = memory.get(p);
-  if (known) { memory.delete(p); memory.set(p, known); return known; }
-  const promise = Promise.all(urlsOf(p).map((url) => readAsset(url))).then(async ([text, polygons, svg]) => {
-    markSaved(p);
-    return { ...JSON.parse(await text.text()), polygons: JSON.parse(await polygons.text()), image: URL.createObjectURL(svg) };
+  const key = `${riwayah}:${p}`;
+  const known = memory.get(key);
+  if (known) { memory.delete(key); memory.set(key, known); return known; }
+  const promise = Promise.all(urlsOf(p, riwayah).map((url) => readAsset(url))).then(async ([shapes, svg, text]) => {
+    markSaved(p, riwayah);
+    const polygons = JSON.parse(await shapes.text());
+    // إطار الرسم يختلف بين الروايات: طبقة الآيات تستخدم نفس إطار الصفحة
+    const viewBox = /viewBox="([^"]+)"/.exec(await svg.slice(0, 2000).text())?.[1];
+    return { ...(text ? JSON.parse(await text.text()) : describe(p, polygons)), riwayah, viewBox, polygons, image: URL.createObjectURL(svg) };
   });
-  promise.catch(() => memory.delete(p));
-  memory.set(p, promise);
+  promise.catch(() => memory.delete(key));
+  memory.set(key, promise);
   if (memory.size > MEMORY_LIMIT) {
     const [oldest, value] = memory.entries().next().value;
     memory.delete(oldest);
@@ -64,13 +72,14 @@ export function loadPage(page) {
 }
 
 // ===== الحفظ الكامل على الجهاز (يستمر عند التنقل داخل الموقع) =====
-let state = { ready: false, saved: new Set(), job: null, error: '' };
+const NONE = new Set();
+let state = { ready: false, saved: {}, job: null, error: '' }; // saved: { الرواية: Set الصفحات }
 const listeners = new Set();
 const update = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn()); };
 
-function markSaved(page) {
-  if (!state.ready || state.saved.has(page)) return;
-  update({ saved: new Set(state.saved).add(page) });
+function markSaved(page, riwayah) {
+  if (!state.ready || state.saved[riwayah]?.has(page)) return;
+  update({ saved: { ...state.saved, [riwayah]: new Set(state.saved[riwayah]).add(page) } });
 }
 
 let scanning = null;
@@ -79,8 +88,8 @@ function scan() {
     const store = await openStore();
     const keys = new Set(((await store?.keys()) || []).map((request) => request.url));
     const absolute = (url) => new URL(url, window.location.href).href;
-    const saved = new Set();
-    for (let p = 1; p <= PAGE_COUNT; p += 1) if (urlsOf(p).every((url) => keys.has(absolute(url)))) saved.add(p);
+    const saved = {};
+    for (const { value } of RIWAYAT) saved[value] = new Set(allPages().filter((p) => urlsOf(p, value).every((url) => keys.has(absolute(url)))));
     update({ ready: true, saved });
   })().catch(() => update({ ready: true }));
   return scanning;
@@ -94,13 +103,13 @@ export const juzPages = (juz) => {
 export const allPages = () => Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
 export const sizeText = (count) => { const mb = count * PAGE_MB; return mb < 1 ? 'أقل من 1 ميجا' : `حوالي ${Math.round(mb)} ميجا`; };
 
-export async function savePages(pages, label) {
+export async function savePages(pages, label, riwayah = 'hafs') {
   if (state.job) return;
   await scan();
   const store = await openStore();
   if (!store) { update({ error: 'المتصفح ده مش بيسمح بالحفظ على الجهاز.' }); return; }
   navigator.storage?.persist?.().catch(() => {}); // نطلب ألا يحذفها المتصفح تلقائيًا
-  const queue = pages.filter((p) => !state.saved.has(p));
+  const queue = pages.filter((p) => !state.saved[riwayah]?.has(p));
   const job = { label, total: queue.length, done: 0, stop: false };
   let failed = 0;
   update({ job: { ...job }, error: '' });
@@ -109,10 +118,10 @@ export async function savePages(pages, label) {
     while (queue.length && !job.stop && failed < 5) {
       const p = queue.shift();
       try {
-        for (const url of urlsOf(p)) await readAsset(url);
-        if (!(await store.match(assetUrl(p, 'svg')))) { failed = 99; update({ error: 'مساحة الجهاز مش كفاية لحفظ باقي الصفحات.' }); return; }
+        for (const url of urlsOf(p, riwayah)) await readAsset(url);
+        if (!(await store.match(assetUrl(p, 'svg', riwayah)))) { failed = 99; update({ error: 'مساحة الجهاز مش كفاية لحفظ باقي الصفحات.' }); return; }
         job.done += 1;
-        markSaved(p);
+        markSaved(p, riwayah);
         update({ job: { ...job } });
       } catch { failed += 1; queue.push(p); await new Promise((r) => { setTimeout(r, 800); }); }
     }
@@ -126,5 +135,8 @@ export const stopSaving = () => { if (current) current.stop = true; };
 
 const subscribe = (fn) => { listeners.add(fn); scan(); return () => listeners.delete(fn); };
 const snapshot = () => state;
-export const useMushafStore = () => useSyncExternalStore(subscribe, snapshot, snapshot);
+export const useMushafStore = (riwayah = 'hafs') => {
+  const value = useSyncExternalStore(subscribe, snapshot, snapshot);
+  return { ...value, saved: value.saved[riwayah] || NONE };
+};
 export const juzSaved = (saved, page) => juzPages(juzOf(page)).every((p) => saved.has(p));

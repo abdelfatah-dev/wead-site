@@ -2,7 +2,7 @@ import { request, requestRaw, toQuery, withBody } from './api.js';
 
 // القوائم المقسمة صفحات تعيد { data, pagination } (Phase 07a)
 const paged = async (path, params) => { const r = await requestRaw(`${path}${toQuery(params)}`); return { data: r.data || [], pagination: r.pagination || null }; };
-export const getReciters = () => request('/education-v2/audio/reciters?catalog=2');
+export const getReciters = () => request('/education-v2/audio/reciters?catalog=3');
 export const getAyahTimings = (edition, surah) => request(`/education-v2/audio/timings?edition=${encodeURIComponent(edition)}&surah=${surah}`);
 export const listListening = (params = {}) => paged('/education-v2/listening', params);
 export const getListening = (id) => request(`/education-v2/listening/${id}`);

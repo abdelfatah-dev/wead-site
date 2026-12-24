@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import MushafViewer from '../../../components/quran/MushafViewer.jsx';
-import { ayahCount, clampPage, pageOf } from '../../../components/quran/quranIndex.js';
+import { ayahCount, clampPage } from '../../../components/quran/quranIndex.js';
+import { pageOf } from '../../../components/quran/riwayatIndex.js';
+import { riwayahInfo, riwayahOf } from '../../../utils/riwayat.js';
 import { getQuranPosition, saveQuranPosition } from '../../../services/quranApi.js';
 import styles from './QuranPage.module.css';
 import AyahPlayBar from '../../../components/quran/AyahPlayBar.jsx';
-import { DEFAULT_RECITER } from '../../../components/quran/reciters.js';
+import { DEFAULT_RECITER, useMushafEdition } from '../../../components/quran/reciters.js';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 
 const LOCAL_KEY = 'waed:quran:position';
@@ -35,11 +37,18 @@ function fromSearch(params) {
 // المصحف الإلكتروني: يفتح على آخر موضع قراءة للمستخدم (من الخادم، أو الجهاز احتياطيًا)
 export default function QuranPage() {
   const player = useAudioPlayer();
-  const [edition, setEdition] = useState(() => localStorage.getItem('waed:quran:reciter') || DEFAULT_RECITER.id);
   const [params, setParams] = useSearchParams();
   const [deepLink] = useState(() => fromSearch(params));
+  // الروابط المباشرة لآية بترقيم حفص: تفتح مصحف حفص حتى لو المحفوظ رواية أخرى
+  const [edition, setEdition] = useMushafEdition(() => {
+    const saved = localStorage.getItem('waed:quran:reciter') || DEFAULT_RECITER.id;
+    return deepLink?.surah && riwayahOf(saved) !== 'hafs' ? DEFAULT_RECITER.id : saved;
+  }, player.track, Boolean(deepLink?.surah));
+  const riwayah = riwayahOf(edition);
   const [start, setStart] = useState(() => deepLink || null);
-  const [selected, setSelected] = useState(deepLink?.surah ? { surah: deepLink.surah, ayah: deepLink.ayah } : null);
+  // التحديد يخص الرواية التي حُدد فيها (الترقيم يختلف)
+  const [picked, setSelected] = useState(deepLink?.surah ? { surah: deepLink.surah, ayah: deepLink.ayah, riwayah: 'hafs' } : null);
+  const selected = picked?.riwayah === riwayah ? picked : null;
   const selectedRef = useRef(selected);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
   const timer = useRef(null);
@@ -76,15 +85,16 @@ export default function QuranPage() {
       return new URLSearchParams({ page: String(page) });
     }, { replace: true });
     const current = selectedRef.current;
-    const keep = current && pageOf(current.surah, current.ayah) === page ? current : null;
+    const keep = current && pageOf(current.surah, current.ayah, current.riwayah) === page ? current : null;
     if (!keep) setSelected(null);
-    persist(keep ? { page, surah: keep.surah, ayah: keep.ayah } : { page });
+    // الموضع المحفوظ على الحساب بترقيم حفص؛ لغيرها نحفظ الصفحة فقط (الصفحات متوافقة بين الروايات)
+    persist(keep?.riwayah === 'hafs' ? { page, surah: keep.surah, ayah: keep.ayah } : { page });
   }, [persist, setParams]);
 
   const onAyahSelect = useCallback(({ surah, ayah, page }) => {
-    setSelected({ surah, ayah });
-    persist({ page, surah, ayah });
-  }, [persist]);
+    setSelected({ surah, ayah, riwayah });
+    persist(riwayah === 'hafs' ? { page, surah, ayah } : { page });
+  }, [persist, riwayah]);
 
   return (
     <div className={styles.wrap}>
@@ -96,7 +106,8 @@ export default function QuranPage() {
       {start ? (
         <MushafViewer
           page={clampPage(start.page)}
-          focus={deepLink?.surah ? { surah: deepLink.surah, fromAyah: deepLink.ayah, toAyah: deepLink.ayah } : null}
+          riwayah={riwayah}
+          focus={deepLink?.surah && riwayah === 'hafs' ? { surah: deepLink.surah, fromAyah: deepLink.ayah, toAyah: deepLink.ayah } : null}
           selectedAyah={selected}
           playing={player.track}
           onAyahSelect={onAyahSelect}
@@ -108,7 +119,7 @@ export default function QuranPage() {
       <details className={styles.credit}>
         <summary>مصدر المصحف والتلاوات</summary>
         <p>
-          صفحات مصحف المدينة النبوية برواية حفص — المصدر الرسمي:{' '}
+          صفحات مصحف المدينة النبوية برواية {riwayahInfo(riwayah).label} — المصدر الرسمي:{' '}
           <a href="https://qurancomplex.gov.sa/mushaf-printing/" target="_blank" rel="noopener noreferrer">مجمع الملك فهد لطباعة المصحف الشريف</a>.
           {' '}مضلعات الآيات الموثقة: <a href="https://github.com/quran-ws/quran-svg" target="_blank" rel="noopener noreferrer">quran-svg (CC BY 4.0)</a>.
           {' '}يُستخدم <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">Tanzil</a> لفهرس البحث فقط دون تعديل الصفحة المطبوعة.

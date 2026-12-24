@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Ban, Headphones, Info, Plus, RefreshCw, RotateCcw, Send } from 'lucide-react';
 import ReciterSelect from '../../../components/quran/ReciterSelect.jsx';
-import { DEFAULT_RECITER, currentReciter, hasSurah, useReciters } from '../../../components/quran/reciters.js';
+import { DEFAULT_RECITER, currentReciter, hasSurah, reciterLabel, useReciters } from '../../../components/quran/reciters.js';
 import { createListening, listListening, updateListening } from '../../../services/educationV2Api.js';
 import { getHalaqa } from '../../../services/api.js';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { Btn, ChipToggle, Field, IconButton, Segmented, Sheet, Stepper } from '../../../components/ui/Controls.jsx';
-import { SURAHS, ayahCount } from '../../../utils/quran.js';
+import { SURAHS } from '../../../utils/quran.js';
+import { ayahCountIn, fitRange, riwayahOf } from '../../../utils/riwayat.js';
 import { ListeningCard, MoreButton } from './ListeningCard.jsx';
 import { Empty, Skeleton } from './shared.jsx';
 import { ar, usePaged } from './eduUtils.js';
@@ -27,7 +28,8 @@ function NewAssignment({ halaqas, onClose, onCreated }) {
   const reciters = useReciters();
   const [v, setV] = useState({ reciter: DEFAULT_RECITER.id, surah: 1, fromAyah: 1, toAyah: 7, repeats: 3, dueAt: '' });
   const [busy, setBusy] = useState(false);
-  const count = ayahCount(v.surah);
+  const countOf = (surah) => ayahCountIn(riwayahOf(v.reciter), surah);
+  const count = countOf(v.surah);
   const set = (k, x) => setV((d) => ({ ...d, [k]: x }));
 
   useEffect(() => {
@@ -45,10 +47,10 @@ function NewAssignment({ halaqas, onClose, onCreated }) {
     setBusy(true);
     try {
       const reciter = currentReciter(reciters, v.reciter);
-      if (!hasSurah(reciter, v.surah)) { toast('القارئ لم يسجل هذه السورة، اختر قارئًا آخر', 'error'); setBusy(false); return; }
+      if (!hasSurah(reciter, v.surah)) { toast('السورة غير متاحة بصوت هذا القارئ، اختر قارئًا آخر', 'error'); setBusy(false); return; }
       const rows = await createListening({
         ...(target === 'all' ? { halaqa } : { students: picked }),
-        reciter: v.reciter, reciterName: reciter?.name, style: reciter?.style,
+        reciter: v.reciter, reciterName: reciter && (riwayahOf(reciter.id) === 'hafs' ? reciter.name : reciterLabel(reciter)), style: reciter?.style,
         surah: v.surah, fromAyah: v.fromAyah, toAyah: v.toAyah, repeats: v.repeats,
         ...(v.dueAt ? { dueAt: `${v.dueAt}T21:59:00` } : {}),
         idempotencyKey: `ui:${halaqa}:${Date.now()}`,
@@ -81,10 +83,10 @@ function NewAssignment({ halaqas, onClose, onCreated }) {
       )}
       <div className={f.fieldGrid}>
         <Field label="القارئ">
-          <ReciterSelect reciters={reciters} value={v.reciter} surah={v.surah} onChange={(id) => set('reciter', id)} />
+          <ReciterSelect reciters={reciters} value={v.reciter} surah={v.surah} onChange={(id) => setV((d) => ({ ...d, ...fitRange(d, d.reciter, id), reciter: id }))} />
         </Field>
         <Field label="السورة">
-          <Select value={v.surah} onChange={(e) => { const n = Number(e.target.value); setV((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: Math.min(ayahCount(n), 10) })); }} aria-label="السورة" searchable searchPlaceholder="ابحث باسم السورة…">
+          <Select value={v.surah} onChange={(e) => { const n = Number(e.target.value); setV((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: Math.min(countOf(n), 10) })); }} aria-label="السورة" searchable searchPlaceholder="ابحث باسم السورة…">
             {SURAHS.map((x, i) => <option key={x[0]} value={i + 1}>{ar(i + 1)}. {x[0]}</option>)}
           </Select>
         </Field>
