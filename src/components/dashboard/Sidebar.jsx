@@ -1,14 +1,17 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
-import { navItemsFor } from "../../config/navigation.js";
+import { ChevronsLeft, ChevronsRight, ListOrdered, LogOut, X } from "lucide-react";
+import { navItemsFor, orderNavItems } from "../../config/navigation.js";
 import styles from "./Sidebar.module.css";
-import { getUserRole, logout } from "../../services/api.js";
+import { getStoredUser, getUserRole, logout, saveNavOrder } from "../../services/api.js";
+import { useDialogs } from "./DialogProvider.jsx";
+import NavReorder from "./NavReorder.jsx";
 import { useChat } from "../../context/ChatContext.jsx";
 import { InstallAppButton } from "../pwa/PwaUi.jsx";
 import { useLiveEnabled } from '../../services/liveStatus.js';
 
 export default function Sidebar({
-  collapsed,
+  collapsed: collapsedProp,
   mobileOpen,
   onToggleCollapse,
   onCloseMobile,
@@ -19,6 +22,29 @@ export default function Sidebar({
   // الدور من حساب المستخدم المسجّل، والصلاحيات الفعلية بيتحقق منها الـbackend
   const role = getUserRole();
   const brandSubtitle = { admin: "إدارة المركز", teacher: "بوابة المعلم", supervisor: "بوابة المشرف" }[role] ?? "بوابة وليّ الأمر";
+  const { toast } = useDialogs();
+  const [draft, setDraft] = useState(null); // ترتيب تحت التعديل (null = الوضع العادي)
+  const [saving, setSaving] = useState(false);
+  const editing = Boolean(draft);
+  const collapsed = collapsedProp && !editing;
+  const defaults = navItemsFor(role, undefined, { live });
+  const items = orderNavItems(defaults, draft || getStoredUser()?.navOrder);
+
+  const saveOrder = async () => {
+    setSaving(true);
+    try {
+      const keys = items.map((item) => item.key);
+      const isDefault = keys.every((key, i) => key === defaults[i].key);
+      await saveNavOrder(isDefault ? [] : keys);
+      setDraft(null);
+      toast("تم حفظ ترتيب القائمة");
+    } catch (error) {
+      toast(error.message || "تعذر حفظ الترتيب، حاول مرة أخرى", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const CollapseIcon = collapsed ? ChevronsLeft : ChevronsRight;
 
   const classes = [
@@ -41,6 +67,7 @@ export default function Sidebar({
         <button
           type="button"
           className={`${styles.iconBtn} ${styles.desktopOnly}`}
+          hidden={editing}
           onClick={onToggleCollapse}
           aria-label={collapsed ? "توسيع القائمة" : "طي القائمة"}
           aria-expanded={!collapsed}
@@ -57,9 +84,10 @@ export default function Sidebar({
         </button>
       </div>
 
-      <nav aria-label="التنقل">
-        <ul className={styles.list}>
-          {navItemsFor(role, undefined, { live }).map(
+      {editing && <p className={styles.hint}>اسحب من علامة النقاط لتغيير المكان، ثم اضغط «حفظ».</p>}
+      <nav aria-label="التنقل" className={styles.nav}>
+        {editing ? <NavReorder items={items} onChange={(next) => setDraft(next.map((item) => item.key))} /> : <ul className={styles.list}>
+          {items.map(
             ({ key, label, to, icon: Icon, end, badge }) => (
               <li key={key}>
                 <NavLink
@@ -82,11 +110,28 @@ export default function Sidebar({
               </li>
             ),
           )}
-        </ul>
+        </ul>}
       </nav>
 
-      <div className={styles.footer}>
+      {editing ? (
+        <div className={`${styles.footer} ${styles.editBar}`}>
+          <button type="button" className={styles.save} onClick={saveOrder} disabled={saving} aria-busy={saving}>{saving ? "جاري الحفظ..." : "حفظ"}</button>
+          <button type="button" onClick={() => setDraft(null)} disabled={saving}>إلغاء</button>
+          <button type="button" className={styles.reset} onClick={() => setDraft(defaults.map((item) => item.key))} disabled={saving}>الرجوع للترتيب الأساسي</button>
+        </div>
+      ) : <div className={styles.footer}>
         {!collapsed && <InstallAppButton />}
+        <button
+          type="button"
+          className={styles.link}
+          data-tooltip="تعديل الترتيب"
+          aria-label={collapsed ? "تعديل الترتيب" : undefined}
+          title={collapsed ? "تعديل الترتيب" : undefined}
+          onClick={() => setDraft(items.map((item) => item.key))}
+        >
+          <ListOrdered size={20} className={styles.icon} aria-hidden="true" />
+          <span className={styles.label}>تعديل الترتيب</span>
+        </button>
         <button
           type="button"
           className={`${styles.link} ${styles.logout}`}
@@ -100,7 +145,7 @@ export default function Sidebar({
           <LogOut size={20} className={styles.icon} aria-hidden="true" />
           <span className={styles.label}>تسجيل الخروج</span>
         </button>
-      </div>
+      </div>}
     </aside>
   );
 }

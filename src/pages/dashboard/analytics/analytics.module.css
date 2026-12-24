@@ -1,4 +1,5 @@
 .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.filters > * { min-width: 0; max-width: 100%; }
 .filters > :last-child:not(:first-child) { min-width: min(100%, 220px); }
 .period { margin: -6px 0 0; font-size: 13px; color: var(--color-text-muted); }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(calc(50% - 5px), 210px), 1fr)); gap: 10px; }

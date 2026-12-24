@@ -156,9 +156,17 @@ export async function refreshStoredUser() {
   const user = await request('/auth/me');
   const before = getStoredUser();
   if (!user) return false;
-  const changed = before?.role !== user.role || JSON.stringify(before?.permissions || []) !== JSON.stringify(user.permissions || []) || before?.name !== user.name;
+  const changed = before?.role !== user.role || JSON.stringify(before?.permissions || []) !== JSON.stringify(user.permissions || []) || before?.name !== user.name
+    || JSON.stringify(before?.navOrder || []) !== JSON.stringify(user.navOrder || []);
   saveSession({ user });
   return changed;
+}
+
+// ترتيب القائمة الجانبية يُحفظ على الحساب نفسه (قائمة فارغة = الترتيب الأساسي)
+export async function saveNavOrder(order) {
+  const user = await request('/auth/me/nav-order', { method: 'PUT', body: JSON.stringify({ order }) });
+  saveSession({ user });
+  return user;
 }
 
 export const login = (phone, password) => request('/auth/login', {

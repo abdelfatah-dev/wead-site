@@ -170,7 +170,7 @@ export function Sheet({ title, subtitle, onClose, footer, wide, children }) {
   useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     const previous = document.activeElement;
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
       if (e.key !== 'Tab' || !ref.current) return;
@@ -183,7 +183,7 @@ export function Sheet({ title, subtitle, onClose, footer, wide, children }) {
     document.addEventListener('keydown', onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; previous?.focus?.(); };
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; previous?.focus?.({ preventScroll: true }); };
   }, []);
   return createPortal(
     <div className={c.sheetBackdrop} data-print="hide" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

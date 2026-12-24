@@ -77,7 +77,10 @@ export default function DashboardLayout() {
     if (!mobileOpen) return undefined;
     const onKey = (e) => e.key === 'Escape' && setMobileOpen(false);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    // الصفحة خلف القائمة لا تتحرك أثناء فتحها على الموبايل
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = before; };
   }, [mobileOpen]);
 
   return (

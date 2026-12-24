@@ -105,7 +105,8 @@
 .warnBox { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; }
 .infoBox { background: var(--color-info-bg); color: var(--color-teal); }
 .inlineForm { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-.inlineForm label { display: grid; gap: 6px; font-size: 12.5px; color: var(--color-text-muted); min-width: 180px; flex: 1; }
+.inlineForm label { display: grid; gap: 6px; font-size: 12.5px; color: var(--color-text-muted); min-width: min(100%, 180px); flex: 1; }
+.inlineForm label > * { max-width: 100%; }
 .inlineForm input, .inlineForm select { min-height: 42px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-ink); font: inherit; }
 
 /* الجداول تتحول لبطاقات على الهاتف (بدون تمرير أفقي) */
