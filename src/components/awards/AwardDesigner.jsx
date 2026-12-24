@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, ImagePlus, Save, Send, Share2, Trash2 } from 'lucide-react';
 import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import {
   PALETTES, TEMPLATES, canvasToBlob, certificateFileName, defaultTexts, drawAward,
 } from './certificateTemplates.js';
 import { downloadBlob, shareAward } from './awardShare.js';
+import CardStudio from './cards/CardStudio.jsx';
+import { dayLabel, halaqaLabel, monthLabel, shortName, studentPhotoDataUrl } from './cards/render.js';
 import s from './awards.module.css';
 
 // مصمم شهادة التكريم: القالب والألوان المسموحة والنصوص + صورة اختيارية من الجهاز (لا تُرفع للخادم)
-export default function AwardDesigner({ award, editable = false, onSave }) {
+function CertificateDesigner({ award, editable = false, onSave }) {
   const { toast } = useDialogs();
   const canvasRef = useRef(null);
   const [templateId, setTemplateId] = useState(award.template?.id || 'classic');
@@ -109,6 +111,53 @@ export default function AwardDesigner({ award, editable = false, onSave }) {
           <button type="button" className={`${s.secondary} ${s.telegram}`} onClick={() => share('telegram')} disabled={Boolean(busy)}><Send size={16} aria-hidden="true" />تيليجرام</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// نوع كارت الجروب من نوع التكريم ونوع الطالب (البنات: نجمة ومن غير صور)
+function cardKindFor(award) {
+  const girl = award.student?.gender === 'female';
+  if (award.type === 'halaqa_knight') return girl ? 'halaqa_star' : 'halaqa_knight';
+  if (award.type === 'month_knight') return girl ? 'month_star' : 'month_knight';
+  if (award.type === 'first_attendee') return girl ? 'first_attendees_girls' : 'first_attendees';
+  return null;
+}
+
+function AwardCard({ award, kind }) {
+  const [img, setImg] = useState(null);
+  const girl = kind.endsWith('_star') || kind.endsWith('_girls');
+  useEffect(() => {
+    let active = true;
+    if (!girl) studentPhotoDataUrl(award.student?.id, award.student?.photoVersion).then((url) => { if (active) setImg(url); });
+    return () => { active = false; };
+  }, [award.student?.id, award.student?.photoVersion, girl]);
+  const model = useMemo(() => {
+    const avg = award.scoreSnapshot?.daily?.average;
+    return {
+      halaqa: halaqaLabel(typeof award.halaqa === 'string' ? award.halaqa : award.halaqa?.name),
+      date: dayLabel(award.period?.from),
+      month: monthLabel(award.period?.from),
+      people: [{ name: shortName(award.student?.fullName, 3), img: girl ? null : img }],
+      stats: typeof avg === 'number' ? [['متوسط التقييم', `${Math.round(avg * 10) / 10}/50`]] : [],
+    };
+  }, [award, img, girl]);
+  return <CardStudio kind={kind} model={model} shareAs={award} allowPhoto={!girl} extraNames={kind === 'halaqa_star' ? 2 : 0} />;
+}
+
+// كارت الجروب (المربع) هو الأساسي، والشهادة الأفقية متاحة زي ما هي
+export default function AwardDesigner(props) {
+  const kind = cardKindFor(props.award);
+  const [mode, setMode] = useState(kind ? 'card' : 'certificate');
+  return (
+    <div className={s.designer}>
+      {kind && (
+        <div className={s.chipRow} role="tablist" aria-label="نوع التصميم">
+          <button type="button" role="tab" aria-selected={mode === 'card'} className={`${s.chip} ${mode === 'card' ? s.chipOn : ''}`} onClick={() => setMode('card')}>كارت للجروب (مربع)</button>
+          <button type="button" role="tab" aria-selected={mode === 'certificate'} className={`${s.chip} ${mode === 'certificate' ? s.chipOn : ''}`} onClick={() => setMode('certificate')}>شهادة للطباعة</button>
+        </div>
+      )}
+      {mode === 'card' && kind ? <AwardCard award={props.award} kind={kind} /> : <CertificateDesigner {...props} />}
     </div>
   );
 }
