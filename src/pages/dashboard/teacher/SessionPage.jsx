@@ -407,6 +407,7 @@ export default function SessionPage() {
           unrecorded={unrecorded.length}
           withoutRecitation={attendedRows.filter((row) => !row.record?.memorization && !row.record?.review).length}
           incomplete={attendedRows.filter((row) => row.daily && !row.daily.complete).length}
+          withoutHomework={current.filter((row) => effective[row.student._id] && !row.assignedHomework.length).length}
           onClose={() => setFinishOpen(false)}
           onDone={(updated) => { setData({ ...data, session: { ...session, ...updated } }); setFinishOpen(false); }}
         />
@@ -431,7 +432,7 @@ function RowHead({ canEdit, isOpen, onToggle, children }) {
 }
 
 // تأكيد إنهاء الجلسة (أو إعادة فتحها) — إجراء حساس لأنه يتيح البيانات لأولياء الأمور
-function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, onClose, onDone }) {
+function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, withoutHomework, onClose, onDone }) {
   const reopening = session.status === 'completed';
   const [topic, setTopic] = useState(session.generalTopic || '');
   const [state, setState] = useState({ saving: false, error: '' });
@@ -460,6 +461,9 @@ function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, onCl
             {incomplete > 0 ? (
               <p className={s.banner}>{incomplete} طالب حاضر تقييمه ناقص. لازم تكمل تقييم اليوم لكل الحاضرين قبل إنهاء الجلسة.</p>
             ) : withoutRecitation > 0 && <p className={`${s.banner} ${s.bannerInfo}`}>{withoutRecitation} طالب حاضر بدون تسميع مسجل.</p>}
+            {incomplete === 0 && withoutHomework > 0 && (
+              <p className={s.banner}>{withoutHomework} طالب (حاضر أو غايب) من غير «مطلوب للحلقة القادمة». تقدر تنهي الجلسة، لكن ولي الأمر مش هيعرف المطلوب.</p>
+            )}
             <label className={edu.fieldLabel}>
               موضوع الجلسة (اختياري)
               <input className={edu.input} value={topic} maxLength={200} onChange={(event) => setTopic(event.target.value)} placeholder="مثال: سورة الملك" />

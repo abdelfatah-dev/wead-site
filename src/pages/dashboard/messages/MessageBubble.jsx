@@ -62,7 +62,7 @@ export default function MessageBubble({ message, mine, showSender, read, canDele
                 <span style={{ width: `${Math.round((message.progress || 0) * 100)}%` }} />
               </div>
             )}
-            {message.payload && (message.kind === 'session_report' || message.kind === 'first_attendees')
+            {message.payload && ['session_report', 'first_attendees', 'fajr_call'].includes(message.kind)
               ? <SystemCard message={message} />
               : message.text && <p className={s.text} dir="auto">{message.text}</p>}
           </>

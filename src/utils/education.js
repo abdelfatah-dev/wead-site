@@ -14,7 +14,8 @@ export const ATTENDANCE_OPTIONS = [
 export const ATTENDANCE_TONES = { present: 'success', late: 'warning', absent: 'danger', excused: 'neutral' };
 export const ATTENDED = ['present', 'late'];
 
-export const HOMEWORK_TYPES = { memorization: 'حفظ', review: 'مراجعة', other: 'واجب' };
+// review = المراجعة الصغرى، far_review = الكبرى (زي شيت «المطلوب حفظه»)
+export const HOMEWORK_TYPES = { memorization: 'حفظ جديد', review: 'مراجعة صغرى', far_review: 'مراجعة كبرى', other: 'واجب' };
 export const HOMEWORK_STATUS = {
   pending: { label: 'لم يُتابع بعد', tone: 'neutral' },
   done: { label: 'أنجزه', tone: 'success' },

@@ -47,11 +47,15 @@ export default function InitiativeDetailPage() {
     return [{ key: 'leaderboard', label: 'الترتيب' }];
   }, [initiative, participant]);
   const tab = tabs.some((t) => t.key === params.get('tab')) ? params.get('tab') : tabs[0]?.key;
-  const setTab = (value) => setParams({ tab: value }, { replace: true });
+  // رابط الإشعار (?student=) يفتح على الابن المقصود مباشرة
+  const linked = params.get('student');
+  const setTab = (value) => setParams({ tab: value, ...(linked ? { student: linked } : {}) }, { replace: true });
 
   if ((loading && !initiative) || error) return <LoadState title="المبادرة" loading={loading && !initiative} error={error} onRetry={reload} />;
   if (!initiative) return null;
-  const studentId = student || initiative.students[0]?.id;
+  const studentId = student
+    || (linked && initiative.students.some((st) => String(st.id) === linked) ? initiative.students.find((st) => String(st.id) === linked).id : null)
+    || initiative.students[0]?.id;
 
   return (
     <div className={fam.page}>

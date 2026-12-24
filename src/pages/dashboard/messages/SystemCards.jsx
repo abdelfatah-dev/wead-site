@@ -1,5 +1,8 @@
-import { Sunrise, Users } from 'lucide-react';
+import { Mic, Sunrise, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import logo from '../../../assets/logo.png';
+import fajrBoys from '../../../assets/fajr-boys.webp';
+import fajrGirls from '../../../assets/fajr-girls.webp';
 import StudentPhoto from '../../../components/edu/StudentPhoto.jsx';
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { formatPortion } from '../../../utils/quran.js';
@@ -7,6 +10,13 @@ import s from './systemCards.module.css';
 
 // بطاقات يرسلها النظام لغرفة الحلقة. التصميم مؤقت حتى تصل تصميمات المركز.
 const PARTS = [['memorization', 'الجديد'], ['review', 'القريبة'], ['farReview', 'البعيدة']];
+// المطلوب للحلقة القادمة (زي شيت «المطلوب حفظه»)
+const NEXT_PARTS = [['memorization', 'الجديد'], ['review', 'الصغرى'], ['farReview', 'الكبرى'], ['other', 'واجب']];
+
+function NextItem({ value }) {
+  const text = [value.portion?.surah ? formatPortion(value.portion) : null, value.description].filter(Boolean).join(' — ');
+  return <span className={s.portion}>{text}</span>;
+}
 
 function Portion({ value }) {
   if (!value?.surah) return <span className={s.empty}>—</span>;
@@ -39,6 +49,16 @@ export function SessionReportCard({ report }) {
                 <div key={key}><dt>{label}</dt><dd><Portion value={row[key]} /></dd></div>
               ))}
             </dl>
+            {row.next && NEXT_PARTS.some(([key]) => row.next[key]) && (
+              <div className={s.next}>
+                <span className={s.nextTitle}>المطلوب للحلقة القادمة</span>
+                <dl>
+                  {NEXT_PARTS.filter(([key]) => row.next[key]).map(([key, label]) => (
+                    <div key={key}><dt>{label}</dt><dd><NextItem value={row.next[key]} /></dd></div>
+                  ))}
+                </dl>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -75,8 +95,30 @@ export function FirstAttendeesCard({ data }) {
   );
 }
 
+// «نداء الفجر»: ينزل تلقائيًا بعد الأذان، ويتحدث بأسماء من سجّلوا (التسجيل نفسه في صفحة المبادرة)
+export function FajrCallCard({ data }) {
+  const girls = Boolean(data.girls);
+  return (
+    <article className={`${s.card} ${s.fajrCall}`} aria-label={girls ? 'نداء نجمات الفجر' : 'نداء أبطال الفجر'}>
+      <img src={girls ? fajrGirls : fajrBoys} alt={girls ? 'من صلّت الفجر في وقته اليوم يا جميلات' : 'من صلى الفجر اليوم يا أبطال؟'} className={s.poster} />
+      <strong className={s.callTitle}>{girls ? 'أين أنتنَّ يا نجمات الفجر؟ 🌙' : 'أين هم أبطال الفجر؟ 🌙'}</strong>
+      <small className={s.callHint}>{girls ? 'سجّلي بصوتك «صليت الفجر في …» واختاري مكان الصلاة' : 'سجّل بصوتك «صليت الفجر في …» واختار مكان الصلاة'} · {formatDay(data.day)}</small>
+      <Link to={`/dashboard/initiatives/${data.initiative}`} className={s.callButton}>
+        <Mic size={16} aria-hidden="true" />{girls ? 'سجّلي صلاة الفجر' : 'سجّل صلاة الفجر'}
+      </Link>
+      {data.heroes?.length > 0 && (
+        <section className={s.fajr}>
+          <strong><Sunrise size={16} aria-hidden="true" />بارك الله في{girls ? 'كن' : 'كم'} ({data.heroes.length})</strong>
+          <p>{data.heroes.join('، ')}</p>
+        </section>
+      )}
+    </article>
+  );
+}
+
 export function SystemCard({ message }) {
   if (message.kind === 'session_report' && message.payload) return <SessionReportCard report={message.payload} />;
   if (message.kind === 'first_attendees' && message.payload) return <FirstAttendeesCard data={message.payload} />;
+  if (message.kind === 'fajr_call' && message.payload) return <FajrCallCard data={message.payload} />;
   return null;
 }

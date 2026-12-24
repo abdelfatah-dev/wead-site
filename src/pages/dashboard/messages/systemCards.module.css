@@ -33,3 +33,15 @@
 .first .faces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .first .faces li { display: grid; justify-items: center; gap: 4px; width: 80px; text-align: center; font-size: 12px; font-weight: 600; }
 .cheer { margin: 0; text-align: center; color: var(--color-teal-deep); font-weight: 600; }
+.next { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--color-border); }
+.nextTitle { display: block; font-size: 12px; font-weight: 700; color: var(--color-teal); margin-bottom: 2px; }
+.fajrCall { justify-items: stretch; }
+.poster { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.callTitle { font-size: 16px; color: var(--color-teal-deep); text-align: center; }
+.callHint { color: var(--color-text-muted); font-size: 12px; text-align: center; }
+.callButton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 10px; background: var(--color-teal); color: #fff;
+  font-weight: 700; text-decoration: none;
+}
+.callButton:hover { filter: brightness(1.05); }

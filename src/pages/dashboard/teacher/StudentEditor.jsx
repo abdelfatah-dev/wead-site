@@ -27,6 +27,7 @@ function initialDraft(row, attendance, defaultDueDay) {
   const assigned = (type) => row.assignedHomework.find((item) => item.type === type);
   const hwMem = assigned('memorization');
   const hwRev = assigned('review');
+  const hwFar = assigned('far_review');
   const hwOther = assigned('other');
   return {
     attendance: attendance || record.attendance || null,
@@ -35,7 +36,7 @@ function initialDraft(row, attendance, defaultDueDay) {
     revOn: Boolean(record.review?.surah),
     review: record.review?.surah ? { ...record.review } : (row.suggestions.review ? { ...row.suggestions.review } : null),
     farOn: Boolean(record.farReview?.surah),
-    farReview: record.farReview?.surah ? { ...record.farReview } : null,
+    farReview: record.farReview?.surah ? { ...record.farReview } : (row.suggestions.farReview ? { ...row.suggestions.farReview } : null),
     mistakeLog: (record.mistakeLog || []).map((item) => ({ ...item })),
     overallGrade: record.overallGrade || null,
     parentNote: record.parentNote || '',
@@ -45,6 +46,8 @@ function initialDraft(row, attendance, defaultDueDay) {
     hwMem: hwMem ? { portion: hwMem.portion, description: hwMem.description || '', dueDay: hwMem.dueDay } : null,
     hwRevOn: Boolean(hwRev),
     hwRev: hwRev ? { portion: hwRev.portion, description: hwRev.description || '', dueDay: hwRev.dueDay } : { portion: null, description: '', dueDay: defaultDueDay },
+    hwFarOn: Boolean(hwFar),
+    hwFar: hwFar ? { portion: hwFar.portion, description: hwFar.description || '', dueDay: hwFar.dueDay } : { portion: null, description: '', dueDay: defaultDueDay },
     hwOtherOn: Boolean(hwOther),
     hwOther: hwOther ? { description: hwOther.description || '', dueDay: hwOther.dueDay } : { description: '', dueDay: defaultDueDay },
     checks: Object.fromEntries(row.homeworkToCheck.map((item) => [item._id, item.status])),
@@ -157,6 +160,12 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       if (message) throw new Error(message);
       if (!draft.hwRev?.portion?.surah && !draft.hwRev?.description?.trim()) throw new Error('حدد مقطع واجب المراجعة أو اكتب وصفه.');
       homework.push({ type: 'review', portion: stripPortion(draft.hwRev.portion), description: draft.hwRev.description?.trim() || undefined, dueDay: draft.hwRev.dueDay });
+    }
+    if (draft.hwFarOn) {
+      const message = draft.hwFar?.portion?.surah ? portionError(draft.hwFar.portion, 'واجب المراجعة الكبرى') : null;
+      if (message) throw new Error(message);
+      if (!draft.hwFar?.portion?.surah && !draft.hwFar?.description?.trim()) throw new Error('حدد مقطع المراجعة الكبرى أو اكتب وصفه.');
+      homework.push({ type: 'far_review', portion: stripPortion(draft.hwFar.portion), description: draft.hwFar.description?.trim() || undefined, dueDay: draft.hwFar.dueDay });
     }
     if (draft.hwOtherOn) {
       if (!draft.hwOther.description.trim()) throw new Error('اكتب وصف الواجب.');
@@ -311,7 +320,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const homeworkSection = (type, onKey, valueKey, withPortion) => (
     <div className={edu.section}>
       <div className={edu.sectionHead}>
-        <span>واجب {HOMEWORK_TYPES[type]}</span>
+        <span>المطلوب: {HOMEWORK_TYPES[type]}</span>
         <button type="button" className={s.toggleLink} aria-pressed={draft[onKey]}
           onClick={type === 'memorization' ? toggleHwMem : () => set({ [onKey]: !draft[onKey] })}>
           {draft[onKey] ? <><X size={15} aria-hidden="true" />إلغاء</> : <><Plus size={15} aria-hidden="true" />إضافة</>}
@@ -320,7 +329,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       {draft[onKey] && (
         <>
           {withPortion && (
-            <PortionInput label={`واجب ${HOMEWORK_TYPES[type]}`} value={draft[valueKey]?.portion}
+            <PortionInput label={`المطلوب: ${HOMEWORK_TYPES[type]}`} value={draft[valueKey]?.portion}
               onChange={(portion) => set({ [valueKey]: { ...draft[valueKey], portion } })} />
           )}
           <label className={edu.fieldLabel}>
@@ -365,7 +374,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
         <>
           {portionSection('memorization', 'الحفظ الجديد', 'memOn', row.suggestions.memorization ? `المقترح: ${formatPortion(row.suggestions.memorization)}` : null)}
           {portionSection('review', 'المراجعة القريبة', 'revOn', row.suggestions.review ? `المقترح: ${formatPortion(row.suggestions.review)}` : null)}
-          {portionSection('farReview', 'المراجعة البعيدة', 'farOn', null)}
+          {portionSection('farReview', 'المراجعة البعيدة', 'farOn', row.suggestions.farReview ? `المقترح: ${formatPortion(row.suggestions.farReview)}` : null)}
           <section className={edu.section}>
             <div className={edu.sectionHead}>
               <span>أخطاء مرتبطة بالآيات (اختياري)</span>
@@ -388,12 +397,19 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
             <ChoiceGroup label="التقييم العام" options={GRADE_OPTIONS} tones={GRADE_TONES} value={draft.overallGrade}
               onChange={(value) => set({ overallGrade: value })} compact allowClear />
           </div>
-          {homeworkSection('memorization', 'hwMemOn', 'hwMem', true)}
-          {homeworkSection('review', 'hwRevOn', 'hwRev', true)}
-          {homeworkSection('other', 'hwOtherOn', 'hwOther', false)}
         </>
       ) : (
-        <p className={edu.inlineHint}>{draft.attendance ? 'الطالب غائب: لا يُسجَّل له تسميع في هذه الجلسة.' : 'اختر حالة الحضور أولًا.'}</p>
+        <p className={edu.inlineHint}>{draft.attendance ? 'الطالب غائب: لا يُسجَّل له تسميع في هذه الجلسة، لكن اكتب له المطلوب للحلقة القادمة عشان ولي الأمر يتابع معاه.' : 'اختر حالة الحضور أولًا.'}</p>
+      )}
+
+      {draft.attendance && (
+        <>
+          <h4 className={s.nextHead}>المطلوب للحلقة القادمة</h4>
+          {homeworkSection('memorization', 'hwMemOn', 'hwMem', true)}
+          {homeworkSection('review', 'hwRevOn', 'hwRev', true)}
+          {homeworkSection('far_review', 'hwFarOn', 'hwFar', true)}
+          {homeworkSection('other', 'hwOtherOn', 'hwOther', false)}
+        </>
       )}
 
       {attended && (

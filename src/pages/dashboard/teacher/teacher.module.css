@@ -128,3 +128,13 @@
 .incident p { margin: 6px 0 0; }
 .incidentHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .incidentHead small { color: var(--color-text-muted); flex: 1; }
+
+/* عنوان «المطلوب للحلقة القادمة» في محرر الطالب */
+.nextHead {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-teal);
+}

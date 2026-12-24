@@ -10,6 +10,17 @@ import { METHOD_LABELS } from './labels.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './initiatives.module.css';
 
+// مدن لحساب ميعاد أذان الفجر (نداء الفجر ينزل بعده بدقائق)
+const CITIES = [
+  ['القاهرة', 30.0444, 31.2357], ['الجيزة', 30.0131, 31.2089], ['الإسكندرية', 31.2001, 29.9187], ['القليوبية - بنها', 30.4659, 31.1848],
+  ['المنصورة', 31.0409, 31.3785], ['طنطا', 30.7865, 31.0004], ['الزقازيق', 30.5877, 31.502], ['شبين الكوم', 30.5503, 31.0106],
+  ['دمنهور', 31.0341, 30.4682], ['كفر الشيخ', 31.1107, 30.9388], ['دمياط', 31.4165, 31.8133], ['بورسعيد', 31.2653, 32.3019],
+  ['الإسماعيلية', 30.5965, 32.2715], ['السويس', 29.9668, 32.5498], ['الفيوم', 29.3084, 30.8428], ['بني سويف', 29.0661, 31.0994],
+  ['المنيا', 28.0871, 30.7618], ['أسيوط', 27.1783, 31.1859], ['سوهاج', 26.5591, 31.6957], ['قنا', 26.1551, 32.716],
+  ['الأقصر', 25.6872, 32.6396], ['أسوان', 24.0889, 32.8998],
+];
+const cityOf = (lat, lng) => CITIES.find(([, a, b]) => Math.abs(a - lat) < 0.01 && Math.abs(b - lng) < 0.01)?.[0] || '';
+
 const toForm = (i) => ({
   name: i.name || '', description: i.description || '', startDay: i.startDay || '', endDay: i.endDay || '',
   halaqas: (i.halaqas || []).map(String), opensAt: i.window?.opensAt || '00:00', closesAt: i.window?.closesAt || '06:00',
@@ -17,6 +28,8 @@ const toForm = (i) => ({
   autoApprove: Boolean(i.autoApprove), perDay: i.points?.perDay ?? 1, every: i.points?.streakBonus?.every ?? 0,
   bonus: i.points?.streakBonus?.bonus ?? 0, retention: i.mediaRetentionDays ?? 14, shortNames: i.leaderboard?.shortNames !== false,
   status: i.status || 'draft',
+  callEnabled: i.call?.enabled !== false, callOffset: i.call?.offsetMinutes ?? 10,
+  city: cityOf(i.call?.lat ?? 30.0444, i.call?.lng ?? 31.2357) || 'القاهرة',
 });
 
 // اختيار الحلقات المشاركة (شرائح قابلة للتبديل)
@@ -42,6 +55,13 @@ export function HalaqaPicker({ value, onChange }) {
   );
 }
 
+function callBody(form) {
+  const city = CITIES.find(([name]) => name === form.city);
+  return { enabled: form.callEnabled, offsetMinutes: Number(form.callOffset), ...(city ? { lat: city[1], lng: city[2] } : {}) };
+}
+
+const timeText = (iso) => new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
+
 export default function SettingsPanel({ initiative, onSaved }) {
   const { toast } = useDialogs();
   const [form, setForm] = useState(() => toForm(initiative));
@@ -60,6 +80,7 @@ export default function SettingsPanel({ initiative, onSaved }) {
         allowParentProxy: form.allowParentProxy, requireConsent: form.requireConsent, autoApprove: form.autoApprove,
         points: { perDay: Number(form.perDay), streakBonus: { every: Number(form.every), bonus: Number(form.bonus) } },
         mediaRetentionDays: Number(form.retention), leaderboard: { shortNames: form.shortNames }, status: form.status,
+        ...(initiative.preset === 'fajr' ? { call: callBody(form) } : {}),
       });
       toast('تم حفظ إعدادات المبادرة');
       onSaved();
@@ -108,6 +129,23 @@ export default function SettingsPanel({ initiative, onSaved }) {
           </div>
         </div>
       </Card>
+      {initiative.preset === 'fajr' && (
+        <Card title="نداء الفجر التلقائي">
+          <div className={s.formGrid}>
+            <label className={`${s.check} ${admin.full}`}><input type="checkbox" {...toggle('callEnabled')} />
+              <span>نشر «أين هم أبطال الفجر؟» في غرف الحلقات المشاركة وإرسال إشعار لأولياء الأمور كل يوم</span></label>
+            <label className={admin.field}>بعد الأذان بـ (دقيقة)<input type="number" min={0} max={120} {...field('callOffset')} disabled={!form.callEnabled} /></label>
+            <label className={admin.field}>مدينة المركز (لحساب ميعاد الفجر)
+              <Select value={form.city} onChange={(e) => set({ city: e.target.value })} aria-label="مدينة المركز" disabled={!form.callEnabled}>
+                {CITIES.map(([name]) => <option key={name} value={name}>{name}</option>)}
+              </Select>
+            </label>
+            {initiative.call?.todayAt && (
+              <p className={`${admin.hintText} ${admin.full}`}>النداء النهارده الساعة {timeText(initiative.call.todayAt)} بتوقيت القاهرة (حسب آخر إعدادات محفوظة). تأكد إن التسجيل اليومي مفتوح في الوقت ده.</p>
+            )}
+          </div>
+        </Card>
+      )}
       <Card title="النقاط والترتيب والخصوصية">
         <div className={s.formGrid}>
           <label className={admin.field}>نقاط كل يوم معتمد<input type="number" min={1} max={100} {...field('perDay')} /></label>
