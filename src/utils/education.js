@@ -1,9 +1,9 @@
 // تسميات وأدوات العرض للمتابعة التعليمية (مطابقة لقيم الـbackend)
 import { formatPortion } from './quran.js';
 
-export const GRADES = ['excellent', 'very_good', 'good', 'repeat'];
-export const GRADE_LABELS = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', repeat: 'يحتاج إعادة' };
-export const GRADE_TONES = { excellent: 'success', very_good: 'success', good: 'info', repeat: 'warning' };
+export const GRADES = ['excellent', 'very_good', 'good', 'weak', 'repeat'];
+export const GRADE_LABELS = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', weak: 'ضعيف', repeat: 'يحتاج إعادة' };
+export const GRADE_TONES = { excellent: 'success', very_good: 'success', good: 'info', weak: 'warning', repeat: 'danger' };
 
 export const ATTENDANCE_OPTIONS = [
   ['present', 'حاضر'],
@@ -98,4 +98,54 @@ export const percentText = (value) => (value === null || value === undefined ? '
 export function homeworkText(item) {
   const what = [item.portion?.surah ? formatPortion(item.portion) : null, item.description].filter(Boolean).join(' — ');
   return `${HOMEWORK_TYPES[item.type] ?? 'واجب'}: ${what}`;
+}
+
+// ===== تقييم اليوم من 50 (تقييم فرسان الحلقات) — الحساب المعتمد على الخادم، وهذا للعرض الفوري فقط =====
+export const DAILY_MAX = 50;
+export const DAILY_GRADE_POINTS = { excellent: 5, very_good: 4, good: 3, weak: 2, repeat: 1 };
+export const RATING_OPTIONS = ['5', '4', '3', '2', '1', '0'].map((value) => [value, value]);
+export const RATING_TONES = { 5: 'success', 4: 'success', 3: 'info', 2: 'warning', 1: 'warning', 0: 'danger' };
+export const BAG_OPTIONS = [['5', 'أحضر المصحف ونفّذ المطلوب (5)'], ['0', 'لا (0)']];
+export const BAG_TONES = { 5: 'success', 0: 'danger' };
+export const FAJR_PLACE_OPTIONS = [
+  ['mosque_jamaah', 'في المسجد جماعة'],
+  ['home_jamaah', 'في البيت جماعة'],
+  ['home_ontime', 'في وقتها في البيت فردًا'],
+  ['after_time', 'بعد دخول وقت الصبح'],
+];
+export const FAJR_PLACE_LABELS = Object.fromEntries(FAJR_PLACE_OPTIONS);
+
+const minutesOf = (time) => {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time || '');
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+};
+
+// "HH:MM" لتاريخ بتوقيت المركز
+export function centerTime(date) {
+  if (!date) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(date));
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get('hour')}:${get('minute')}`;
+}
+
+// دقائق التأخير عن موعد الحلقة (سالب = قبل الموعد)
+export function minutesLate(arrivalTime, startTime) {
+  const arrival = minutesOf(arrivalTime);
+  const start = minutesOf(startTime);
+  return arrival === null || start === null ? null : arrival - start;
+}
+
+// التبكير: في الموعد 5، حتى ربع ساعة 3، أقل من نصف ساعة 1، نصف ساعة فأكثر 0
+export function punctualityPoints(late) {
+  if (late === null || late === undefined) return null;
+  if (late <= 0) return 5;
+  if (late <= 15) return 3;
+  if (late < 30) return 1;
+  return 0;
+}
+
+export function lateText(late) {
+  if (late === null || late === undefined) return '';
+  if (late <= 0) return 'في الموعد';
+  return `متأخر ${late} دقيقة`;
 }

@@ -10,6 +10,7 @@ import { fetchInitiativeProof, listInitiativeEntries, reviewInitiativeEntry } fr
 import { ENTRY_STATUS, FLAG_LABELS, METHOD_LABELS, shortDay, timeText } from './labels.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './initiatives.module.css';
+import { FAJR_PLACE_LABELS } from '../../../utils/education.js';
 
 const FILTERS = [['review', 'تحتاج مراجعة'], ['rejected', 'غير معتمدة'], ['approved', 'معتمدة'], ['all', 'الكل']];
 
@@ -102,7 +103,7 @@ export default function ReviewPanel({ initiativeId }) {
                 <li key={entry.id} className={s.item}>
                   <div>
                     <strong>{entry.student.name}</strong>
-                    <small>{entry.student.halaqa || '—'} · {shortDay(entry.day)} · {timeText(entry.submittedAt)} · {METHOD_LABELS[entry.method]}{entry.submittedRole === 'parent' ? ' · سجّلها ولي الأمر' : ''}</small>
+                    <small>{entry.student.halaqa || '—'} · {shortDay(entry.day)} · {timeText(entry.submittedAt)} · {METHOD_LABELS[entry.method]}{entry.prayerPlace ? ` · ${FAJR_PLACE_LABELS[entry.prayerPlace]}` : ''}{entry.submittedRole === 'parent' ? ' · سجّلها ولي الأمر' : ''}</small>
                     {entry.flags.length > 0 && <span className={s.flags}>{entry.flags.map((f) => <Badge key={f} tone="warning">{FLAG_LABELS[f]}</Badge>)}</span>}
                     {entry.reviewReason && <small>السبب: {entry.reviewReason}</small>}
                   </div>

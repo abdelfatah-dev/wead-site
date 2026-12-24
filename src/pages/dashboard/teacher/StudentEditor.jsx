@@ -8,6 +8,8 @@ import MistakesStepper from '../../../components/edu/MistakesStepper.jsx';
 import { continuationOf, formatPortion, portionError, surahName } from '../../../utils/quran.js';
 import {
   ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, formatDay, addDays,
+  BAG_OPTIONS, BAG_TONES, DAILY_GRADE_POINTS, DAILY_MAX, FAJR_PLACE_LABELS, RATING_OPTIONS, RATING_TONES,
+  centerTime, lateText, minutesLate, punctualityPoints,
 } from '../../../utils/education.js';
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
@@ -46,8 +48,18 @@ function initialDraft(row, attendance, defaultDueDay) {
     hwOtherOn: Boolean(hwOther),
     hwOther: hwOther ? { description: hwOther.description || '', dueDay: hwOther.dueDay } : { description: '', dueDay: defaultDueDay },
     checks: Object.fromEntries(row.homeworkToCheck.map((item) => [item._id, item.status])),
+    // تقييم اليوم من 50
+    arrivalTime: row.daily?.arrivalTime || centerTime(record.arrivedAt),
+    behavior: ratingOf(record.evaluation?.behavior),
+    attention: ratingOf(record.evaluation?.attention),
+    listening: ratingOf(record.evaluation?.listening),
+    bag: ratingOf(record.evaluation?.bag),
+    behaviorNote: record.evaluation?.behaviorNote || '',
   };
 }
+
+const ratingOf = (value) => (Number.isInteger(value) ? String(value) : null);
+const RATED = [['behavior', 'السلوك'], ['attention', 'الانتباه'], ['listening', 'الاستماع']];
 
 const MISTAKE_KINDS = { hifz: 'خطأ حفظ', tajweed: 'خطأ تجويد' };
 const PARTS = [['memorization', 'الحفظ الجديد', 'memOn'], ['review', 'المراجعة القريبة', 'revOn'], ['farReview', 'المراجعة البعيدة', 'farOn']];
@@ -62,7 +74,7 @@ const subscribeWide = (cb) => { const mq = window.matchMedia(wideQuery); mq.addE
 const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(wideQuery).matches, () => false);
 
 // محرر متابعة طالب واحد داخل الجلسة
-export default function StudentEditor({ row, attendance, sessionId, sessionDay, defaultDueDay, onSave, onSaveNext, onCancel, saving }) {
+export default function StudentEditor({ row, attendance, sessionId, sessionDay, startTime, defaultDueDay, onSave, onSaveNext, onCancel, saving }) {
   const storageKey = draftKey(sessionId, row.student._id);
   const [restored] = useState(() => readDraft(storageKey));
   const [draft, setDraft] = useState(() => (restored ? { ...initialDraft(row, attendance, defaultDueDay), ...restored } : initialDraft(row, attendance, defaultDueDay)));
@@ -115,6 +127,19 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     body.overallGrade = draft.overallGrade ?? (record.overallGrade ? null : undefined);
     body.parentNote = draft.parentNote.trim() || (record.parentNote ? null : undefined);
     body.teacherNotes = draft.teacherNotes.trim() || (record.teacherNotes ? null : undefined);
+
+    // تقييم اليوم: كل البنود تُرسل (null = غير مقيّم) حتى يطابق الخادم ما يظهر هنا
+    if (attended) {
+      const evaluation = {
+        behavior: draft.behavior === null ? null : Number(draft.behavior),
+        attention: draft.attention === null ? null : Number(draft.attention),
+        listening: draft.listening === null ? null : Number(draft.listening),
+        bag: draft.bag === null ? null : Number(draft.bag),
+        behaviorNote: draft.behaviorNote.trim() || null,
+      };
+      if (Object.values(evaluation).some((value) => value !== null) || record.evaluation) body.evaluation = evaluation;
+      if (draft.arrivalTime && draft.arrivalTime !== (row.daily?.arrivalTime || centerTime(record.arrivedAt))) body.arrivalTime = draft.arrivalTime;
+    }
 
     const homework = [];
     if (draft.hwMemOn) {
@@ -221,6 +246,58 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     </section>
   );
 
+  // تقييم اليوم من 50: معاينة فورية (الفجر من مبادرة رجال الفجر كما حسبه الخادم)
+  const late = minutesLate(draft.arrivalTime, startTime);
+  const fajr = row.daily?.fajr;
+  const fajrPoints = row.daily?.items?.find((item) => item.key === 'fajr')?.points ?? 0;
+  const preview = [
+    ...PARTS.map(([key, , onKey]) => (draft[onKey] ? DAILY_GRADE_POINTS[draft[key]?.grade] ?? null : null)),
+    startTime ? punctualityPoints(late) : null,
+    ...RATED.map(([key]) => (draft[key] === null ? null : Number(draft[key]))),
+    draft.bag === null ? null : Number(draft.bag),
+  ];
+  const missingCount = [
+    ...PARTS.map(([key, , onKey]) => !(draft[onKey] && draft[key]?.grade)),
+    !draft.arrivalTime,
+    ...RATED.map(([key]) => draft[key] === null),
+    draft.bag === null,
+  ].filter(Boolean).length;
+  const previewTotal = preview.reduce((sum, value) => sum + (value || 0), 0) + fajrPoints;
+  const dailySection = (
+    <section className={edu.section} aria-label="تقييم اليوم">
+      <div className={edu.sectionHead}>
+        <span>تقييم اليوم</span>
+        <strong>{previewTotal} / {DAILY_MAX}</strong>
+      </div>
+      {missingCount > 0 && <p className={edu.inlineHint}>باقي {missingCount} بند لازم يتملوا قبل إنهاء الجلسة (الجديد والصغرى والكبرى بتقييمها، ووقت الوصول، والسلوك، والانتباه، والاستماع، والحقيبة).</p>}
+      <label className={edu.fieldLabel}>
+        وقت الوصول {startTime ? `(موعد الحلقة ${startTime})` : ''}
+        <input className={edu.input} type="time" value={draft.arrivalTime || ''} onChange={(event) => set({ arrivalTime: event.target.value })} />
+        {startTime && draft.arrivalTime && <small className={edu.inlineHint}>{lateText(late)} · التبكير {punctualityPoints(late)} من 5</small>}
+        {!startTime && <small className={edu.inlineHint}>موعد بداية الحلقة غير محدد، فالتبكير لن يُحسب. حدده من صفحة الحلقة.</small>}
+      </label>
+      {RATED.map(([key, label]) => (
+        <div key={key} className={edu.fieldLabel}>
+          {label} (من 5)
+          <ChoiceGroup label={label} options={RATING_OPTIONS} tones={RATING_TONES} value={draft[key]} onChange={(value) => set({ [key]: value })} compact allowClear />
+        </div>
+      ))}
+      <label className={edu.fieldLabel}>
+        ملاحظة السلوك (اختياري — داخلية)
+        <input className={edu.input} value={draft.behaviorNote} maxLength={300} onChange={(event) => set({ behaviorNote: event.target.value })} />
+      </label>
+      <div className={edu.fieldLabel}>
+        الحقيبة
+        <ChoiceGroup label="الحقيبة" options={BAG_OPTIONS} tones={BAG_TONES} value={draft.bag} onChange={(value) => set({ bag: value })} compact allowClear />
+      </div>
+      <p className={edu.inlineHint}>
+        صلاة الفجر ({fajrPoints} من 10): {fajr?.status === 'approved' && fajr.place ? FAJR_PLACE_LABELS[fajr.place]
+          : fajr?.status === 'pending' || fajr?.status === 'flagged' ? 'التوثيق قيد المراجعة'
+            : 'لم يُوثّق في مبادرة رجال الفجر اليوم'}
+      </p>
+    </section>
+  );
+
   const homeworkSection = (type, onKey, valueKey, withPortion) => (
     <div className={edu.section}>
       <div className={edu.sectionHead}>
@@ -295,6 +372,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
               </div>
             ) : <p className={edu.inlineHint}>افتح المصحف واضغط على الآية لتسجيل خطأ حفظ أو تجويد عليها.</p>}
           </section>
+          {dailySection}
           <div className={edu.fieldLabel}>
             التقييم العام للجلسة (اختياري)
             <ChoiceGroup label="التقييم العام" options={GRADE_OPTIONS} tones={GRADE_TONES} value={draft.overallGrade}

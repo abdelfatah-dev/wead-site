@@ -8,6 +8,8 @@ import {
   setInitiativeConsent, startInitiativeAttempt, submitInitiativeEntry, uploadInitiativeProof,
 } from '../../../services/initiativesApi.js';
 import { AudioCapture, CameraCapture } from './ProofCapture.jsx';
+import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
+import { FAJR_PLACE_LABELS, FAJR_PLACE_OPTIONS } from '../../../utils/education.js';
 import { ENTRY_STATUS, HONEST_NOTE, METHOD_LABELS, countdownText, dayText, windowMessage } from './labels.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './initiatives.module.css';
@@ -77,12 +79,15 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
   const [method, setMethod] = useState(null);
   const [proof, setProof] = useState(null);
   const [declared, setDeclared] = useState(false);
+  // مبادرة الفجر: أين صلّى (أساس درجة الفجر في تقييم الحلقة)
+  const [prayerPlace, setPrayerPlace] = useState(null);
+  const isFajr = initiative.preset === 'fajr';
   const [busy, setBusy] = useState(false);
   const [editConsent, setEditConsent] = useState(false);
   const state = mine.windowState;
   const consentMissing = initiative.requireConsent && !mine.consent.participate;
 
-  const reset = () => { setAttempt(null); setMethod(null); setProof(null); setDeclared(false); };
+  const reset = () => { setAttempt(null); setMethod(null); setProof(null); setDeclared(false); setPrayerPlace(null); };
 
   const choose = async (value) => {
     setBusy(true);
@@ -99,6 +104,7 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
   };
 
   const submit = async () => {
+    if (isFajr && !prayerPlace) { toast('اختر أين صليت الفجر أولًا', 'warning'); return; }
     if (method === 'declaration' && !declared) { toast('ضع علامة على خانة التأكيد أولًا', 'warning'); return; }
     if (method !== 'declaration' && !proof) { toast(method === 'photo' ? 'التقط الصورة أولًا' : 'سجّل المقطع أولًا', 'warning'); return; }
     setBusy(true);
@@ -106,6 +112,7 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
       if (method !== 'declaration') await uploadInitiativeProof(initiative.id, attempt, proof.blob, proof.hash);
       const result = await submitInitiativeEntry(initiative.id, {
         attemptId: attempt.attemptId, nonce: attempt.nonce, method, ...(method === 'declaration' ? { declaration: true } : {}),
+        ...(isFajr ? { prayerPlace } : {}),
       });
       toast(result.message || 'تم تسجيل المشاركة');
       reset();
@@ -131,7 +138,7 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
       <div className={`${s.state} ${s.stateDone}`}>
         <CheckCircle2 size={34} aria-hidden="true" />
         <strong>تم تسجيل مشاركة اليوم</strong>
-        <p>{METHOD_LABELS[mine.today.method]} · <Badge tone={tone}>{label}</Badge></p>
+        <p>{METHOD_LABELS[mine.today.method]}{mine.today.prayerPlace ? ` · ${FAJR_PLACE_LABELS[mine.today.prayerPlace]}` : ''} · <Badge tone={tone}>{label}</Badge></p>
         <p>بارك الله فيك. موعدنا غدًا بإذن الله.</p>
       </div>
     );
@@ -166,6 +173,12 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
           <span>رمز هذه المحاولة: <span className={s.code}>{attempt.code}</span></span>
           <Countdown until={attempt.expiresAt} offset={offset} onEnd={() => { reset(); toast('انتهت صلاحية المحاولة. ابدأ من جديد', 'warning'); }} />
         </div>
+        {isFajr && (
+          <div className={s.stack}>
+            <strong>{role === 'parent' ? `أين صلّى ${mine.student.name.split(' ')[0]} الفجر؟` : 'أين صليت الفجر؟'}</strong>
+            <ChoiceGroup label="مكان صلاة الفجر" options={FAJR_PLACE_OPTIONS} value={prayerPlace} onChange={setPrayerPlace} disabled={busy} />
+          </div>
+        )}
         {method === 'photo' && <CameraCapture code={attempt.code} serverOffset={offset} timeZone={initiative.timezone} onReady={setProof} disabled={busy} />}
         {method === 'audio' && <AudioCapture code={attempt.code} onReady={setProof} disabled={busy} />}
         {method === 'declaration' && (
@@ -210,7 +223,7 @@ export function HistoryPanel({ mine }) {
                 <li key={item.day} className={s.item}>
                   <div>
                     <strong>{dayText(item.day)}</strong>
-                    <small>{METHOD_LABELS[item.method]}{item.submittedRole === 'parent' ? ' · سجّلها ولي الأمر' : ''}{item.reason ? ` · السبب: ${item.reason}` : ''}</small>
+                    <small>{METHOD_LABELS[item.method]}{item.prayerPlace ? ` · ${FAJR_PLACE_LABELS[item.prayerPlace]}` : ''}{item.submittedRole === 'parent' ? ' · سجّلها ولي الأمر' : ''}{item.reason ? ` · السبب: ${item.reason}` : ''}</small>
                   </div>
                   <Badge tone={tone}>{label}</Badge>
                 </li>

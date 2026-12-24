@@ -33,7 +33,8 @@ const gradeText = (value) => {
   if (value === null || value === undefined) return '—';
   if (value >= 3.5) return GRADE_LABELS.excellent;
   if (value >= 2.5) return GRADE_LABELS.very_good;
-  if (value >= 1.5) return GRADE_LABELS.good;
+  if (value >= 1.75) return GRADE_LABELS.good;
+  if (value >= 1.25) return GRADE_LABELS.weak;
   return 'يحتاج متابعة';
 };
 

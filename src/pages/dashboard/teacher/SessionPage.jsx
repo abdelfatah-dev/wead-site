@@ -75,6 +75,7 @@ export default function SessionPage() {
       const { record } = await recordArrival(data.session._id, studentId);
       setData((d) => ({ ...d, students: d.students.map((row) => (row.student._id === studentId ? { ...row, record: { ...(row.record || {}), ...record } } : row)) }));
       setAttendance((a) => { const next = { ...a }; delete next[studentId]; return next; });
+      reload();
     } catch (err) {
       setAttState({ status: 'error', message: err.message });
     }
@@ -146,6 +147,8 @@ export default function SessionPage() {
       });
       setAttendance({});
       setAttState({ status: 'saved', message: `تم حفظ حضور ${records.length} طالب` });
+      // وقت الوصول وتقييم اليوم يحسبهما الخادم مع الحضور
+      reload();
     } catch (err) {
       setAttState({ status: 'error', message: err.message });
     }
@@ -159,6 +162,7 @@ export default function SessionPage() {
       const statusOf = Object.fromEntries((body.homeworkChecks || []).map((item) => [item.id, item.status]));
       updateRow(row.student._id, {
         record: result.record,
+        daily: result.daily ?? row.daily,
         assignedHomework: result.homework.filter((item) => item.session === session._id),
         homeworkToCheck: row.homeworkToCheck.map((item) => (checkedIds.has(item._id) ? { ...item, status: statusOf[item._id] } : item)),
       });
@@ -174,9 +178,9 @@ export default function SessionPage() {
         // الطالب التالي الذي لم يُسجّل له تسميع بعد (بعد الحالي ثم من أول القائمة)
         const index = attendedRows.findIndex((item) => item.student._id === row.student._id);
         const ordered = [...attendedRows.slice(index + 1), ...attendedRows.slice(0, index)];
-        const following = ordered.find((item) => !item.record?.memorization && !item.record?.review);
+        const following = ordered.find((item) => !item.daily?.complete);
         setOpenId(following ? following.student._id : null);
-        if (!following) setFlash(`تم حفظ متابعة ${row.student.fullName} — سُجّل التسميع لكل الحاضرين`);
+        if (!following) setFlash(`تم حفظ متابعة ${row.student.fullName} — اكتمل تقييم كل الحاضرين`);
       } else {
         setOpenId(null);
       }
@@ -308,7 +312,7 @@ export default function SessionPage() {
           <ul className={s.history}>
             {attendedRows.map((row) => {
               const isOpen = openId === row.student._id;
-              const recorded = row.record?.memorization || row.record?.review || row.record?.overallGrade;
+              const recorded = row.daily?.complete;
               return (
                 <li key={row.student._id} className={s.recRow} data-open={isOpen}>
                   <RowHead canEdit={canEdit} isOpen={isOpen} onToggle={() => toggleStudent(row.student._id)}>
@@ -319,9 +323,9 @@ export default function SessionPage() {
                       <RevisionNote record={row.record} />
                     </span>
                     <span className={edu.itemSide}>
-                      <ScoreChip score={row.score} />
+                      {row.daily ? <Badge tone={row.daily.complete ? 'success' : 'neutral'}>{row.daily.total}/{row.daily.max}</Badge> : <ScoreChip score={row.score} />}
                       {effective[row.student._id] === 'late' && <Badge tone="warning">متأخر</Badge>}
-                      {recorded ? <span className={s.doneDot} aria-label="مسجل"><Check size={15} /></span> : <span className={s.todoDot} aria-label="لم يُسجّل" />}
+                      {recorded ? <span className={s.doneDot} aria-label="التقييم مكتمل"><Check size={15} /></span> : <span className={s.todoDot} aria-label="التقييم ناقص" />}
                       {canEdit && <ChevronDown size={18} aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }} />}
                     </span>
                   </RowHead>
@@ -331,6 +335,7 @@ export default function SessionPage() {
                       attendance={effective[row.student._id]}
                       sessionId={session._id}
                       sessionDay={session.day}
+                      startTime={session.startTime}
                       defaultDueDay={defaultDueDay}
                       saving={savingStudent}
                       onCancel={() => setOpenId(null)}
@@ -374,6 +379,7 @@ export default function SessionPage() {
           session={session}
           unrecorded={unrecorded.length}
           withoutRecitation={attendedRows.filter((row) => !row.record?.memorization && !row.record?.review).length}
+          incomplete={attendedRows.filter((row) => !row.daily?.complete).length}
           onClose={() => setFinishOpen(false)}
           onDone={(updated) => { setData({ ...data, session: { ...session, ...updated } }); setFinishOpen(false); }}
         />
@@ -398,7 +404,7 @@ function RowHead({ canEdit, isOpen, onToggle, children }) {
 }
 
 // تأكيد إنهاء الجلسة (أو إعادة فتحها) — إجراء حساس لأنه يتيح البيانات لأولياء الأمور
-function FinishDialog({ session, unrecorded, withoutRecitation, onClose, onDone }) {
+function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, onClose, onDone }) {
   const reopening = session.status === 'completed';
   const [topic, setTopic] = useState(session.generalTopic || '');
   const [state, setState] = useState({ saving: false, error: '' });
@@ -424,7 +430,9 @@ function FinishDialog({ session, unrecorded, withoutRecitation, onClose, onDone 
           <>
             <p>بعد الإنهاء ستظهر متابعة الطلاب والواجبات وملاحظات ولي الأمر في بوابة أولياء الأمور. الملاحظات الداخلية لا تظهر لهم.</p>
             {unrecorded > 0 && <p className={s.banner}>{unrecorded} طالب بلا حضور مسجل — لن يُحتسبوا حاضرين أو غائبين.</p>}
-            {withoutRecitation > 0 && <p className={`${s.banner} ${s.bannerInfo}`}>{withoutRecitation} طالب حاضر بدون تسميع مسجل.</p>}
+            {incomplete > 0 ? (
+              <p className={s.banner}>{incomplete} طالب حاضر تقييمه ناقص. لازم تكمل تقييم اليوم لكل الحاضرين قبل إنهاء الجلسة.</p>
+            ) : withoutRecitation > 0 && <p className={`${s.banner} ${s.bannerInfo}`}>{withoutRecitation} طالب حاضر بدون تسميع مسجل.</p>}
             <label className={edu.fieldLabel}>
               موضوع الجلسة (اختياري)
               <input className={edu.input} value={topic} maxLength={200} onChange={(event) => setTopic(event.target.value)} placeholder="مثال: سورة الملك" />
