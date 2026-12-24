@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CalendarPlus, Clock, Info, Radio, RefreshCw, Search, Users, Video, X } from 'lucide-react';
 import { getUserRole, listStudents } from '../../../services/api.js';
 import { cancelMeeting, createMeeting, listMeetings, searchInvitees, startMeeting } from '../../../services/liveApi.js';
@@ -9,6 +9,7 @@ import { Btn, ChipToggle, Field, Input, Segmented, Sheet, Stepper, Switch, TextA
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { Empty, Skeleton } from '../education/shared.jsx';
 import { usePaged, useHalaqas } from '../education/eduUtils.js';
+import LiveUsage from './LiveUsage.jsx';
 import { END_REASON, STATUS, TYPE, ar, localInput, startsSoon, typesFor, when } from './liveUtils.js';
 import s from '../education/EducationV2Page.module.css';
 import l from './live.module.css';
@@ -184,6 +185,26 @@ export default function LivePage() {
   // تحديث هادئ كل دقيقة (حالة المباشر والمواعيد)
   useEffect(() => { const t = setInterval(() => list.reload(), 60 * 1000); return () => clearInterval(t); }, [list]);
 
+  // رابط الحلقة الثابت (?halaqa=): يفتح بثها الجاري، أو أقرب ميعاد لها
+  const [search, setSearch] = useSearchParams();
+  const linked = search.get('halaqa');
+  useEffect(() => {
+    if (!linked) return undefined;
+    let alive = true;
+    (async () => {
+      try {
+        for (const t of ['live', 'upcoming']) {
+          const found = (await listMeetings({ tab: t, halaqa: linked, limit: 1 })).data[0];
+          if (!alive) return;
+          if (found) { navigate(`/dashboard/live/${found._id}`, { replace: true }); return; }
+        }
+        toast('مفيش بث جاري أو ميعاد قريب للحلقة دي', 'info');
+      } catch (e) { if (alive) toast(e.message, 'error'); }
+      if (alive) setSearch({}, { replace: true });
+    })();
+    return () => { alive = false; };
+  }, [linked, navigate, setSearch, toast]);
+
   const onStart = async (m) => {
     try { await startMeeting(m._id); navigate(`/dashboard/live/${m._id}`); } catch (e) { toast(e.message, 'error'); }
   };
@@ -204,6 +225,7 @@ export default function LivePage() {
       {meta.mediaConfigured === false && staff && (
         <p className={s.note}><AlertTriangle size={16} aria-hidden="true" />خادم البث غير مهيأ على هذا الخادم بعد. يمكنك الجدولة، لكن بدء الاجتماعات يتطلب تفعيل خدمة البث من الإدارة.</p>
       )}
+      {role === 'admin' && <LiveUsage />}
       <div className={l.toolbar}>
         <Segmented label="عرض" value={tab} onChange={setTab} options={[
           { value: 'live', label: meta.liveCount ? `مباشر الآن (${ar(meta.liveCount)})` : 'مباشر الآن' },

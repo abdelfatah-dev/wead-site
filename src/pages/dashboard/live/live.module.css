@@ -157,3 +157,15 @@
   .attTable td:first-child { grid-column: 1 / -1; font-weight: 800; }
 }
 @media (prefers-reduced-motion: reduce) { .handBadge { animation: none; } .meter i { transition: none; } }
+
+/* ===== الحلقات الأونلاين ورصيد البث ===== */
+.online { display: grid; gap: 10px; }
+.usage { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.usageHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.usageHead small { display: block; font-size: 13px; color: var(--color-text-muted); }
+.usageHead strong { font-size: 22px; color: var(--color-ink); }
+.usageHead a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; font-weight: 700; color: var(--color-teal); }
+.usageBar { block-size: 10px; border-radius: 999px; background: var(--color-field-bg); overflow: hidden; }
+.usageBar span { display: block; block-size: 100%; border-radius: inherit; background: var(--color-teal); }
+.usage[data-tone="warn"] .usageBar span { background: var(--color-warning); }
+.usage[data-tone="bad"] .usageBar span { background: var(--color-danger); }

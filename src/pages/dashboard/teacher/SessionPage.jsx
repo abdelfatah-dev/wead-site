@@ -16,7 +16,7 @@ import {
 import { useLoader } from '../../../hooks/useLoader.js';
 import { portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, portionSummary, todayDay,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
@@ -249,7 +249,7 @@ export default function SessionPage() {
         </div>
         <div className={edu.row}>
           <PdfReportButton model={() => sessionPdfModel(data)} className={admin.secondaryButton} label="تقرير الجلسة PDF" />
-          {liveEnabled && canEdit && !done && <button type="button" className={admin.secondaryButton} onClick={goLive} disabled={goingLive}><Radio size={16} aria-hidden="true" />{goingLive ? 'جاري الفتح…' : 'بث مباشر (WAED Live)'}</button>}
+          {liveEnabled && canEdit && !done && <button type="button" className={isOnline(session) ? admin.primaryButton : admin.secondaryButton} onClick={goLive} disabled={goingLive}><Radio size={16} aria-hidden="true" />{goingLive ? 'جاري الفتح…' : 'بث مباشر (WAED Live)'}</button>}
         </div>
         <div className={s.summaryLine}>
           <span>الحضور المسجل: <strong>{session.counts.recorded} من {session.rosterSize}</strong></span>

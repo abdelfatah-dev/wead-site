@@ -11,7 +11,7 @@ import {
   createHalaqa, createStudent, createUser, listHalaqas, listStudentIds, listStudentsPage, listUsers, listUsersPage,
 } from '../../services/api.js';
 import { formatAge, formatJuz } from '../../utils/format.js';
-import { relativeDay, scheduleText } from '../../utils/education.js';
+import { DELIVERY_OPTIONS, assertOnlineSchedule, deliveryLabel, isOnline, relativeDay, scheduleText } from '../../utils/education.js';
 import { CredentialsNotice, FormFields } from './admin/shared.jsx';
 import { BULK_LABELS, GENDER_OPTIONS, useLoader } from './admin/helpers.js';
 import StudentDetail from './admin/StudentDetail.jsx';
@@ -109,7 +109,7 @@ const SECTIONS = {
     filters: ['status', 'supervisor'],
     columns: ['اسم الحلقة', 'المعلم', 'المشرف', 'المواعيد', 'الطلاب', 'آخر نشاط', 'الحالة'],
     row: (h) => [
-      <><strong>{h.name}</strong><small>{h.location || ''}</small></>,
+      <><strong>{h.name}</strong><small>{[isOnline(h) && deliveryLabel(h), h.location].filter(Boolean).join(' · ')}</small></>,
       h.teacher?.name ?? '—',
       h.supervisor?.name ?? <span className={styles.hintText}>بدون مشرف</span>,
       scheduleText(h),
@@ -170,6 +170,7 @@ function CreateCircleForm({ onCreated, onCancel }) {
   const fields = [
     { name: 'name', label: 'اسم الحلقة', required: true },
     { name: 'teacher', label: 'المعلم المسؤول', type: 'select', required: true, options: (teachers.data ?? []).map((t) => [t._id, t.name]) },
+    { name: 'deliveryMode', label: 'طريقة الحلقة', type: 'select', required: true, options: DELIVERY_OPTIONS, hint: 'الأونلاين والمختلط ميعادهم بيتجهز لوحده في WAED Live حسب الأيام ووقت البداية.' },
     { name: 'days', label: 'أيام الحلقة', type: 'days', full: true, hint: 'تُستخدم لمعرفة جلسات اليوم والجلسات الناقصة.' },
     { name: 'startTime', label: 'وقت البداية', type: 'time' },
     { name: 'supervisor', label: 'المشرف (اختياري)', type: 'select', placeholder: 'بدون مشرف', options: (supervisors.data ?? []).map((t) => [t._id, t.name]) },
@@ -181,9 +182,11 @@ function CreateCircleForm({ onCreated, onCancel }) {
   return (
     <FormFields
       fields={fields}
+      initialValues={{ deliveryMode: 'in_person' }}
       submitLabel="إضافة الحلقة"
       onCancel={onCancel}
       onSubmit={async (values) => {
+        assertOnlineSchedule(values);
         await createHalaqa({ ...values, days: values.days || [], supervisor: values.supervisor || null, startTime: values.startTime || null });
         onCreated(null);
       }}
