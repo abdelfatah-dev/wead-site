@@ -6,13 +6,14 @@ import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getHalaqa, getHalaqaReport, getUserRole, listSessions, openSession } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
-import { addDays, relativeDay, scheduleText, todayDay } from '../../../utils/education.js';
+import { addDays, deliveryLabel, isOnline, relativeDay, scheduleText, todayDay } from '../../../utils/education.js';
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { halaqaPdfModel } from '../../../utils/export/educationReports.js';
 import HemmaCard from './HemmaCard.jsx';
+import OnlineHalaqa from '../live/OnlineHalaqa.jsx';
 
 // صفحة الحلقة: الطلاب، المواعيد، آخر الجلسات، والإجراء الرئيسي "جلسة اليوم"
 export default function HalaqaPage() {
@@ -61,9 +62,10 @@ export default function HalaqaPage() {
             <strong style={{ fontSize: 19 }}>{h.name}</strong>
             <small>{scheduleText(h)}{h.location ? ` · ${h.location}` : ''}</small>
             <small>المعلم: {h.teacher?.name ?? '—'}{h.supervisor ? ` · المشرف: ${h.supervisor.name}` : ''}</small>
-            {h.program && <small>مجموعة في برنامج: {h.program.name}{h.deliveryMode && h.deliveryMode !== 'in_person' ? ` · ${h.deliveryMode === 'online' ? 'أونلاين' : 'مختلط'}` : ''}</small>}
+            {h.program && <small>مجموعة في برنامج: {h.program.name}</small>}
             {h.meetingLink && <small><a href={h.meetingLink} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-teal)', fontWeight: 600 }}>فتح رابط الاجتماع</a> — فتح الرابط لا يسجّل الحضور</small>}
           </div>
+          {isOnline(h) && <Badge tone="info">{deliveryLabel(h)}</Badge>}
           {!h.active && <Badge tone="neutral">متوقفة</Badge>}
         </div>
         {state.error && <p className={admin.formError} role="alert">{state.error}</p>}
@@ -84,6 +86,7 @@ export default function HalaqaPage() {
             model={async () => halaqaPdfModel(await getHalaqaReport(h._id, { from: addDays(today, -29), to: today }))}
           />
         </div>
+        <OnlineHalaqa halaqa={h} />
         {isTeacher && h.active && (
           <details>
             <summary className={s.toggleLink}><CalendarPlus size={15} aria-hidden="true" />تسجيل جلسة يوم سابق</summary>

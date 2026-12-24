@@ -9,7 +9,8 @@ import BulkDialog from './BulkDialog.jsx';
 import { formatAge, formatDate, formatJuz } from '../../../utils/format.js';
 import { selectableRow } from '../../../utils/rowSelect.js';
 import PickRow, { PickList } from '../../../components/ui/PickRow.jsx';
-import { scheduleText } from '../../../utils/education.js';
+import { DELIVERY_OPTIONS, assertOnlineSchedule, deliveryLabel, isOnline, scheduleText } from '../../../utils/education.js';
+import OnlineHalaqa from '../live/OnlineHalaqa.jsx';
 import { FormFields } from './shared.jsx';
 import { useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
@@ -22,6 +23,7 @@ function EditCircleForm({ halaqa, onSaved, onCancel }) {
       fields={[
         { name: 'name', label: 'اسم الحلقة', required: true },
         { name: 'teacher', label: 'المعلم المسؤول', type: 'select', required: true, options: (teachers.data ?? []).map((t) => [t._id, t.active ? t.name : `${t.name} (متوقف)`]) },
+        { name: 'deliveryMode', label: 'طريقة الحلقة', type: 'select', required: true, options: DELIVERY_OPTIONS, hint: 'الأونلاين والمختلط ميعادهم بيتجهز لوحده في WAED Live حسب الأيام ووقت البداية.' },
         { name: 'days', label: 'أيام الحلقة', type: 'days', full: true },
         { name: 'startTime', label: 'وقت البداية', type: 'time' },
         { name: 'supervisor', label: 'المشرف', type: 'select', placeholder: 'بدون مشرف', options: (supervisors.data ?? []).map((t) => [t._id, t.active ? t.name : `${t.name} (متوقف)`]) },
@@ -35,11 +37,13 @@ function EditCircleForm({ halaqa, onSaved, onCancel }) {
         days: halaqa.effectiveDays ?? [],
         startTime: halaqa.startTime ?? '',
         supervisor: halaqa.supervisor?._id ?? '',
+        deliveryMode: halaqa.deliveryMode ?? 'in_person',
         location: halaqa.location ?? '',
         active: String(halaqa.active),
       }}
       onCancel={onCancel}
       onSubmit={async (values) => {
+        assertOnlineSchedule(values);
         await updateHalaqa(halaqa._id, {
           ...values,
           days: values.days || [],
@@ -89,6 +93,7 @@ export default function CircleDetail({ id }) {
         <div className={styles.detailHead}>
           <span className={styles.icon}><BookOpenCheck size={23} /></span>
           <div><p className={styles.eyebrow}>ملف الحلقة</p><h2>{halaqa.name}</h2></div>
+          {isOnline(halaqa) && <Badge tone="info">{deliveryLabel(halaqa)}</Badge>}
           <Badge tone={halaqa.active ? 'success' : 'neutral'}>{halaqa.active ? 'نشطة' : 'متوقفة'}</Badge>
         </div>
         {warnings.length > 0 && <div className={styles.warnBox} role="note">{warnings.map((w) => <span key={w}>{w}</span>)}</div>}
@@ -107,9 +112,11 @@ export default function CircleDetail({ id }) {
               </div>
               <div><dt>المشرف</dt><dd>{halaqa.supervisor ? <Link to={`/dashboard/admin/supervisors/${halaqa.supervisor._id}`}>{halaqa.supervisor.name}</Link> : 'بدون مشرف'}</dd></div>
               <div><dt>المواعيد</dt><dd>{scheduleText(halaqa)}</dd></div>
+              <div><dt>طريقة الحلقة</dt><dd>{deliveryLabel(halaqa)}</dd></div>
               <div><dt>المكان</dt><dd>{halaqa.location || 'غير محدد'}</dd></div>
               <div><dt>آخر جلسة</dt><dd>{halaqa.lastReportDate ? formatDate(halaqa.lastReportDate) : 'لا يوجد'}</dd></div>
             </dl>
+            <OnlineHalaqa halaqa={halaqa} />
             <div className={styles.rowActions}>
               <button type="button" className={styles.secondaryButton} onClick={() => setEditing(true)}><Pencil size={16} />تعديل (المعلم، المشرف، الجدول)</button>
               <Link className={styles.secondaryButton} to={`/dashboard/halaqas/${halaqa._id}`}><Eye size={16} />الجلسات</Link>

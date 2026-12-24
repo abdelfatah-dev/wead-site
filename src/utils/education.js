@@ -59,6 +59,15 @@ export function relativeDay(day) {
   return formatDay(day);
 }
 
+// طريقة الحلقة: حضوري / أونلاين / مختلط
+export const DELIVERY_OPTIONS = [['in_person', 'حضوري'], ['online', 'أونلاين'], ['hybrid', 'مختلط (حضوري وأونلاين)']];
+export const isOnline = (halaqa) => ['online', 'hybrid'].includes(halaqa?.deliveryMode);
+export const deliveryLabel = (halaqa) => ({ online: 'أونلاين', hybrid: 'مختلط' }[halaqa?.deliveryMode] || 'حضوري');
+// الميعاد التلقائي للبث يحتاج الأيام ووقت البداية
+export function assertOnlineSchedule(values) {
+  if (isOnline(values) && !(values.days?.length && values.startTime)) throw new Error('الحلقة الأونلاين لازم تتحدد أيامها ووقت بدايتها علشان ميعادها يتجهز تلقائيًا.');
+}
+
 export function scheduleText(halaqa) {
   const days = halaqa?.effectiveDays ?? halaqa?.days ?? [];
   const parts = [];

@@ -5,7 +5,7 @@ import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { getUserRole, listHalaqas } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
-import { formatDay, scheduleText } from '../../../utils/education.js';
+import { deliveryLabel, formatDay, isOnline, scheduleText } from '../../../utils/education.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 
@@ -41,7 +41,7 @@ export default function HalaqasPage() {
             {active.map((item) => (
               <li key={item._id}>
                 <Link className={s.halaqaCard} to={`/dashboard/halaqas/${item._id}`}>
-                  <strong>{item.name}</strong>
+                  <strong>{item.name}{isOnline(item) && <> <Badge tone="info">{deliveryLabel(item)}</Badge></>}</strong>
                   <small>{scheduleText(item)}</small>
                   {!isTeacher && <small>المعلم: {item.teacher?.name ?? '—'}</small>}
                   <div className={s.cardFoot}>
