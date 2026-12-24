@@ -6,7 +6,7 @@ import { SURAHS, ayahCount, surahName } from '../../../../components/quran/quran
 import { useAudioPlayer } from '../../../../context/AudioPlayerContext.jsx';
 import MushafViewer from '../../../../components/quran/MushafViewer.jsx';
 import ReciterSelect from '../../../../components/quran/ReciterSelect.jsx';
-import { DEFAULT_RECITER, currentReciter, useReciters } from '../../../../components/quran/reciters.js';
+import { DEFAULT_RECITER, currentReciter, reciterLabel, useReciters } from '../../../../components/quran/reciters.js';
 import ServiceHead from '../ServiceHead.jsx';
 import { read, write } from '../serviceData.js';
 import h from '../../PublicHome.module.css';
@@ -25,7 +25,7 @@ export default function ListenService() {
   const [repeat, setRepeat] = useState(1);
   const count = ayahCount(surah);
   const reciter = currentReciter(reciters, edition);
-  const name = reciter?.name || '…';
+  const name = reciter ? reciterLabel(reciter) : '…';
   const start = () => player.play({ edition: reciter?.id || edition, surah, ayah: Number(from) || 1, toAyah: Number(to) || from, repeats: repeat, reciterName: name });
   const now = player.track;
   // بعد التشغيل من هذه الصفحة: إظهار المصحف حيث تُظلل الآية
@@ -42,7 +42,7 @@ export default function ListenService() {
       <div className={`${h.container} ${t.split}`}>
         <section className={t.panel} aria-labelledby="listen-setup">
           <h2 id="listen-setup" className={t.panelTitle}>اختر المقطع</h2>
-          <Field label="القارئ" help={reciters ? `${ar(reciters.length)} تلاوة — اكتب للبحث` : 'جاري تحميل القراء…'}>
+          <Field label="القارئ" help={reciters ? 'اختر نوع المصحف ثم القارئ. «المعلم» أبطأ ومناسب للحفظ.' : 'جاري تحميل القراء…'}>
             <ReciterSelect reciters={reciters} value={edition} surah={surah} onChange={(v) => { setEdition(v); write('reciter', v); }} />
           </Field>
           <Field label="السورة">

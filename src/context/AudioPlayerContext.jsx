@@ -7,7 +7,7 @@ import { SURAHS, surahName } from '../utils/quran.js';
 import { saveListeningProgress } from '../services/educationV2Api.js';
 import { ayahEnded, jumpedTo, seekedWithin, startRound } from './listeningTracker.js';
 import { endOf, endedAyahs, startOf } from './timedAyahs.js';
-import { cachedTimings, isTimed, loadTimings, useReciters } from '../components/quran/reciters.js';
+import { cachedTimings, isTimed, loadTimings, reciterLabel, useReciters } from '../components/quran/reciters.js';
 import ReciterSelect from '../components/quran/ReciterSelect.jsx';
 import Select from '../components/ui/Select.jsx';
 import { Field, IconButton, Segmented, Slider, Stepper } from '../components/ui/Controls.jsx';
@@ -600,7 +600,7 @@ function ExpandedPlayer({ track, status, session, speed, round, errorText, onTog
         {tab === 'setup' && (
           <div className={s.setup}>
             <Field label="القارئ">
-              <ReciterSelect reciters={reciters} value={draft.edition} name={track.reciterName} surah={draft.surah} onChange={(edition, r) => setDraft((d) => ({ ...d, edition, reciterName: r?.name }))} />
+              <ReciterSelect reciters={reciters} value={draft.edition} name={track.reciterName} surah={draft.surah} onChange={(edition, r) => setDraft((d) => ({ ...d, edition, reciterName: r && reciterLabel(r) }))} />
             </Field>
             <Field label="السورة">
               <Select aria-label="السورة" searchable value={draft.surah} onChange={(e) => { const n = Number(e.target.value); setDraft((d) => ({ ...d, surah: n, fromAyah: 1, toAyah: ayahsOf(n) })); }} searchPlaceholder="ابحث باسم السورة…">
