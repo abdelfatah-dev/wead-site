@@ -78,3 +78,13 @@
 .templateGroups { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .templateGroup { display: grid; gap: 12px; align-content: start; padding: 14px; border-radius: 18px; border: 1px solid var(--color-border); background: var(--color-surface); }
 .templateGroup h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--color-ink); }
+
+/* فرسان الشهر والتقرير الشهري */
+.monthLists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.monthLists .plainList li::before { content: none; }
+.tableWrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+.table th, .table td { padding: 8px 10px; border-bottom: 1px solid var(--color-border); text-align: start; white-space: nowrap; }
+.table th { font-weight: 700; color: var(--color-text-muted); font-size: 12px; background: var(--color-field-bg); }
+.knightRow td { background: #fff8e6; font-weight: 700; }
+.lateCell { color: #b42318; font-weight: 700; }

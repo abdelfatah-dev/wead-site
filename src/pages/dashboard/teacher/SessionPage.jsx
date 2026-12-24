@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Lock, Radio, RefreshCw, Users } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardList, Clock, Hourglass, Lock, Radio, RefreshCw, Send, Users } from 'lucide-react';
+import { publishRoomReport } from '../../../services/platformApi.js';
 import { startForSession } from '../../../services/liveApi.js';
 import { useLiveEnabled } from '../../../services/liveStatus.js';
 import Card from '../../../components/dashboard/Card.jsx';
@@ -211,6 +212,22 @@ export default function SessionPage() {
   };
 
   const done = session.status === 'completed';
+  const pendingReview = done && session.roomReport === 'pending';
+  const publishReport = async () => {
+    const ok = await confirm({
+      title: 'نشر التقرير في غرفة الحلقة',
+      description: 'هيظهر تقرير الجلسة (الحضور، الفرسان، المطلوب للحلقة الجاية) لأولياء الأمور في غرفة الحلقة.',
+      confirmLabel: 'انشر', tone: 'primary',
+    });
+    if (!ok) return;
+    try {
+      await publishRoomReport(session._id);
+      toast('اتنشر التقرير في غرفة الحلقة');
+      reload();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
   const liveArrival = canEdit && session.status === 'open' && session.day === todayDay();
   const arrivalOrder = new Map(students.filter((row) => row.record?.arrivedAt)
     .sort((a, b) => new Date(a.record.arrivedAt) - new Date(b.record.arrivedAt))
@@ -240,6 +257,13 @@ export default function SessionPage() {
           <span>غائب: <strong>{session.counts.absent + session.counts.excused}</strong></span>
         </div>
         {!canEdit && <p className={s.banner}><Lock size={16} aria-hidden="true" />{readOnlyReason}</p>}
+        {pendingReview && (
+          <div className={`${s.banner} ${s.bannerWarn}`}>
+            <Hourglass size={16} aria-hidden="true" />
+            <span>{session.canPublishReport ? 'التقرير مستني مراجعتك قبل ما ينزل غرفة الحلقة.' : 'التقرير مستني مراجعة المشرف قبل ما ينزل غرفة الحلقة.'}</span>
+            {session.canPublishReport && <button type="button" className={admin.primaryButton} onClick={publishReport}><Send size={15} aria-hidden="true" />انشر في الغرفة</button>}
+          </div>
+        )}
         {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
       </Card>
 

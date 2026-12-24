@@ -18,3 +18,5 @@
 .weight { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--color-border); background: var(--color-field-bg); }
 .weight > span { display: grid; gap: 2px; font-weight: 700; font-size: 14px; }
 .weight small { font-weight: 500; font-size: 12px; color: var(--color-text-muted); }
+.pendingRow { display: flex; align-items: center; gap: 10px; }
+.pendingRow > a { flex: 1; min-width: 0; }

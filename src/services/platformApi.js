@@ -25,3 +25,15 @@ export const getAutomationCatalog = () => request('/education-v2/automation/cata
 export const listAutomationRuns = (params = {}) => paged('/education-v2/automation/runs', params);
 export const retryAutomationRun = (id) => request(`/education-v2/automation/runs/${id}/retry`, { method: 'POST' });
 export const simulateAutomationRule = (id) => request(`/education-v2/automation/rules/${id}/simulate`, { method: 'POST' });
+
+// مراجعة تقرير الجلسة قبل نشره في غرفة الحلقة
+export const listRoomReportQueue = () => request('/sessions/report-review');
+export const saveRoomReportReview = (enabled) => request('/sessions/report-review/settings', withBody('PUT', { enabled }));
+export const publishRoomReport = (sessionId) => requestRaw(`/sessions/${sessionId}/publish-report`, { method: 'POST' });
+
+// يوم الهمة
+export const listHemma = (halaqa) => request(`/hemma${toQuery({ halaqa })}`);
+export const createHemma = (body) => requestRaw('/hemma', withBody('POST', body));
+export const updateHemma = (id, body) => requestRaw(`/hemma/${id}`, withBody('PATCH', body));
+export const publishHemma = (id) => requestRaw(`/hemma/${id}/publish`, { method: 'POST' });
+export const cancelHemma = (id) => requestRaw(`/hemma/${id}/cancel`, { method: 'POST' });

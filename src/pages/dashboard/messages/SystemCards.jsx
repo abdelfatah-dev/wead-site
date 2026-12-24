@@ -1,4 +1,6 @@
 import { Mic, Sunrise, Users } from 'lucide-react';
+
+const HEMMA_RESULTS = { done: ['أنجز ✓', 'done'], partial: ['جزئي', 'partial'], not_done: ['لم ينجز', 'notDone'] };
 import { Link } from 'react-router-dom';
 import logo from '../../../assets/logo.png';
 import fajrBoys from '../../../assets/fajr-boys.webp';
@@ -116,9 +118,65 @@ export function FajrCallCard({ data }) {
   );
 }
 
+// «فرسان/نجمات الشهر»: تنزل لما شؤون الطلاب تنشر التكريم، وتتحدث مع كل نشر جديد في نفس الشهر
+export function MonthKnightsCard({ data }) {
+  const girls = Boolean(data.girls);
+  return (
+    <article className={`${s.card} ${s.first}`} aria-label={`${girls ? 'نجمات' : 'فرسان'} شهر ${data.month} في حلقة ${data.halaqa}`}>
+      <header className={s.head}>
+        <img src={logo} alt="" className={s.logo} />
+        <div>
+          <strong>🏆 {girls ? 'نجمات' : 'فرسان'} شهر {data.month}</strong>
+          <small>حلقة {data.halaqa}</small>
+        </div>
+      </header>
+      <ul className={s.faces}>
+        {data.students.map((student) => (
+          <li key={student.id}>
+            <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
+            <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={s.cheer}>{girls ? 'مبارك يا نجمات، أداء متميز طول الشهر 🌟' : 'مبارك يا فرسان، أداء متميز طول الشهر 🌟'}</p>
+    </article>
+  );
+}
+
+// «يوم الهمة»: المطلوب من كل طالب، وبعد اليوم تظهر النتيجة جنب كل اسم
+export function HemmaDayCard({ data }) {
+  return (
+    <article className={`${s.card} ${s.hemma}`} aria-label={`${data.title} ${data.day}`}>
+      <header className={s.head}>
+        <img src={logo} alt="" className={s.logo} />
+        <div>
+          <strong>💪 {data.title}</strong>
+          <small>{formatDay(data.day)}</small>
+        </div>
+      </header>
+      {data.note && <p className={s.hemmaNote}>{data.note}</p>}
+      <ul className={s.hemmaList}>
+        {data.items.map((item, index) => {
+          const result = HEMMA_RESULTS[item.result];
+          return (
+            <li key={`${item.name}-${index}`}>
+              <strong>{item.name}</strong>
+              <span>{item.task}</span>
+              {result && <em className={s[result[1]]}>{result[0]}</em>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className={s.cheer}>{data.girls ? 'همتكن عالية بإذن الله 💪' : 'همتكم عالية بإذن الله 💪'}</p>
+    </article>
+  );
+}
+
 export function SystemCard({ message }) {
   if (message.kind === 'session_report' && message.payload) return <SessionReportCard report={message.payload} />;
   if (message.kind === 'first_attendees' && message.payload) return <FirstAttendeesCard data={message.payload} />;
   if (message.kind === 'fajr_call' && message.payload) return <FajrCallCard data={message.payload} />;
+  if (message.kind === 'month_knights' && message.payload) return <MonthKnightsCard data={message.payload} />;
+  if (message.kind === 'hemma_day' && message.payload) return <HemmaDayCard data={message.payload} />;
   return null;
 }

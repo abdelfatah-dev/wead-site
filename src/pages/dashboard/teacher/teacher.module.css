@@ -29,6 +29,8 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .banner { display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-bg); color: var(--color-warning); font-size: 13px; line-height: 1.7; }
 .bannerInfo { background: var(--color-info-bg); color: var(--color-teal); }
+.bannerWarn { align-items: center; flex-wrap: wrap; }
+.bannerWarn > span { flex: 1; min-width: 180px; }
 .muted { color: var(--color-text-muted); font-size: 12.5px; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: var(--color-field-bg); }
 .tab { min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--color-text-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -138,3 +140,13 @@
   font-weight: 700;
   color: var(--color-teal);
 }
+
+/* يوم الهمة */
+.hemmaEditor { display: grid; gap: 10px; }
+.hemmaField { display: grid; gap: 4px; flex: 1; min-width: 160px; font-size: 13px; font-weight: 600; }
+.hemmaRows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hemmaRows li { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto; align-items: center; gap: 8px; }
+.hemmaRows strong { font-size: 13px; }
+@media (max-width: 560px) { .hemmaRows li { grid-template-columns: 1fr; } }
+.hemmaItem { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.hemmaItem > span:first-child { flex: 1; min-width: 160px; }

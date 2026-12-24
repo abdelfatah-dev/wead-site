@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ClipboardCheck, History, Info, Save } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, History, Info, Save, Send } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import { Btn, Segmented, Stepper, Switch } from '../../../components/ui/Controls.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
-import { getScoring, listReviewQueue, saveScoring } from '../../../services/platformApi.js';
+import {
+  getScoring, listReviewQueue, listRoomReportQueue, publishRoomReport, saveRoomReportReview, saveScoring,
+} from '../../../services/platformApi.js';
 import { usePaged } from '../education/eduUtils.js';
 import { formatDay } from '../../../utils/education.js';
 import { CORRECTION } from './reviewLabels.js';
@@ -18,6 +20,80 @@ const QUEUES = [
   { value: 'unreviewed', label: 'لم تُراجع', params: { status: 'completed', reviewed: 'false' } },
   { value: 'resolved', label: 'صُحّحت', params: { correction: 'resolved' } },
 ];
+
+// تقارير الجلسات اللي أنهاها المعلم ومستنية مراجعة المشرف قبل ما تنزل غرفة الحلقة
+export function RoomReportQueue() {
+  const { confirm, toast } = useDialogs();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = () => listRoomReportQueue().then(setData).catch((e) => setError(e.message || 'تعذر التحميل'));
+  useEffect(() => { load(); }, []);
+
+  const publish = async (item) => {
+    const ok = await confirm({
+      title: `نشر تقرير ${item.halaqa.name}`,
+      description: `هيظهر تقرير جلسة ${formatDay(item.day)} في غرفة الحلقة لأولياء الأمور. اتأكد من التقييم والمطلوب الأول.`,
+      confirmLabel: 'انشر', tone: 'primary',
+    });
+    if (!ok) return;
+    setBusy(item._id);
+    try {
+      await publishRoomReport(item._id);
+      toast('اتنشر التقرير في غرفة الحلقة');
+      await load();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const toggle = async (enabled) => {
+    const ok = await confirm({
+      title: enabled ? 'تفعيل المراجعة قبل النشر' : 'إيقاف المراجعة قبل النشر',
+      description: enabled
+        ? 'تقارير المعلمين هتستنى مراجعة المشرف أو شؤون الطلاب قبل ما تنزل غرفة الحلقة.'
+        : 'تقرير الجلسة هينزل غرفة الحلقة أول ما المعلم ينهي الجلسة، من غير مراجعة.',
+      confirmLabel: enabled ? 'فعّل' : 'أوقف', tone: enabled ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+    try {
+      await saveRoomReportReview(enabled);
+      toast('تم الحفظ');
+      await load();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  if (error) return <Card title="تقارير مستنية النشر"><EmptyState>{error}</EmptyState></Card>;
+  if (!data) return <Card title="تقارير مستنية النشر"><EmptyState>جاري التحميل…</EmptyState></Card>;
+  return (
+    <Card title="تقارير مستنية النشر في غرفة الحلقة">
+      <p className={r.hint}><Info size={15} aria-hidden="true" />راجع التقييم والنجمات والمطلوب من صفحة الجلسة، وبعدين انشر. ولي الأمر مش بيشوف التقرير في الغرفة غير بعد النشر.</p>
+      {data.canManageSettings && (
+        <Switch checked={data.settings.enabled} onChange={toggle}>مراجعة تقارير المعلمين قبل النشر</Switch>
+      )}
+      {!data.items.length ? <EmptyState icon={CheckCircle2}>مفيش تقارير مستنية.</EmptyState> : (
+        <ul className={s.history}>
+          {data.items.map((item) => (
+            <li key={item._id} className={r.pendingRow}>
+              <Link className={s.historyItem} to={`/dashboard/sessions/${item._id}`}>
+                <div className={s.historyHead}>
+                  <strong>{item.halaqa.name} · {formatDay(item.day)}</strong>
+                  <Badge tone="warning">مستني المراجعة</Badge>
+                </div>
+                <p className={s.muted}>حاضر {item.counts.present + item.counts.late} · غائب {item.counts.absent + item.counts.excused}</p>
+              </Link>
+              <Btn onClick={() => publish(item)} disabled={busy === item._id}><Send size={15} aria-hidden="true" />{busy === item._id ? 'جاري النشر…' : 'انشر'}</Btn>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 // قائمة مراجعة تقارير الجلسات: المشرف/الإدارة يراجعون، والمعلم يرى طلبات التصحيح الموجهة له
 export function ReviewQueue({ role }) {
