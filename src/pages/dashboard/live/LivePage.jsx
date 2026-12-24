@@ -58,7 +58,7 @@ function StaffPicker({ value, onChange }) {
 function CreateSheet({ role, halaqas, onClose, onDone }) {
   const { toast } = useDialogs();
   const types = typesFor(role);
-  const [f, setF] = useState({ title: '', description: '', type: types[0], halaqa: halaqas.length === 1 ? halaqas[0]._id : '', at: localInput(), durationMin: 60, repeatWeeks: 1, students: [], staff: [], audienceRoles: ['teacher'], waitingRoom: types[0] === 'temporary', allowParents: types[0] === 'recitation_individual', studentVideo: false, chat: true, restricted: true });
+  const [f, setF] = useState({ title: '', description: '', type: types[0], halaqa: halaqas.length === 1 ? halaqas[0]._id : '', at: localInput(), durationMin: 60, repeatWeeks: 1, students: [], staff: [], audienceRoles: ['teacher'], waitingRoom: types[0] === 'temporary', allowParents: ['halaqa', 'recitation_individual'].includes(types[0]), studentVideo: false, chat: true, restricted: true });
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
   const students = useStudents(f.halaqa);
   const [busy, setBusy] = useState(false);
@@ -93,7 +93,7 @@ function CreateSheet({ role, halaqas, onClose, onDone }) {
       </>
     )}>
       <Field label="نوع الاجتماع">
-        <Select value={f.type} onChange={(e) => set({ type: e.target.value, students: [], restricted: ['halaqa', 'recitation_group'].includes(e.target.value), waitingRoom: e.target.value === 'temporary', allowParents: e.target.value === 'recitation_individual' })} aria-label="نوع الاجتماع">
+        <Select value={f.type} onChange={(e) => set({ type: e.target.value, students: [], restricted: ['halaqa', 'recitation_group'].includes(e.target.value), waitingRoom: e.target.value === 'temporary', allowParents: ['halaqa', 'recitation_individual'].includes(e.target.value) })} aria-label="نوع الاجتماع">
           {types.map((t) => <option key={t} value={t}>{TYPE[t]}</option>)}
         </Select>
       </Field>
