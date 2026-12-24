@@ -5,6 +5,7 @@ import MushafViewer from '../../../../components/quran/MushafViewer.jsx';
 import AyahPlayBar from '../../../../components/quran/AyahPlayBar.jsx';
 import { pageOf, surahName } from '../../../../components/quran/quranIndex.js';
 import { IconButton, Sheet } from '../../../../components/ui/Controls.jsx';
+import { DEFAULT_RECITER } from '../../../../components/quran/reciters.js';
 import { useAudioPlayer } from '../../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../../components/dashboard/DialogProvider.jsx';
 import ServiceHead from '../ServiceHead.jsx';
@@ -26,7 +27,7 @@ export default function QuranService() {
   const [selected, setSelected] = useState(pos.surah ? { surah: pos.surah, ayah: pos.ayah } : null);
   const [night, setNight] = useState(() => read('quran-night', false));
   const [marks, setMarks] = useState(() => read('quran-marks', []));
-  const [edition, setEdition] = useState(() => read('reciter', 'ar.alafasy'));
+  const [edition, setEdition] = useState(() => read('reciter', DEFAULT_RECITER.id));
   const [showMarks, setShowMarks] = useState(false);
 
   const select = (x) => {
@@ -67,7 +68,8 @@ export default function QuranService() {
         <div className={night ? t.night : undefined}>
           <MushafViewer
             page={pos.page}
-            selectedAyah={player.track ? { surah: player.track.surah, ayah: player.track.ayah } : selected}
+            selectedAyah={selected}
+            playing={player.track}
             onAyahSelect={select}
             onPageChange={(page) => { setPos((x) => ({ ...x, page })); write('quran-position', { ...pos, page }); }}
           />

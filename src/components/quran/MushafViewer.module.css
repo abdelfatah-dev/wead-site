@@ -93,6 +93,12 @@
 .ayahLayer :is(polygon, path):focus-visible { outline: none; fill: rgba(15, 121, 134, 0.14); stroke: #0f7986; }
 .focusPolygon { fill: rgba(245, 184, 32, 0.22) !important; stroke: rgba(185, 122, 0, 0.6) !important; }
 .selectedPolygon { fill: rgba(15, 121, 134, 0.22) !important; stroke: #0f7986 !important; }
+.playingPolygon { fill: rgba(245, 184, 32, 0.38) !important; stroke: rgba(185, 122, 0, 0.75) !important; }
+.followBtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center; min-height: 44px; margin: 8px auto; padding: 0 18px;
+  border: 0; border-radius: 999px; background: var(--color-yellow, #f5b820); color: var(--color-ink, #17323a); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.followBtn:focus-visible { outline: 2px solid var(--color-teal, #0f7986); outline-offset: 2px; }
 .ayahLayer path { stroke: none !important; } /* الآية عدة أسطر: بلا خطوط بينها */
 .attribution { margin: 0; padding: 6px 10px; background: #fff; color: var(--color-text-muted, #6b8187); font-size: 11px; text-align: center; border-top: 1px solid var(--color-border, #dce6e8); }
 

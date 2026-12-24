@@ -101,6 +101,7 @@ only split into per-page files. It has not been changed.
 const refs = (list) => list.map(([s, a]) => `[${s},${a}]`).join(',');
 writeFileSync(join(root, 'src/components/quran/quranIndex.js'), `// مولَّد بواسطة scripts/build-quran-data.mjs من بيانات Tanzil (CC BY 3.0) — لا تعدّله يدويًا.
 // فهرس صغير فقط (بدايات الصفحات والأجزاء)؛ نص المصحف نفسه يُحمَّل صفحةً صفحة من /quran/v1/pages/.
+import { PRINTED_STARTS } from './printedPages.js';
 import { SURAHS, ayahCount, surahName } from '../../utils/quran.js';
 
 export { SURAHS, ayahCount, surahName };
@@ -113,16 +114,19 @@ export const JUZ_STARTS = [${refs(juz)}];
 // صفحة بداية كل جزء
 export const JUZ_PAGES = [${juzStartPages.join(',')}];
 
+// بدايات الصفحات كما تُعرض فعلًا في المصحف
+const SHOWN_STARTS = PAGE_STARTS.map((start, i) => PRINTED_STARTS[i + 1] || start);
+
 const key = (surah, ayah) => surah * 1000 + ayah;
 
 // رقم الصفحة التي فيها الآية (بحث ثنائي)
 export function pageOf(surah, ayah = 1) {
   const target = key(Number(surah), Number(ayah) || 1);
   let lo = 0;
-  let hi = PAGE_STARTS.length - 1;
+  let hi = SHOWN_STARTS.length - 1;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (key(...PAGE_STARTS[mid]) <= target) lo = mid; else hi = mid - 1;
+    if (key(...SHOWN_STARTS[mid]) <= target) lo = mid; else hi = mid - 1;
   }
   return lo + 1;
 }

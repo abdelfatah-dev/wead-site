@@ -174,3 +174,12 @@
 /* واجب الاستماع (Phase 07a) */
 .assignTag { flex: none; padding: 1px 8px; border-radius: 99px; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 700; }
 .assignWarn { background: rgba(255, 201, 179, .22); color: #ffd9c9; }
+
+/* الانتقال للمصحف مع تظليل الآية المتلوّة */
+.mushafBtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; width: 100%;
+  border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-field-bg); color: var(--color-teal);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.mushafBtn:hover { border-color: var(--color-teal-light); }
+.mushafBtn:focus-visible { outline: 3px solid var(--color-teal-light); outline-offset: 2px; }

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Headphones, ListMusic, Play, Repeat } from 'lucide-react';
 import Select from '../../../../components/ui/Select.jsx';
 import { Btn, Field, Stepper } from '../../../../components/ui/Controls.jsx';
 import { SURAHS, ayahCount, surahName } from '../../../../components/quran/quranIndex.js';
 import { useAudioPlayer } from '../../../../context/AudioPlayerContext.jsx';
-import { getReciters } from '../../../../services/educationV2Api.js';
+import MushafViewer from '../../../../components/quran/MushafViewer.jsx';
+import ReciterSelect from '../../../../components/quran/ReciterSelect.jsx';
+import { DEFAULT_RECITER, currentReciter, useReciters } from '../../../../components/quran/reciters.js';
 import ServiceHead from '../ServiceHead.jsx';
 import { read, write } from '../serviceData.js';
 import h from '../../PublicHome.module.css';
@@ -15,17 +17,24 @@ const ar = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
 
 export default function ListenService() {
   const player = useAudioPlayer();
-  const [reciters, setReciters] = useState(null);
-  const [edition, setEdition] = useState(() => read('reciter', 'ar.alafasy'));
+  const reciters = useReciters();
+  const [edition, setEdition] = useState(() => read('reciter', DEFAULT_RECITER.id));
   const [surah, setSurah] = useState(1);
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(7);
   const [repeat, setRepeat] = useState(1);
-  useEffect(() => { getReciters().then(setReciters).catch(() => setReciters([{ id: 'ar.alafasy', name: 'مشاري العفاسي' }])); }, []);
   const count = ayahCount(surah);
-  const name = reciters?.find((x) => x.id === edition)?.name || edition;
-  const start = () => player.play({ edition, surah, ayah: Number(from) || 1, toAyah: Number(to) || from, repeats: repeat, reciterName: name });
+  const reciter = currentReciter(reciters, edition);
+  const name = reciter?.name || '…';
+  const start = () => player.play({ edition: reciter?.id || edition, surah, ayah: Number(from) || 1, toAyah: Number(to) || from, repeats: repeat, reciterName: name });
   const now = player.track;
+  // بعد التشغيل من هذه الصفحة: إظهار المصحف حيث تُظلل الآية
+  const mushafRef = useRef(null);
+  const [opened] = useState(now?.session);
+  const session = now?.session;
+  useEffect(() => {
+    if (session && session !== opened && mushafRef.current?.getBoundingClientRect().top > window.innerHeight * 0.6) mushafRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [session, opened]);
 
   return (
     <>
@@ -33,10 +42,8 @@ export default function ListenService() {
       <div className={`${h.container} ${t.split}`}>
         <section className={t.panel} aria-labelledby="listen-setup">
           <h2 id="listen-setup" className={t.panelTitle}>اختر المقطع</h2>
-          <Field label="القارئ" help={reciters ? `${ar(reciters.length)} قارئ — اكتب للبحث` : 'جاري تحميل القراء…'}>
-            <Select aria-label="القارئ" searchable value={edition} onChange={(e) => { setEdition(e.target.value); write('reciter', e.target.value); }} searchPlaceholder="ابحث باسم القارئ…">
-              {(reciters || [{ id: edition, name: '…' }]).map((x) => <option key={x.id} value={x.id}>{x.name}{x.style === 'muallim' ? ' · معلم' : ''}</option>)}
-            </Select>
+          <Field label="القارئ" help={reciters ? `${ar(reciters.length)} تلاوة — اكتب للبحث` : 'جاري تحميل القراء…'}>
+            <ReciterSelect reciters={reciters} value={edition} surah={surah} onChange={(v) => { setEdition(v); write('reciter', v); }} />
           </Field>
           <Field label="السورة">
             <Select aria-label="السورة" searchable value={surah} onChange={(e) => { const n = Number(e.target.value); setSurah(n); setFrom(1); setTo(ayahCount(n)); }} searchPlaceholder="ابحث باسم السورة…">
@@ -49,7 +56,7 @@ export default function ListenService() {
             <Field label="التكرار"><Stepper label="مرات التكرار" min={1} max={100} value={repeat} onChange={setRepeat} /></Field>
           </div>
           <Btn large block icon={Play} onClick={start}>تشغيل المقطع</Btn>
-          <p className={t.hint}>تُبث التلاوات مباشرة من Islamic Network، ويستمر المشغل أثناء تنقلك بين خدمات واعد.</p>
+          <p className={t.hint}>التلاوات من mp3quran.net، وتظهر الآية مظللة في المصحف أثناء التلاوة، ويستمر المشغل أثناء تنقلك بين خدمات واعد.</p>
         </section>
 
         <aside className={`${t.panel} ${t.nowCard}`} aria-label="ملخص المقطع">
@@ -75,6 +82,14 @@ export default function ListenService() {
             </>
           )}
         </aside>
+        {now && (
+          <section ref={mushafRef} className={t.listenMushaf} aria-label="متابعة التلاوة في المصحف">
+            <MushafViewer
+              playing={now}
+              onAyahSelect={(x) => player.play({ edition: now.edition, reciterName: now.reciterName, surah: x.surah, ayah: x.ayah, toAyah: x.surah === now.surah && x.ayah <= now.toAyah ? now.toAyah : ayahCount(x.surah), repeats: 1 })}
+            />
+          </section>
+        )}
       </div>
     </>
   );
