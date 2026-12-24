@@ -178,7 +178,7 @@ export default function SessionPage() {
         // الطالب التالي الذي لم يُسجّل له تسميع بعد (بعد الحالي ثم من أول القائمة)
         const index = attendedRows.findIndex((item) => item.student._id === row.student._id);
         const ordered = [...attendedRows.slice(index + 1), ...attendedRows.slice(0, index)];
-        const following = ordered.find((item) => !item.daily?.complete);
+        const following = ordered.find((item) => (item.daily ? !item.daily.complete : !item.record?.memorization && !item.record?.review));
         setOpenId(following ? following.student._id : null);
         if (!following) setFlash(`تم حفظ متابعة ${row.student.fullName} — اكتمل تقييم كل الحاضرين`);
       } else {
@@ -312,7 +312,8 @@ export default function SessionPage() {
           <ul className={s.history}>
             {attendedRows.map((row) => {
               const isOpen = openId === row.student._id;
-              const recorded = row.daily?.complete;
+              // الخادم القديم لا يرسل daily: نرجع لعلامة التسميع السابقة
+              const recorded = row.daily ? row.daily.complete : (row.record?.memorization || row.record?.review || row.record?.overallGrade);
               return (
                 <li key={row.student._id} className={s.recRow} data-open={isOpen}>
                   <RowHead canEdit={canEdit} isOpen={isOpen} onToggle={() => toggleStudent(row.student._id)}>
@@ -379,7 +380,7 @@ export default function SessionPage() {
           session={session}
           unrecorded={unrecorded.length}
           withoutRecitation={attendedRows.filter((row) => !row.record?.memorization && !row.record?.review).length}
-          incomplete={attendedRows.filter((row) => !row.daily?.complete).length}
+          incomplete={attendedRows.filter((row) => row.daily && !row.daily.complete).length}
           onClose={() => setFinishOpen(false)}
           onDone={(updated) => { setData({ ...data, session: { ...session, ...updated } }); setFinishOpen(false); }}
         />
@@ -414,7 +415,7 @@ function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, onCl
       setState({ saving: true, error: '' });
       const result = await updateSession(session._id, reopening
         ? { status: 'open' }
-        : { status: 'completed', generalTopic: topic.trim() || null });
+        : { status: 'completed', dailyEvaluation: true, generalTopic: topic.trim() || null });
       onDone(result);
     } catch (err) {
       setState({ saving: false, error: err.message });
