@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react';
 import { PAGE_TITLES, ROLE_LABELS, navItemsFor } from '../../config/navigation.js';
 import { getStoredUser } from '../../services/api.js';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
+import { useLiveEnabled } from '../../services/liveStatus.js';
 import Avatar from './Avatar.jsx';
 import NotificationsMenu from './NotificationsMenu.jsx';
 import styles from './Header.module.css';
@@ -12,6 +13,7 @@ export default function Header({ onOpenMenu }) {
   const { pathname } = useLocation();
   const { parent } = useSelectedChild();
 
+  const live = useLiveEnabled(); // العنوان يتحدث عند وصول حالة البث
   const user = getStoredUser();
   const displayName = user?.name || parent?.name || 'ولي الأمر';
   const displayRole = ROLE_LABELS[user?.role] ?? 'ولي أمر';
@@ -20,7 +22,7 @@ export default function Header({ onOpenMenu }) {
   const detail = PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix));
   const current = detail
     ? { label: detail[1] }
-    : navItemsFor(user?.role).find((i) => pathname === i.to || (!i.end && pathname.startsWith(`${i.to}/`)));
+    : navItemsFor(user?.role, undefined, { live }).find((i) => pathname === i.to || (!i.end && pathname.startsWith(`${i.to}/`)));
 
   return (
     <header className={styles.header}>

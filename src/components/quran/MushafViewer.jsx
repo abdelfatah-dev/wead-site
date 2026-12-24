@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Maximize2, Minimize2, Minus, Plus, RefreshCw, Search, X } from 'lucide-react';
 import Select from '../ui/Select.jsx';
-import { API_URL } from '../../services/api.js';
+import { loadPage } from './mushafStore.js';
+import MushafSave from './MushafSave.jsx';
 import {
-  JUZ_COUNT, PAGE_COUNT, SURAHS, ayahCount, clampPage, juzOf, pageOf, pageOfJuz, pageUrl, surahName,
+  JUZ_COUNT, PAGE_COUNT, SURAHS, ayahCount, clampPage, juzOf, pageOf, pageOfJuz, surahName,
 } from './quranIndex.js';
 import styles from './MushafViewer.module.css';
 
@@ -13,33 +14,14 @@ import styles from './MushafViewer.module.css';
  *     onAyahSelect={({ surah, ayah, page }) => …} onPageChange={(page, firstAyah) => …} compact />
  * - page: الصفحة الابتدائية/المطلوبة (تغييرها من الخارج ينقل العارض إليها).
  * - focus: مقطع يُميَّز بصريًا؛ تغييره ينقل تلقائيًا لصفحة بدايته.
- * - SVG ومضلعات الآيات تُحمّل صفحةً صفحة من خادم WAED بعد تحقق SHA-256.
+ * - SVG ومضلعات الآيات تُحمّل صفحةً صفحة من خادم WAED بعد تحقق SHA-256، ثم تُحفظ على الجهاز (mushafStore).
+ * - fill: يملأ ارتفاع الحاوية (لوحة البث) بدون زر ملء شاشة أو تذييل.
  */
 const SCALE_KEY = 'waed:quran:scale';
 const MIN_SCALE = 0.8;
 const MAX_SCALE = 1.8;
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
-const mushafAsset = (page, extension) => `${API_URL}/quran/mushaf/pages/${String(clampPage(page)).padStart(3, '0')}/${extension}`;
-
-// ذاكرة صغيرة فقط: لا نحتفظ بالمصحف كاملًا في المتصفح أثناء جلسة طويلة.
-const cache = new Map();
-const CACHE_LIMIT = 8;
-function loadPage(page) {
-  const p = clampPage(page);
-  if (!cache.has(p)) {
-    const promise = Promise.all([fetch(pageUrl(p)), fetch(mushafAsset(p, 'json'))]).then(async ([textResponse, polygonsResponse]) => {
-      if (!textResponse.ok || !polygonsResponse.ok) throw new Error('page');
-      const [textData, polygons] = await Promise.all([textResponse.json(), polygonsResponse.json()]);
-      return { ...textData, polygons };
-    });
-    promise.catch(() => cache.delete(p));
-    cache.set(p, promise);
-    if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
-  }
-  return cache.get(p);
-}
-
 const readScale = () => {
   const value = Number(localStorage.getItem(SCALE_KEY));
   return value >= MIN_SCALE && value <= MAX_SCALE ? value : 1;
@@ -49,7 +31,7 @@ const focusKey = (focus) => (focus?.surah ? `${focus.surah}:${focus.fromAyah || 
 const inFocus = (focus, s, a) => Boolean(focus?.surah) && s === Number(focus.surah)
   && a >= Number(focus.fromAyah || 1) && a <= Number(focus.toAyah || focus.fromAyah || ayahCount(s));
 
-export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, onAyahSelect, onPageChange, compact = false }) {
+export default function MushafViewer({ page = 1, focus = null, selectedAyah = null, onAyahSelect, onPageChange, compact = false, fill = false }) {
   const initial = focus?.surah ? pageOf(focus.surah, focus.fromAyah || 1) : clampPage(page);
   const [current, setCurrent] = useState(initial);
   // تغيّر page أو focus من الخارج ← انتقال (تعديل الحالة أثناء العرض بدل effect)
@@ -67,6 +49,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   const [scale, setScale] = useState(readScale);
   const [fullscreen, setFullscreen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
   const rootRef = useRef(null);
   const textRef = useRef(null);
   const touch = useRef(null);
@@ -88,7 +71,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
       () => { if (alive) setState({ key, pages: [], error: true }); },
     );
     // تحميل مسبق للصفحتين المجاورتين
-    [current - 1, current + 1].filter((p) => p >= 1 && p <= PAGE_COUNT).forEach((p) => loadPage(p).catch(() => {}));
+    [current + 1, current - 1, current + 2].filter((p) => p >= 1 && p <= PAGE_COUNT).forEach((p) => loadPage(p).catch(() => {}));
     return () => { alive = false; };
   }, [current, retry, wide]);
 
@@ -148,6 +131,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   const onTouchStart = (event) => { touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; };
   const onTouchEnd = (event) => {
     if (!touch.current) return;
+    if (scale > 1) { touch.current = null; return; } // الصفحة مكبرة: السحب للتحريك لا للتقليب
     const dx = event.changedTouches[0].clientX - touch.current.x;
     const dy = event.changedTouches[0].clientY - touch.current.y;
     touch.current = null;
@@ -156,15 +140,18 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
 
   const select = (s, a, shownPage) => onAyahSelect?.({ surah: s, ayah: a, page: shownPage });
 
+  // حدود الآيات في بيانات المصدر بصيغتين: نقاط polygon (صفحتا الفاتحة وأول البقرة) أو مسار SVG «M … Z» بإحداثيات الصفحة نفسها
+  const isPath = (item) => /^\s*M/i.test(item?.polygon || '');
   const renderPage = (pageData) => (
     <article className={styles.page} key={pageData.page} aria-label={`صفحة ${pageData.page}`}>
       <div className={styles.sheet}>
-        <img src={mushafAsset(pageData.page, 'svg')} alt={`صفحة ${pageData.page} من مصحف المدينة برواية حفص`} loading="lazy" decoding="async" draggable="false" />
-        <svg className={styles.ayahLayer} viewBox="-53.3109 -198.4777 345 550" aria-label="حدود الآيات التفاعلية">
+        <img src={pageData.image} alt={`صفحة ${pageData.page} من مصحف المدينة برواية حفص`} decoding="async" draggable="false" />
+        <svg className={styles.ayahLayer} viewBox={isPath(pageData.polygons?.[0]) ? '0 0 345 550' : '-53.3109 -198.4777 345 550'} aria-label="حدود الآيات التفاعلية">
           {(pageData.polygons || []).map((item) => {
             const focused = inFocus(focus, item.surahNumber, item.ayahNumber);
             const selected = selectedAyah?.surah === item.surahNumber && selectedAyah?.ayah === item.ayahNumber;
-            return <polygon key={`${item.surahNumber}:${item.ayahNumber}`} points={item.polygon} className={`${focused ? styles.focusPolygon : ''} ${selected ? styles.selectedPolygon : ''}`} role={onAyahSelect ? 'button' : undefined} tabIndex={onAyahSelect ? 0 : undefined} aria-label={`${surahName(item.surahNumber)} آية ${item.ayahNumber}`} onClick={onAyahSelect ? () => select(item.surahNumber, item.ayahNumber, pageData.page) : undefined} onKeyDown={onAyahSelect ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.surahNumber, item.ayahNumber, pageData.page); } } : undefined} />;
+            const Shape = isPath(item) ? 'path' : 'polygon';
+            return <Shape key={`${item.surahNumber}:${item.ayahNumber}`} {...(Shape === 'path' ? { d: item.polygon } : { points: item.polygon })} className={`${focused ? styles.focusPolygon : ''} ${selected ? styles.selectedPolygon : ''}`} role={onAyahSelect ? 'button' : undefined} tabIndex={onAyahSelect ? 0 : undefined} aria-label={`${surahName(item.surahNumber)} آية ${item.ayahNumber}`} onClick={onAyahSelect ? () => select(item.surahNumber, item.ayahNumber, pageData.page) : undefined} onKeyDown={onAyahSelect ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.surahNumber, item.ayahNumber, pageData.page); } } : undefined} />;
           })}
         </svg>
       </div>
@@ -175,7 +162,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
   return (
     <div
       ref={rootRef}
-      className={`${styles.viewer} ${compact ? styles.compact : ''} ${fullscreen ? styles.fullscreen : ''}`}
+      className={`${styles.viewer} ${compact ? styles.compact : ''} ${fill ? styles.fill : ''} ${fullscreen ? styles.fullscreen : ''}`}
       onKeyDown={onKeyDown}
     >
       <div className={styles.toolbar}>
@@ -192,22 +179,26 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
           </button>
         </div>
         <div className={styles.tools}>
-          <button type="button" className={styles.iconBtn} onClick={() => zoom(-0.1)} disabled={scale <= MIN_SCALE} aria-label="تصغير الخط"><Minus size={18} aria-hidden="true" /></button>
-          <button type="button" className={styles.iconBtn} onClick={() => zoom(0.1)} disabled={scale >= MAX_SCALE} aria-label="تكبير الخط"><Plus size={18} aria-hidden="true" /></button>
-          <button type="button" className={styles.iconBtn} onClick={() => setSearchOpen((v) => !v)} aria-expanded={searchOpen} aria-label="بحث وانتقال">
+          <button type="button" className={styles.iconBtn} onClick={() => zoom(-0.1)} disabled={scale <= MIN_SCALE} aria-label="تصغير الصفحة"><Minus size={18} aria-hidden="true" /></button>
+          <button type="button" className={styles.iconBtn} onClick={() => zoom(0.1)} disabled={scale >= MAX_SCALE} aria-label="تكبير الصفحة"><Plus size={18} aria-hidden="true" /></button>
+          <button type="button" className={styles.iconBtn} onClick={() => { setSearchOpen((v) => !v); setSaveOpen(false); }} aria-expanded={searchOpen} aria-label="بحث وانتقال">
             {searchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
           </button>
-          <button type="button" className={styles.iconBtn} onClick={toggleFullscreen} aria-label={fullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}>
-            {fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+          <button type="button" className={styles.iconBtn} onClick={() => { setSaveOpen((v) => !v); setSearchOpen(false); }} aria-expanded={saveOpen} aria-label="حفظ المصحف على الجهاز">
+            {saveOpen ? <X size={18} aria-hidden="true" /> : <Download size={18} aria-hidden="true" />}
           </button>
+          {!fill && <button type="button" className={styles.iconBtn} onClick={toggleFullscreen} aria-label={fullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}>
+            {fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+          </button>}
         </div>
       </div>
 
+      {saveOpen && <MushafSave page={current} />}
       {searchOpen && <SearchPanel current={current} onGo={goTo} />}
 
       <div
         ref={textRef}
-        className={`${styles.pageSpread} ${pages.length > 1 ? styles.twoPages : ''}`}
+        className={`${styles.pageSpread} ${pages.length > 1 ? styles.twoPages : ''} ${scale > 1 ? styles.zoomed : ''}`}
         style={{ '--quran-scale': scale }}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -223,7 +214,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
           </div>
         )}
       </div>
-      <p className={styles.attribution}>مصحف المدينة النبوية — رواية حفص، مجمع الملك فهد. إحداثيات الآيات: quran-svg (CC BY 4.0).</p>
+      <p className={styles.attribution} hidden={fill}>مصحف المدينة النبوية — رواية حفص، مجمع الملك فهد. إحداثيات الآيات: quran-svg (CC BY 4.0).</p>
     </div>
   );
 }

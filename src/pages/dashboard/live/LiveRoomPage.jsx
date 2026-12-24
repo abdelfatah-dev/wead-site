@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, Hand, ListOrdered, Loader2, LogOut,
-  MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Radio, Users, Volume2, WifiOff, X,
+  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, Hand, ListOrdered, Loader2, LogOut, Maximize2,
+  MessageSquare, Minimize2, MoreHorizontal, Mic, MicOff, MonitorUp, PhoneOff, Radio, Users, Volume2, WifiOff, X,
 } from 'lucide-react';
 import { useLoader } from '../../../hooks/useLoader.js';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
-import { Btn, IconButton, Segmented, Switch } from '../../../components/ui/Controls.jsx';
+import { Btn, IconButton, Segmented, Sheet, Switch } from '../../../components/ui/Controls.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import { endMeeting, getMeeting, raiseHand, startMeeting } from '../../../services/liveApi.js';
 import { getStoredUser } from '../../../services/api.js';
@@ -15,6 +15,9 @@ import PreJoin from './PreJoin.jsx';
 import RoomStage, { RemoteAudio } from './RoomStage.jsx';
 import { ChatPanel, ParticipantsPanel, QuranPanel, QueuePanel } from './RoomPanels.jsx';
 import { useModerate } from './useModerate.js';
+import { useRoomScreen } from './useRoomScreen.js';
+import { loadPage } from '../../../components/quran/mushafStore.js';
+import { surahName } from '../../../utils/quran.js';
 import { AttendanceSheet, RecordSheet } from './LiveAttendance.jsx';
 import { participantsOf, useLiveRoom } from './useLiveRoom.js';
 import { END_REASON, STATUS, TYPE, ar, when } from './liveUtils.js';
@@ -28,6 +31,15 @@ function CtrlBtn({ icon: Icon, label, on, danger, disabled, onClick, badge, hint
       {badge ? <i className={l.ctrlBadge}>{ar(badge)}</i> : null}
     </button>
   );
+}
+
+// مدة البث منذ البدء
+function Elapsed({ since }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const sec = Math.max(0, Math.floor((now - new Date(since)) / 1000));
+  const p = (n) => String(n).padStart(2, '0');
+  return <span className={l.elapsed} dir="ltr">{ar(`${sec >= 3600 ? `${Math.floor(sec / 3600)}:` : ''}${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}`)}</span>;
 }
 
 function Centered({ icon: Icon, title, children, tone }) {
@@ -55,6 +67,13 @@ export default function LiveRoomPage() {
   const [dataSaver, setDataSaver] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [starting, setStarting] = useState(false);
+
+  const [more, setMore] = useState(false);
+  const [followKey, setFollowKey] = useState(0);
+  const screen = useRoomScreen(['connected', 'reconnecting'].includes(phase));
+  // صفحة موضع المعلم تُجهز في الخلفية، فتفتح لوحة المصحف فورًا
+  const refPage = state?.reference?.page;
+  useEffect(() => { if (refPage) loadPage(refPage).catch(() => {}); }, [refPage]);
 
   // مشغل القرآن العام يتوقف عند دخول الغرفة (لا يختلط بصوت الاجتماع)
   useEffect(() => { if (['joining', 'connected'].includes(phase)) player?.stop?.(); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,20 +204,44 @@ export default function LiveRoomPage() {
     ['chat', MessageSquare, 'الدردشة', 0],
     ...(recitation ? [['quran', BookOpen, 'المصحف', 0], ['queue', ListOrdered, 'دور التسميع', state?.queue?.length || 0]] : []),
   ];
+  const ref = state?.reference;
+  const panelInfo = panels.find((x) => x[0] === panel);
+  const talking = participants.filter((p) => live.speakers.includes(p.identity) && !p.isLocal).map((p) => p.name).slice(0, 2).join('، ');
+  const toggleLabel = screen.full ? 'تصغير الشاشة' : 'ملء الشاشة';
+  const open = (key) => { setMore(false); setPanel(panel === key ? null : key); };
+  const act = (fn) => () => { setMore(false); fn(); };
+  // كل الأزرار بترتيبها على الكمبيوتر؛ على الموبايل أهم أربعة والباقي في «المزيد»
+  const actions = [
+    { key: 'mic', icon: micOn ? Mic : MicOff, label: micOn ? 'كتم' : 'تحدث', on: micOn, disabled: !sources.includes('microphone'), hint: sources.includes('microphone') ? undefined : 'التحدث بإذن المعلم — ارفع يدك', onClick: () => toggle('mic') },
+    sources.includes('camera') && { key: 'cam', icon: camOn ? Camera : CameraOff, label: 'الكاميرا', on: camOn, onClick: () => toggle('cam') },
+    sources.includes('screen_share') && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && { key: 'screen', icon: MonitorUp, label: 'مشاركة الشاشة', on: screenOn, onClick: act(() => toggle('screen')) },
+    !moderator && { key: 'hand', icon: Hand, label: state?.me?.handRaised ? 'إنزال اليد' : 'رفع اليد', on: state?.me?.handRaised, onClick: onHand },
+    ...panels.map(([key, icon, label, badge]) => ({ key, icon, label, badge, on: panel === key, onClick: () => open(key) })),
+    { key: 'saver', icon: WifiOff, label: 'توفير البيانات', on: dataSaver, onClick: act(() => { live.applyDataSaver(!dataSaver); setDataSaver(!dataSaver); }) },
+    screen.canToggle && { key: 'full', icon: screen.full ? Minimize2 : Maximize2, label: toggleLabel, on: screen.full, onClick: act(screen.toggle) },
+  ].filter(Boolean);
+  const primary = ['mic', 'hand', 'quran', 'people', 'cam', 'chat'].filter((k) => actions.some((x) => x.key === k)).slice(0, 4);
+  const shown = screen.mobile ? primary.map((k) => actions.find((x) => x.key === k)) : actions;
+  const hidden = screen.mobile ? actions.filter((x) => !primary.includes(x.key)) : [];
+  const button = ({ key, ...props }) => <CtrlBtn key={key} {...props} />;
+  const layouts = (
+    <Segmented full={screen.mobile} label="طريقة العرض" value={layout} onChange={(v) => { setLayout(v); setMore(false); }} options={[
+      { value: 'grid', label: 'شبكة' }, { value: 'speaker', label: 'المتحدث' },
+      ...(recitation ? [{ value: 'recitation', label: 'التسميع' }] : []),
+    ]} />
+  );
   return (
-    <div className={l.room} data-panel={panel || undefined}>
+    <div className={l.room} data-panel={panel || undefined} data-cover={screen.cover || undefined}>
       <header className={l.roomBar}>
         <span className={l.liveDot} aria-hidden="true" />
         <strong className={l.roomTitle}>{meeting.title}</strong>
-        <small className={l.muted}>{ar(participants.length)} مشارك</small>
+        {meeting.startedAt && <Elapsed since={meeting.startedAt} />}
+        <span className={l.count}><Users size={14} aria-hidden="true" />{ar(participants.length)}<span className={l.srOnly}> مشارك</span></span>
         {state?.locked && <Badge tone="warning">مقفل</Badge>}
         {phase === 'reconnecting' && <Badge tone="warning"><WifiOff size={13} aria-hidden="true" /> إعادة الاتصال…</Badge>}
-        {live.quality === 'poor' && phase === 'connected' && <Badge tone="warning">اتصالك ضعيف — جرّب توفير البيانات</Badge>}
+        {live.quality === 'poor' && phase === 'connected' && <Badge tone="warning">{screen.mobile ? 'اتصال ضعيف' : 'اتصالك ضعيف — جرّب توفير البيانات'}</Badge>}
         <span className={l.grow} />
-        <Segmented label="طريقة العرض" value={layout} onChange={setLayout} options={[
-          { value: 'grid', label: 'شبكة' }, { value: 'speaker', label: 'المتحدث' },
-          ...(recitation ? [{ value: 'recitation', label: 'التسميع' }] : []),
-        ]} />
+        {screen.mobile ? panel && talking && <span className={l.talking}><Volume2 size={14} aria-hidden="true" />{talking}</span> : layouts}
       </header>
       {live.audioBlocked && (
         <button type="button" className={l.audioUnlock} onClick={() => room?.startAudio().then(() => live.setAudioBlocked(false))}><Volume2 size={18} aria-hidden="true" />اضغط لتشغيل صوت الاجتماع</button>
@@ -207,11 +250,18 @@ export default function LiveRoomPage() {
         <RoomStage participants={participants} layout={layout} speakers={live.speakers} state={state} quality={live.quality} />
       </main>
       {panel && state && (
-        <aside className={l.panel} aria-label={panels.find((x) => x[0] === panel)?.[2]}>
-          <header><strong>{panels.find((x) => x[0] === panel)?.[2]}</strong><IconButton icon={X} small label="إغلاق اللوحة" onClick={() => setPanel(null)} /></header>
+        <aside className={l.panel} aria-label={panelInfo?.[2]}>
+          <header>
+            <span className={l.panelTitle}>
+              <strong>{panelInfo?.[2]}</strong>
+              {panel === 'quran' && <small>{ref?.surah ? `المعلم عند: ${surahName(ref.surah)} — آية ${ar(ref.ayah || 1)}` : moderator ? 'اضغط على آية لتظهر للجميع' : 'سيظهر موضع المعلم هنا'}</small>}
+            </span>
+            {panel === 'quran' && ref?.surah && !moderator && <button type="button" className={l.follow} onClick={() => setFollowKey((n) => n + 1)}>موضع المعلم</button>}
+            <IconButton icon={X} label="إغلاق اللوحة" onClick={() => setPanel(null)} />
+          </header>
           {panel === 'people' && <ParticipantsPanel participants={participants} state={state} moderator={moderator} isHost={state.me.host} mod={mod} />}
           {panel === 'chat' && <ChatPanel meetingId={meetingId} chat={live.chat} state={state} moderator={moderator} mod={mod} me={local?.identity || me} />}
-          {panel === 'quran' && <QuranPanel state={state} moderator={moderator} mod={mod} />}
+          {panel === 'quran' && <QuranPanel key={followKey} state={state} moderator={moderator} mod={mod} />}
           {panel === 'queue' && <QueuePanel state={state} moderator={moderator} mod={mod} canRecord={canRecord} onRecord={() => setSheet('record')} />}
           {moderator && panel === 'people' && (
             <div className={l.panelFoot}>
@@ -222,20 +272,23 @@ export default function LiveRoomPage() {
         </aside>
       )}
       <footer className={l.controls}>
-        <CtrlBtn icon={micOn ? Mic : MicOff} label={micOn ? 'كتم' : 'تحدث'} on={micOn} disabled={!sources.includes('microphone')} hint={sources.includes('microphone') ? undefined : 'التحدث بإذن المعلم — ارفع يدك'} onClick={() => toggle('mic')} />
-        {sources.includes('camera') && <CtrlBtn icon={camOn ? Camera : CameraOff} label="الكاميرا" on={camOn} onClick={() => toggle('cam')} />}
-        {sources.includes('screen_share') && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && <CtrlBtn icon={MonitorUp} label="مشاركة الشاشة" on={screenOn} onClick={() => toggle('screen')} />}
-        {!moderator && <CtrlBtn icon={Hand} label={state?.me?.handRaised ? 'إنزال اليد' : 'رفع اليد'} on={state?.me?.handRaised} onClick={onHand} />}
-        {panels.map(([key, Icon, label, badge]) => <CtrlBtn key={key} icon={Icon} label={label} on={panel === key} badge={badge} onClick={() => setPanel(panel === key ? null : key)} />)}
-        <CtrlBtn icon={WifiOff} label="توفير البيانات" on={dataSaver} onClick={() => { live.applyDataSaver(!dataSaver); setDataSaver(!dataSaver); }} />
-        <span className={l.grow} />
-        <CtrlBtn icon={LogOut} label="مغادرة" onClick={onLeave} />
-        {moderator && <CtrlBtn icon={PhoneOff} label="إنهاء للجميع" danger onClick={onEnd} />}
+        <div className={l.dock}>
+          {shown.map(button)}
+          {hidden.length > 0 && <CtrlBtn icon={MoreHorizontal} label="المزيد" badge={hidden.reduce((n, x) => n + (x.badge || 0), 0)} onClick={() => setMore(true)} />}
+          <CtrlBtn icon={moderator && !screen.mobile ? LogOut : PhoneOff} label="مغادرة" danger={!moderator || screen.mobile} onClick={onLeave} />
+          {moderator && !screen.mobile && <CtrlBtn icon={PhoneOff} label="إنهاء للجميع" danger onClick={onEnd} />}
+        </div>
       </footer>
+      {more && (
+        <Sheet title="المزيد" onClose={() => setMore(false)}>
+          <div className={l.moreGrid}>{hidden.map(button)}</div>
+          <div className={l.moreLayout}><strong>طريقة العرض</strong>{layouts}</div>
+          {moderator && <Btn block variant="danger" icon={PhoneOff} onClick={act(onEnd)}>إنهاء البث للجميع</Btn>}
+        </Sheet>
+      )}
       <RemoteAudio room={room} tick={tick} />
       {sheet === 'attendance' && <AttendanceSheet meetingId={meetingId} onClose={() => setSheet(null)} />}
       {sheet === 'record' && meeting.session && <RecordSheet sessionId={meeting.session} studentIds={state?.currentReciter?.students} onClose={() => setSheet(null)} />}
     </div>
   );
 }
-

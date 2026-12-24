@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, CalendarPlus, Clock, Info, Radio, RefreshCw, Search, Users, Video, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CalendarPlus, ChevronLeft, Info, Radio, RefreshCw, Search, UserRound, Users, X } from 'lucide-react';
 import { getUserRole, listStudents } from '../../../services/api.js';
 import { cancelMeeting, createMeeting, listMeetings, searchInvitees, startMeeting } from '../../../services/liveApi.js';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import Select from '../../../components/ui/Select.jsx';
+import Calendar, { TimePicker } from '../../../components/ui/Calendar.jsx';
 import { Btn, ChipToggle, Field, Input, Segmented, Sheet, Stepper, Switch, TextArea } from '../../../components/ui/Controls.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { Empty, Skeleton } from '../education/shared.jsx';
 import { usePaged, useHalaqas } from '../education/eduUtils.js';
 import LiveUsage from './LiveUsage.jsx';
-import { END_REASON, STATUS, TYPE, ar, localInput, startsSoon, typesFor, when } from './liveUtils.js';
+import { END_REASON, STATUS, TYPE, addDays, ar, dayKey, dayNumber, dayTitle, monthShort, nextSlot, startsSoon, timeOnly, typesFor, untilText, weekdayShort } from './liveUtils.js';
 import s from '../education/EducationV2Page.module.css';
 import l from './live.module.css';
 
@@ -59,10 +60,12 @@ function StaffPicker({ value, onChange }) {
 function CreateSheet({ role, halaqas, onClose, onDone }) {
   const { toast } = useDialogs();
   const types = typesFor(role);
-  const [f, setF] = useState({ title: '', description: '', type: types[0], halaqa: halaqas.length === 1 ? halaqas[0]._id : '', at: localInput(), durationMin: 60, repeatWeeks: 1, students: [], staff: [], audienceRoles: ['teacher'], waitingRoom: types[0] === 'temporary', allowParents: ['halaqa', 'recitation_individual'].includes(types[0]), studentVideo: false, chat: true, restricted: true });
+  const [f, setF] = useState({ title: '', description: '', type: types[0], halaqa: halaqas.length === 1 ? halaqas[0]._id : '', ...nextSlot(), durationMin: 60, repeatWeeks: 1, students: [], staff: [], audienceRoles: ['teacher'], waitingRoom: types[0] === 'temporary', allowParents: ['halaqa', 'recitation_individual'].includes(types[0]), studentVideo: false, chat: true, restricted: true });
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
   const students = useStudents(f.halaqa);
   const [busy, setBusy] = useState(false);
+  const [calendar, setCalendar] = useState(false);
+  const today = nextSlot().day;
   const needsHalaqa = ['halaqa', 'recitation_individual', 'recitation_group'].includes(f.type);
   const needsStudents = f.type.startsWith('recitation');
   const family = needsHalaqa;
@@ -71,11 +74,13 @@ function CreateSheet({ role, halaqas, onClose, onDone }) {
     if (needsHalaqa && !f.halaqa) { toast('اختر الحلقة', 'error'); return; }
     if (needsStudents && !f.students.length) { toast('اختر الطالب أو الطلاب', 'error'); return; }
     if (f.type === 'recitation_individual' && f.students.length > 1) { toast('التسميع الفردي لطالب واحد — اختر «تسميع جماعي» لأكثر من طالب', 'error'); return; }
+    const at = new Date(`${f.day}T${f.time}`);
+    if (at < Date.now() - 5 * 60000) { toast('الوقت ده عدّى. اختار ميعاد جاي', 'error'); return; }
     setBusy(true);
     try {
       const body = {
         title: f.title.trim(), description: f.description.trim() || undefined, type: f.type,
-        scheduledStart: new Date(f.at).toISOString(), durationMin: f.durationMin, repeatWeeks: f.repeatWeeks,
+        scheduledStart: at.toISOString(), durationMin: f.durationMin, repeatWeeks: f.repeatWeeks,
         halaqa: needsHalaqa ? f.halaqa : undefined,
         invitedStudents: needsStudents || (f.type === 'temporary' && f.students.length) ? f.students : [],
         invitedUsers: f.staff.map((u) => u._id), audienceRoles: f.type === 'staff' ? f.audienceRoles : [],
@@ -126,8 +131,18 @@ function CreateSheet({ role, halaqas, onClose, onDone }) {
       {['staff', 'temporary', 'halaqa', 'recitation_group'].includes(f.type) && (
         <Field label={f.type === 'staff' || f.type === 'temporary' ? 'مدعوون من الطاقم' : 'مساعدون من الطاقم (اختياري)'}><StaffPicker value={f.staff} onChange={(v) => set({ staff: v })} /></Field>
       )}
+      <section className={l.whenBox} aria-label="الموعد">
+        <Field label="اليوم">
+          <div className={l.dayPicks}>
+            {[[today, 'النهارده'], [addDays(today, 1), 'بكرة']].map(([day, text]) => <button key={day} type="button" aria-pressed={f.day === day} onClick={() => { set({ day }); setCalendar(false); }}>{text}</button>)}
+            <button type="button" aria-expanded={calendar} aria-pressed={f.day !== today && f.day !== addDays(today, 1)} onClick={() => setCalendar(!calendar)}><CalendarDays size={17} aria-hidden="true" />{f.day !== today && f.day !== addDays(today, 1) ? dayTitle(f.day) : 'يوم تاني'}</button>
+          </div>
+        </Field>
+        {calendar && <Calendar value={f.day} today={today} min={today} max={addDays(today, 179)} onChange={(day) => { set({ day }); setCalendar(false); }} />}
+        <Field label="الساعة"><TimePicker value={f.time} onChange={(time) => set({ time })} /></Field>
+        <p className={l.whenSummary}><CalendarPlus size={17} aria-hidden="true" />{dayTitle(f.day)}، الساعة {new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit' }).format(new Date(`${f.day}T${f.time}`))}</p>
+      </section>
       <div className={l.formGrid}>
-        <Field label="الموعد" htmlFor="live-at"><Input id="live-at" type="datetime-local" value={f.at} onChange={(e) => set({ at: e.target.value })} /></Field>
         <Field label="المدة (دقيقة)"><Stepper label="المدة بالدقائق" value={f.durationMin} min={5} max={360} step={5} onChange={(v) => set({ durationMin: v })} /></Field>
         <Field label="تكرار أسبوعي" help="عدد المواعيد بنفس اليوم والساعة"><Stepper label="عدد الأسابيع" value={f.repeatWeeks} min={1} max={12} onChange={(v) => set({ repeatWeeks: v })} /></Field>
       </div>
@@ -147,24 +162,63 @@ function CreateSheet({ role, halaqas, onClose, onDone }) {
 function MeetingRow({ m, onStart, onCancel }) {
   const [label, tone] = STATUS[m.status] || STATUS.scheduled;
   const live = m.status === 'live';
+  const soon = m.status === 'scheduled' ? untilText(m.scheduledStart) : '';
+  const moderator = m.status === 'scheduled' && m.me?.moderator;
   return (
-    <li className={l.meeting} data-live={live || undefined}>
+    <li className={l.meeting} data-live={live || undefined} data-off={['ended', 'cancelled'].includes(m.status) || undefined}>
       <Link to={`/dashboard/live/${m._id}`} className={l.meetingMain}>
-        <span className={`${s.rowIcon} ${live ? s.on : ''}`}>{live ? <Radio size={20} aria-hidden="true" /> : <Video size={20} aria-hidden="true" />}</span>
-        <span className={s.rowMain}>
-          <span className={s.rowTitle}><strong>{m.title}</strong><Badge tone={tone}>{label}</Badge><Badge tone="neutral">{TYPE[m.type]}</Badge></span>
-          <span className={s.meta}><Clock size={13} aria-hidden="true" /> {when(m.scheduledStart)} · {ar(m.durationMin)} دقيقة{m.halaqa?.name ? ` · ${m.halaqa.name}` : ''}{m.host?.name ? ` · ${m.host.name}` : ''}</span>
-          {m.endReason && <span className={s.meta}>{END_REASON[m.endReason]}</span>}
-          {m.me?.label && !m.me.moderator && <span className={s.meta}>تدخل بصفة: {m.me.label}</span>}
+        <span className={l.timeBox}><strong>{timeOnly(m.scheduledStart)}</strong><small>{ar(m.durationMin)} دقيقة</small></span>
+        <span className={l.meetingText}>
+          <strong>{m.title}</strong>
+          <span className={l.meetingTags}>
+            {live ? <span className={l.livePill}><i aria-hidden="true" />مباشر الآن</span> : m.status !== 'scheduled' && <Badge tone={tone}>{label}</Badge>}
+            {soon && <Badge tone={soon === 'فات ميعاده' ? 'warning' : 'success'}>{soon}</Badge>}
+            <Badge tone="neutral">{TYPE[m.type]}</Badge>
+          </span>
+          <small>
+            {m.host?.name && <><UserRound size={14} aria-hidden="true" />{m.host.name}</>}
+            {m.halaqa?.name && m.halaqa.name !== m.title && ` · ${m.halaqa.name}`}
+            {m.endReason && ` · ${END_REASON[m.endReason]}`}
+            {m.me?.label && !m.me.moderator && ` · تدخل بصفة: ${m.me.label}`}
+          </small>
         </span>
+        <ChevronLeft className={l.chevron} size={20} aria-hidden="true" />
       </Link>
-      <div className={l.meetingActions}>
-        {live && m.me?.canJoin && <Btn as={Link} to={`/dashboard/live/${m._id}`} icon={Radio}>انضم الآن</Btn>}
-        {m.status === 'scheduled' && m.me?.moderator && <Btn variant={startsSoon(m) ? 'primary' : 'soft'} onClick={() => onStart(m)}>ابدأ الآن</Btn>}
-        {m.status === 'scheduled' && m.me?.moderator && <Btn variant="outline" onClick={() => onCancel(m)}>إلغاء</Btn>}
-      </div>
+      {(moderator || (live && m.me?.canJoin)) && (
+        <div className={l.meetingActions}>
+          {live && m.me?.canJoin && <Btn as={Link} to={`/dashboard/live/${m._id}`} icon={Radio}>انضم الآن</Btn>}
+          {moderator && <Btn variant={startsSoon(m) ? 'primary' : 'soft'} icon={Radio} onClick={() => onStart(m)}>ابدأ الآن</Btn>}
+          {moderator && <Btn variant="outline" onClick={() => onCancel(m)}>إلغاء</Btn>}
+        </div>
+      )}
     </li>
   );
+}
+
+// شريط الأيام: أسبوعان قادمان بعدد المواعيد، وأي يوم آخر من التقويم
+function DayStrip({ value, onChange, counts, onCalendar }) {
+  const now = dayKey();
+  const days = Array.from({ length: 14 }, (_, i) => addDays(now, i));
+  return (
+    <div className={l.dayStrip} role="group" aria-label="اختيار اليوم">
+      <button type="button" className={l.dayAll} aria-pressed={!value} onClick={() => onChange('')}>كل المواعيد</button>
+      {days.map((day, i) => (
+        <button key={day} type="button" aria-pressed={value === day} onClick={() => onChange(value === day ? '' : day)} aria-label={`${dayTitle(day)}${counts?.[day] ? ` — ${ar(counts[day])} مواعيد` : ''}`}>
+          <small>{i === 0 ? 'النهارده' : i === 1 ? 'بكرة' : weekdayShort(day)}</small>
+          <strong>{dayNumber(day)}</strong>
+          <em>{counts?.[day] ? ar(counts[day]) : monthShort(day)}</em>
+        </button>
+      ))}
+      <button type="button" className={l.dayAll} onClick={onCalendar}><CalendarDays size={18} aria-hidden="true" />تاريخ تاني</button>
+    </div>
+  );
+}
+
+// تجميع حسب اليوم مع الحفاظ على ترتيب الخادم
+function groupByDay(items) {
+  const groups = new Map();
+  items.forEach((m) => { const k = dayKey(m.scheduledStart); groups.set(k, [...(groups.get(k) || []), m]); });
+  return [...groups];
 }
 
 // لوحة WAED Live: المباشر الآن، القادم، السجل — كل دور يرى ما يخصه فقط (يحدده الخادم)
@@ -177,10 +231,12 @@ export default function LivePage() {
   const [tab, setTab] = useState('upcoming');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
+  const [day, setDay] = useState('');
+  const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(false);
   const [meta, setMeta] = useState({});
   const fetcher = useCallback(async (p) => { const r = await listMeetings(p); setMeta(r.meta); return r; }, []);
-  const params = useMemo(() => ({ tab, ...(q.trim() ? { q: q.trim() } : {}), ...(type ? { type } : {}) }), [tab, q, type]);
+  const params = useMemo(() => ({ tab, days: 1, ...(day && tab !== 'live' ? { day } : {}), ...(q.trim() ? { q: q.trim() } : {}), ...(type ? { type } : {}) }), [tab, q, type, day]);
   const list = usePaged(fetcher, params);
   // تحديث هادئ كل دقيقة (حالة المباشر والمواعيد)
   useEffect(() => { const t = setInterval(() => list.reload(), 60 * 1000); return () => clearInterval(t); }, [list]);
@@ -225,9 +281,11 @@ export default function LivePage() {
       {meta.mediaConfigured === false && staff && (
         <p className={s.note}><AlertTriangle size={16} aria-hidden="true" />خادم البث غير مهيأ على هذا الخادم بعد. يمكنك الجدولة، لكن بدء الاجتماعات يتطلب تفعيل خدمة البث من الإدارة.</p>
       )}
-      {role === 'admin' && <LiveUsage />}
+      {tab !== 'live' && meta.liveCount > 0 && (
+        <button type="button" className={l.liveNow} onClick={() => setTab('live')}><i aria-hidden="true" /><strong>{meta.liveCount === 1 ? 'فيه بث شغال دلوقتي' : `فيه ${ar(meta.liveCount)} بث شغالين دلوقتي`}</strong><span>اعرض<ChevronLeft size={18} aria-hidden="true" /></span></button>
+      )}
       <div className={l.toolbar}>
-        <Segmented label="عرض" value={tab} onChange={setTab} options={[
+        <Segmented label="عرض" value={tab} onChange={(v) => { setTab(v); setDay(''); }} options={[
           { value: 'live', label: meta.liveCount ? `مباشر الآن (${ar(meta.liveCount)})` : 'مباشر الآن' },
           { value: 'upcoming', label: 'القادمة' },
           { value: 'history', label: 'السابقة' },
@@ -240,20 +298,34 @@ export default function LivePage() {
           <option value="">كل الأنواع</option>
           {Object.entries(TYPE).filter(([k]) => staff || k !== 'staff').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
+        {tab === 'history' && <Btn variant="outline" icon={CalendarDays} onClick={() => setPicking(true)}>{day ? dayTitle(day) : 'اختيار تاريخ'}</Btn>}
       </div>
+      {tab === 'upcoming' && <DayStrip value={day} onChange={setDay} counts={meta.days} onCalendar={() => setPicking(true)} />}
+      {day && tab !== 'live' && <p className={l.dayPicked}><strong>{dayTitle(day)}</strong><button type="button" onClick={() => setDay('')}><X size={15} aria-hidden="true" />كل الأيام</button></p>}
       {list.loading ? <Skeleton /> : list.error ? (
         <div className={s.errorState} role="alert"><AlertTriangle size={24} aria-hidden="true" /><strong>تعذر تحميل الاجتماعات</strong><p>{list.error}</p><Btn icon={RefreshCw} onClick={list.reload}>إعادة المحاولة</Btn></div>
       ) : !list.items.length ? (
-        <Empty icon={tab === 'live' ? Radio : Users} title={tab === 'live' ? 'لا يوجد بث مباشر الآن' : tab === 'upcoming' ? 'لا توجد اجتماعات قادمة' : 'لا يوجد سجل بعد'} action={staff && tab !== 'history' ? <Btn variant="soft" onClick={() => setOpen(true)}>جدولة اجتماع</Btn> : null}>
+        <Empty icon={tab === 'live' ? Radio : Users} title={tab === 'live' ? 'لا يوجد بث مباشر الآن' : day ? 'مفيش مواعيد في اليوم ده' : tab === 'upcoming' ? 'لا توجد اجتماعات قادمة' : 'لا يوجد سجل بعد'} action={staff && tab !== 'history' ? <Btn variant="soft" onClick={() => setOpen(true)}>جدولة اجتماع</Btn> : null}>
           {staff ? 'جدول حلقة مباشرة أو تسميعًا أو اجتماعًا للطاقم، أو ابدأ بثًا من صفحة الجلسة.' : 'عندما يجدول المعلم جلسة مباشرة سيصلك إشعار وتظهر هنا.'}
         </Empty>
       ) : (
         <>
-          <ul className={s.list}>{list.items.map((m) => <MeetingRow key={m._id} m={m} onStart={onStart} onCancel={onCancel} />)}</ul>
+          {groupByDay(list.items).map(([key, items]) => (
+            <section key={key} className={l.dayGroup}>
+              {!(day && tab !== 'live') && <h2>{dayTitle(key)}</h2>}
+              <ul>{items.map((m) => <MeetingRow key={m._id} m={m} onStart={onStart} onCancel={onCancel} />)}</ul>
+            </section>
+          ))}
           {list.hasMore && <Btn variant="outline" onClick={list.loadMore} disabled={list.more}>{list.more ? 'جاري التحميل…' : 'عرض المزيد'}</Btn>}
         </>
       )}
-      {open && <CreateSheet role={role} halaqas={halaqas} onClose={() => setOpen(false)} onDone={(m) => { setOpen(false); setTab('upcoming'); list.reload(); if (m?._id && startsSoon(m)) navigate(`/dashboard/live/${m._id}`); }} />}
+      {role === 'admin' && <LiveUsage />}
+      {picking && (
+        <Sheet title="اختيار التاريخ" subtitle={tab === 'history' ? 'اعرض اجتماعات يوم سابق' : 'النقطة الصفراء = يوم فيه مواعيد'} onClose={() => setPicking(false)}>
+          <div className={l.pickBox}><Calendar value={day} today={dayKey()} counts={tab === 'history' ? {} : meta.days} {...(tab === 'history' ? { max: dayKey() } : { min: dayKey(), max: addDays(dayKey(), 180) })} onChange={(d) => { setDay(d); setPicking(false); }} /></div>
+        </Sheet>
+      )}
+      {open && <CreateSheet role={role} halaqas={halaqas} onClose={() => setOpen(false)} onDone={(m) => { setOpen(false); setTab('upcoming'); setDay(''); list.reload(); if (m?._id && startsSoon(m)) navigate(`/dashboard/live/${m._id}`); }} />}
     </div>
   );
 }

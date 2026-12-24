@@ -21,12 +21,35 @@ export const when = (d) => (d ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Af
 export const timeOnly = (d) => (d ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(new Date(d)) : '—');
 export const minutes = (sec) => `${ar(Math.round((sec || 0) / 60))} دقيقة`;
 
-// قيمة datetime-local بتوقيت الجهاز
-export function localInput(date = new Date(Date.now() + 15 * 60 * 1000)) {
-  const d = new Date(date);
-  d.setSeconds(0, 0);
-  const pad = (x) => String(x).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const pad = (x) => String(x).padStart(2, '0');
+// الأيام بتوقيت المركز (القاهرة) بصيغة YYYY-MM-DD
+export const dayKey = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+export const addDays = (day, n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dayFormat = (options) => { const f = new Intl.DateTimeFormat('ar-EG', { timeZone: 'UTC', ...options }); return (day) => f.format(new Date(`${day}T12:00:00Z`)); };
+export const weekdayShort = dayFormat({ weekday: 'long' });
+export const dayNumber = dayFormat({ day: 'numeric' });
+export const monthShort = dayFormat({ month: 'short' });
+const longDay = dayFormat({ weekday: 'long', day: 'numeric', month: 'long' });
+export function dayTitle(day) {
+  const now = dayKey();
+  if (day === now) return `النهارده — ${longDay(day)}`;
+  if (day === addDays(now, 1)) return `بكرة — ${longDay(day)}`;
+  if (day === addDays(now, -1)) return `امبارح — ${longDay(day)}`;
+  return longDay(day);
+}
+// «بعد ٢٠ دقيقة» للمواعيد القريبة فقط
+export function untilText(date) {
+  const min = Math.round((new Date(date) - Date.now()) / 60000);
+  if (min < -1) return min > -360 ? 'فات ميعاده' : '';
+  if (min <= 1) return 'دلوقتي';
+  if (min < 60) return `بعد ${ar(min)} دقيقة`;
+  if (min < 6 * 60) return `بعد ${ar(Math.floor(min / 60))} س${min % 60 ? ` و${ar(min % 60)} د` : ''}`;
+  return '';
+}
+// اليوم والساعة (بتوقيت الجهاز) لموعد جديد: أقرب خمس دقائق بعد ربع ساعة
+export function nextSlot() {
+  const d = new Date(Math.ceil((Date.now() + 15 * 60000) / 300000) * 300000);
+  return { day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
 }
 
 // أنواع الاجتماعات المتاحة لكل دور (الخادم يتحقق مرة أخرى)

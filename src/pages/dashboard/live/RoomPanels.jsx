@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Hand, ListOrdered, Lock, MessageSquareOff, Mic, MicOff, MoreVertical, Send, SkipForward, Star, Trash2, Unlock, UserMinus, UserPlus, VideoOff, Video, X } from 'lucide-react';
 import { Btn, IconButton, Input } from '../../../components/ui/Controls.jsx';
 import MushafViewer from '../../../components/quran/MushafViewer.jsx';
-import { surahName } from '../../../utils/quran.js';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { sendChat } from '../../../services/liveApi.js';
 import { metaOf } from './useLiveRoom.js';
@@ -109,7 +108,7 @@ export function ChatPanel({ meetingId, chat, state, moderator, mod, me }) {
     setBusy(false);
   };
   return (
-    <div className={l.panelBody}>
+    <div className={`${l.panelBody} ${l.chatBody}`}>
       <p className={l.muted}>رسائل عامة لكل المشاركين، لا تُحفظ بعد انتهاء الاجتماع. لا توجد رسائل خاصة.</p>
       {moderator && <Btn variant="outline" icon={MessageSquareOff} onClick={() => mod({ action: off ? 'chat_on' : 'chat_off' })}>{off ? 'تشغيل الدردشة' : 'إيقاف الدردشة للطلاب'}</Btn>}
       <ul className={l.chat} aria-live="polite">
@@ -138,9 +137,8 @@ export function QuranPanel({ state, moderator, mod }) {
   const ref = state.reference;
   const focus = ref?.surah ? { surah: ref.surah, fromAyah: ref.ayah || 1, toAyah: ref.ayah || 1 } : null;
   return (
-    <div className={l.panelBody}>
-      <p className={l.muted}>{ref?.surah ? `الموضع الحالي: سورة ${surahName(ref.surah)} — الآية ${ar(ref.ayah || 1)}` : moderator ? 'اضغط على آية لتحديد موضع القراءة للجميع.' : 'سيظهر هنا موضع القراءة الذي يحدده المعلم.'}</p>
-      <MushafViewer compact page={ref?.page || 1} focus={focus} selectedAyah={ref?.surah ? { surah: ref.surah, ayah: ref.ayah || 1 } : null}
+    <div className={l.quranBody}>
+      <MushafViewer compact fill page={ref?.page || 1} focus={focus} selectedAyah={ref?.surah ? { surah: ref.surah, ayah: ref.ayah || 1 } : null}
         onAyahSelect={moderator ? ({ surah, ayah, page }) => mod({ action: 'reference', reference: { surah, ayah, page } }) : undefined} />
     </div>
   );
