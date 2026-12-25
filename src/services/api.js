@@ -260,6 +260,7 @@ export const assignBulkHomework = (id, body) => requestRaw(`/sessions/${id}/home
 export const checkHomework = (id, body) => request(`/homework/${id}`, withBody('PATCH', body));
 export const getStudentEducation = (id, params) => request(`/students/${id}/education${toQuery(params)}`);
 export const getStudentFollowUps = (id, params) => requestRaw(`/students/${id}/follow-ups${toQuery(params)}`);
+export const getMemorizationMap = (id) => request(`/students/${id}/memorization-map`);
 export const getHalaqaReport = (id, params) => request(`/analytics/halaqas/${id}${toQuery(params)}`);
 export const getStudentReport = (id, params) => request(`/analytics/students/${id}${toQuery(params)}`);
 
