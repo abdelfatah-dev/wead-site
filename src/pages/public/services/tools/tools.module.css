@@ -313,3 +313,15 @@
 }
 
 .listenMushaf { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 130px; }
+
+/* ===== التفسير ===== */
+.tafsir { display: grid; gap: 16px; align-items: start; }
+.tafsir > * { min-width: 0; }
+.tafsirLinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.tafsirLinks > * { flex: 1 1 140px; }
+.tafsirNote a { color: var(--color-teal); }
+@media (min-width: 900px) {
+  .tafsir { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
+  .tafsirPick { position: sticky; top: 90px; }
+  .tafsirNote { grid-column: 1 / -1; }
+}

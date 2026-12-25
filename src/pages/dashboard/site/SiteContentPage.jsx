@@ -40,7 +40,7 @@ function toDraft(c) {
       socials: { facebook: '', instagram: '', youtube: '', telegram: '', ...(c.contact?.socials || {}) },
     },
     join: { enabled: c.join?.enabled !== false, intro: c.join?.intro || '' },
-    services: { visible: c.services?.visible !== false, items: (c.services?.items?.length ? c.services.items : ['quran','listen','qibla','prayer','adhkar','hijri','khatma','tasbeeh'].map((key, order) => ({ key, visible: true, order }))).map((i) => ({ key: i.key, visible: i.visible !== false, order: i.order || 0 })) },
+    services: { visible: c.services?.visible !== false, items: (c.services?.items?.length ? c.services.items : ['quran','tafsir','listen','qibla','prayer','adhkar','hijri','khatma','tasbeeh'].map((key, order) => ({ key, visible: true, order }))).map((i) => ({ key: i.key, visible: i.visible !== false, order: i.order || 0 })) },
   };
 }
 
@@ -239,7 +239,7 @@ export default function SiteContentPage() {
             <Card title="الخدمات العامة" action={<Toggle checked={draft.services.visible} onChange={(v) => set('services', { visible: v })} label="ظاهرة في الموقع" />}>
               <p className={s.hint}>رتّب الخدمات وحدد ما يظهر للزوار دون التأثير على بيانات الحسابات.</p>
               <ItemList items={draft.services.items} onChange={(items) => set('services', { items: items.map((x, order) => ({ ...x, order })) })}
-                render={(item, patch) => <div className={s.formGrid}><strong>{{quran:'المصحف الإلكتروني',listen:'الاستماع للقرآن',qibla:'اتجاه القبلة',prayer:'مواقيت الصلاة',adhkar:'الأذكار',hijri:'التقويم الهجري',khatma:'خطة الختم',tasbeeh:'المسبحة الإلكترونية'}[item.key]}</strong><Toggle checked={item.visible} onChange={(visible) => patch({ visible })} label="ظاهرة" /></div>} />
+                render={(item, patch) => <div className={s.formGrid}><strong>{{quran:'المصحف الإلكتروني',tafsir:'تفسير القرآن',listen:'الاستماع للقرآن',qibla:'اتجاه القبلة',prayer:'مواقيت الصلاة',adhkar:'الأذكار',hijri:'التقويم الهجري',khatma:'خطة الختم',tasbeeh:'المسبحة الإلكترونية'}[item.key]}</strong><Toggle checked={item.visible} onChange={(visible) => patch({ visible })} label="ظاهرة" /></div>} />
             </Card>
           )}
 

@@ -61,7 +61,7 @@
 .cardGo { flex: none; align-self: center; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--tone); background: var(--tone-bg); opacity: .0; transform: translateX(6px); transition: opacity .2s, transform .2s; }
 .card:hover .cardGo, .card:focus-visible .cardGo { opacity: 1; transform: none; }
 
-.tone_quran, .tone_listen, .tone_khatma { --tone: var(--color-teal); --tone-bg: rgba(15, 121, 134, .1); }
+.tone_quran, .tone_tafsir, .tone_listen, .tone_khatma { --tone: var(--color-teal); --tone-bg: rgba(15, 121, 134, .1); }
 .tone_prayer, .tone_hijri { --tone: #9a6b00; --tone-bg: rgba(245, 184, 32, .16); }
 .tone_qibla { --tone: #2f6f5e; --tone-bg: rgba(47, 111, 94, .1); }
 .tone_adhkar, .tone_tasbeeh { --tone: #7a4b2a; --tone-bg: rgba(168, 105, 26, .1); }
