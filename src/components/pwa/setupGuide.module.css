@@ -1,0 +1,8 @@
+.wrap { display: grid; gap: 14px; font-size: 14.5px; line-height: 1.8; }
+.lead { margin: 0; }
+.step { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--color-border, #e3e6ea); border-radius: 14px; }
+.stepTitle { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
+.num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-teal); color: #fff; font-size: 14px; }
+.list { margin: 0; padding-inline-start: 22px; }
+.done { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--color-success); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

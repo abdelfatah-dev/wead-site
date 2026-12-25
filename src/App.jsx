@@ -58,6 +58,7 @@ import { pageTitle } from './utils/pageTitle.js';
 import { useLiveStatus } from './services/liveStatus.js';
 import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
 import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
+import SetupGuide from './components/pwa/SetupGuide.jsx';
 import { listenForPushNavigation } from './pwa/pushNavigation.js';
 
 function ProtectedRoute({ children }) {
@@ -170,6 +171,7 @@ export default function App() {
       <DialogProvider>
       <ConnectionBanner />
       <UpdateNotice />
+      <SetupGuide />
       <SessionEvents />
       <PushNavigation />
       <DocumentTitle />
