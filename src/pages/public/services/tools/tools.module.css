@@ -1,5 +1,5 @@
 /* أدوات الخدمات العامة — مبنية على عناصر تحكم واعد الموحدة */
-.stack { display: grid; gap: 16px; }
+.stack { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .split { display: grid; gap: 16px; align-items: start; }
 @media (min-width: 900px) {
   .split { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 20px; }
