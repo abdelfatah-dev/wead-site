@@ -6,6 +6,7 @@ import logo from '../../../assets/logo.png';
 import fajrBoys from '../../../assets/fajr-boys.webp';
 import fajrGirls from '../../../assets/fajr-girls.webp';
 import StudentPhoto from '../../../components/edu/StudentPhoto.jsx';
+import AutoCard from '../../../components/awards/cards/AutoCard.jsx';
 import RoomCardButton from '../../../components/awards/cards/RoomCardButton.jsx';
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { formatPortion } from '../../../utils/quran.js';
@@ -67,10 +68,24 @@ export function SessionReportCard({ report }) {
       </ul>
       {report.fajrHeroes?.length > 0 && (
         <section className={s.fajr}>
-          <strong><Sunrise size={16} aria-hidden="true" />أبطال الفجر النهارده</strong>
+          <strong><Sunrise size={16} aria-hidden="true" />{report.girls ? 'نجمات الفجر النهارده' : 'أبطال الفجر النهارده'}</strong>
           <p>{report.fajrHeroes.join('، ')}</p>
         </section>
       )}
+      {report.achievements?.length > 0 && (
+        <section className={s.khatm}>
+          <strong>🎉 مبارك الختم</strong>
+          {report.achievements.map((item) => (
+            <div key={`${item.student}-${item.title}`} className={s.khatmItem}>
+              <AutoCard mode="khatm" data={report} item={item}>
+                <p>{item.name} — {item.title}</p>
+              </AutoCard>
+              <RoomCardButton mode="khatm" data={report} item={item} label="أشكال تانية" />
+            </div>
+          ))}
+        </section>
+      )}
+      <RoomCardButton mode="report" data={report} label="صورة التقرير" />
     </article>
   );
 }
@@ -85,14 +100,16 @@ export function FirstAttendeesCard({ data }) {
           <small>حلقة {data.halaqa} · {formatDay(data.day)}</small>
         </div>
       </header>
-      <ul className={s.faces}>
-        {data.students.map((student) => (
-          <li key={student.id}>
-            <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={64} />
-            <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
-          </li>
-        ))}
-      </ul>
+      <AutoCard mode="first" data={data}>
+        <ul className={s.faces}>
+          {data.students.map((student) => (
+            <li key={student.id}>
+              <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={64} />
+              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+            </li>
+          ))}
+        </ul>
+      </AutoCard>
       <p className={s.cheer}>بارك الله فيكم، وصلتوا في الميعاد 👏</p>
       <RoomCardButton mode="first" data={data} />
     </article>
@@ -113,7 +130,10 @@ export function FajrCallCard({ data }) {
       {data.heroes?.length > 0 && (
         <section className={s.fajr}>
           <strong><Sunrise size={16} aria-hidden="true" />بارك الله في{girls ? 'كن' : 'كم'} ({data.heroes.length})</strong>
-          <p>{data.heroes.join('، ')}</p>
+          <AutoCard mode="fajr" data={data}>
+            <p>{data.heroes.join('، ')}</p>
+          </AutoCard>
+          <RoomCardButton mode="fajr" data={data} label="أشكال تانية" />
         </section>
       )}
     </article>
@@ -132,14 +152,16 @@ export function MonthKnightsCard({ data }) {
           <small>حلقة {data.halaqa}</small>
         </div>
       </header>
-      <ul className={s.faces}>
+      <div className={s.monthCards}>
         {data.students.map((student) => (
-          <li key={student.id}>
-            <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
-            <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
-          </li>
+          <AutoCard key={student.id} mode="month" data={data} student={student}>
+            <div className={s.monthFace}>
+              <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
+              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+            </div>
+          </AutoCard>
         ))}
-      </ul>
+      </div>
       <p className={s.cheer}>{girls ? 'مبارك يا نجمات، أداء متميز طول الشهر 🌟' : 'مبارك يا فرسان، أداء متميز طول الشهر 🌟'}</p>
       <RoomCardButton mode="month" data={data} />
     </article>
