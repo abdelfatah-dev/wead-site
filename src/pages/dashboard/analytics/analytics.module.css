@@ -29,3 +29,11 @@
 .mini { display: flex; flex-wrap: wrap; gap: 8px; }
 .mini span { display: inline-flex; gap: 6px; align-items: baseline; padding: 6px 12px; border-radius: 99px; background: var(--color-field-bg); font-size: 13px; color: var(--color-text-muted); }
 .mini strong { color: var(--color-teal-deep); font-size: 15px; }
+
+.compareHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sortBtn { all: unset; cursor: pointer; font-weight: 700; white-space: nowrap; }
+.sortBtn:focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; border-radius: 4px; }
+.good { color: var(--color-success, #1f8f5f); font-weight: 700; }
+.warn { color: #b7791f; font-weight: 700; }
+.bad { color: var(--color-danger, #c0392b); font-weight: 700; }
+.note { margin: 8px 0 0; color: var(--color-text-muted); font-size: 12.5px; }
