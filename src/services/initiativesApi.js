@@ -10,6 +10,8 @@ export const startInitiativeAttempt = (id, student) => request(`/initiatives/${i
 export const submitInitiativeEntry = (id, body) => requestRaw(`/initiatives/${id}/entries`, withBody('POST', body));
 export const getInitiativeMine = (id, student) => request(`/initiatives/${id}/me${toQuery({ student })}`);
 export const getInitiativeLeaderboard = (id, range) => request(`/initiatives/${id}/leaderboard${toQuery({ range })}`);
+export const postInitiativeBoard = (id, range) => request(`/initiatives/${id}/board`, withBody('POST', { range }));
+export const draftInitiativeAwards = (id, body) => request(`/initiatives/${id}/awards`, withBody('POST', body));
 export const listInitiativeEntries = (id, params) => request(`/initiatives/${id}/entries${toQuery(params)}`);
 export const reviewInitiativeEntry = (id, entryId, body) => request(`/initiatives/${id}/entries/${entryId}`, withBody('PATCH', body));
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, Plus, Sparkles, Sunrise } from 'lucide-react';
+import { BookOpen, CalendarDays, Clock, Moon, Plus, Sparkles, Sunrise } from 'lucide-react';
 import CoverArt from '../../../components/ui/CoverArt.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import Card from '../../../components/dashboard/Card.jsx';
@@ -17,7 +17,13 @@ import admin from '../AdminDirectoryPage.module.css';
 import fam from '../family/family.module.css';
 import s from './initiatives.module.css';
 
-const PRESETS = [['fajr', 'رجال الفجر', 'تسجيل يومي حتى 06:00 صباحًا بالصورة أو الصوت أو التأكيد الكتابي'], ['custom', 'مبادرة مخصصة', 'تبدأ من إعدادات فارغة وتضبطها بنفسك']];
+const PRESETS = [
+  ['fajr', 'رجال الفجر', 'تسجيل يومي حتى 06:00 صباحًا بالصورة أو الصوت أو التأكيد الكتابي'],
+  ['prayers', 'الصلوات الخمس', 'إقرار يومي إن الطالب صلّى الخمس صلوات، طول اليوم'],
+  ['wird', 'الورد اليومي', 'إقرار يومي بقراية الورد في البيت، مع تسجيل صوتي اختياري'],
+  ['custom', 'مبادرة مخصصة', 'تبدأ من إعدادات فارغة وتضبطها بنفسك'],
+];
+const PRESET_ICONS = { fajr: Sunrise, prayers: Moon, wird: BookOpen };
 
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
 
@@ -35,7 +41,7 @@ function CreateModal({ onClose }) {
     setSaving(true);
     try {
       const body = { startDay: form.startDay, endDay: form.endDay, halaqas: form.halaqas, status: 'draft' };
-      if (preset === 'fajr') body.preset = 'fajr';
+      if (preset !== 'custom') body.preset = preset;
       else Object.assign(body, { name: form.name.trim(), methods: ['declaration'] });
       const created = await createInitiative(body);
       toast('تم إنشاء المبادرة كمسودة. راجع الإعدادات ثم فعّلها.');
@@ -51,7 +57,7 @@ function CreateModal({ onClose }) {
         <div className={s.methods}>
           {PRESETS.map(([key, label, hint]) => (
             <button key={key} type="button" className={`${s.method} ${preset === key ? s.chipOn : ''}`} aria-pressed={preset === key} onClick={() => setPreset(key)}>
-              {key === 'fajr' ? <Sunrise size={24} aria-hidden="true" /> : <Plus size={24} aria-hidden="true" />}{label}<small>{hint}</small>
+              {(() => { const Icon = PRESET_ICONS[key] || Plus; return <Icon size={24} aria-hidden="true" />; })()}{label}<small>{hint}</small>
             </button>
           ))}
         </div>
@@ -97,8 +103,8 @@ export default function InitiativesPage() {
             const [label, tone] = INITIATIVE_STATUS[item.status] || [];
             return (
               <Link key={item.id} to={`/dashboard/initiatives/${item.id}`} className={s.initCard}>
-                <CoverArt seed={item.preset || item.id} tone={item.preset === 'fajr' ? 2 : undefined} icon={item.preset === 'fajr' ? Sunrise : Sparkles} className={s.cover} height={92} />
-                <h3>{item.preset === 'fajr' && <Sunrise size={19} aria-hidden="true" />}{item.name}</h3>
+                <CoverArt seed={item.preset || item.id} tone={item.preset === 'fajr' ? 2 : undefined} icon={PRESET_ICONS[item.preset] || Sparkles} className={s.cover} height={92} />
+                <h3>{PRESET_ICONS[item.preset] && (() => { const Icon = PRESET_ICONS[item.preset]; return <Icon size={19} aria-hidden="true" />; })()}{item.name}</h3>
                 {item.description && <p>{item.description}</p>}
                 <div className={s.meta}>
                   <Badge tone={tone}>{label}</Badge>
