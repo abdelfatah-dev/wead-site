@@ -27,6 +27,7 @@ import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { sessionPdfModel } from '../../../utils/export/educationReports.js';
 import { getUserRole } from '../../../services/api.js';
 import ReviewPanel, { RevisionNote, ScoreChip } from './ReviewPanel.jsx';
+import KnightPanel from './KnightPanel.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 
@@ -283,6 +284,13 @@ export default function SessionPage() {
         )}
         {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
       </Card>
+
+      {data.knight && (
+        <KnightPanel
+          key={`${data.knight.status}|${data.knight.selected.join(',')}|${data.knight.suggested.join(',')}|${data.knight.minScore}`}
+          session={session} knight={data.knight} students={students} onChange={reload}
+        />
+      )}
 
       {done && <ReviewPanel sessionId={session._id} review={data.review} role={getUserRole()} canEdit={canEdit} onChange={(review) => setData({ ...data, review })} />}
 

@@ -1,0 +1,128 @@
+import { useMemo, useState } from 'react';
+import { Settings2, Trophy } from 'lucide-react';
+import Card from '../../../components/dashboard/Card.jsx';
+import Badge from '../../../components/dashboard/Badge.jsx';
+import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
+import { decideKnight } from '../../../services/api.js';
+import edu from '../../../components/edu/edu.module.css';
+import admin from '../AdminDirectoryPage.module.css';
+import k from './knight.module.css';
+
+const ATTENDED = ['present', 'late'];
+const num = (n) => Number(n).toLocaleString('ar-EG');
+
+// «فارس الحلقة»: المنصة بتقترح صاحب أعلى مجموع، والمعلم يأكد أو يغيّر أو يقول «مفيش النهارده».
+// الكارت بينزل غرفة الحلقة مع تقرير الجلسة (أو فورًا لو التقرير نزل خلاص).
+export default function KnightPanel({ session, knight, students, onChange }) {
+  const { toast } = useDialogs();
+  const candidates = useMemo(() => students
+    .filter((row) => ATTENDED.includes(row.record?.attendance) && Number.isFinite(row.daily?.total))
+    .sort((a, b) => b.daily.total - a.daily.total), [students]);
+  const initial = knight.status === 'confirmed' ? knight.selected : knight.suggested;
+  const [picked, setPicked] = useState(() => new Set(initial));
+  const [busy, setBusy] = useState('');
+  const [editMin, setEditMin] = useState(false);
+  const [min, setMin] = useState(knight.minScore ?? '');
+
+  if (!candidates.length && knight.status !== 'confirmed') return null;
+  const suggested = new Set(knight.suggested);
+  const done = session.status === 'completed';
+  const published = session.roomReport === 'published';
+
+  const toggle = (id) => {
+    const next = new Set(picked);
+    if (next.has(id)) next.delete(id);
+    else if (next.size < knight.limit) next.add(id);
+    else return toast(`أقصى عدد ${num(knight.limit)} طلاب`, 'error');
+    return setPicked(next);
+  };
+
+  const save = async (body, key) => {
+    setBusy(key);
+    try {
+      const result = await decideKnight(session._id, body);
+      toast(result.message);
+      onChange();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+    setBusy('');
+  };
+
+  const status = knight.status === 'confirmed'
+    ? <Badge tone="success">اتأكد</Badge>
+    : knight.status === 'skipped' ? <Badge tone="neutral">مفيش النهارده</Badge>
+      : knight.canDecide && <Badge tone="warning">مستني تأكيدك</Badge>;
+
+  const where = !done ? 'هينزل غرفة الحلقة مع تقرير الجلسة بعد ما تنهيها.'
+    : published ? 'التقرير نزل الغرفة، فالكارت هينزل أول ما تأكد (ولو غيّرته بيتحدث).'
+      : 'هينزل غرفة الحلقة مع التقرير بعد المراجعة.';
+
+  return (
+    <Card title={<span className={k.title}><Trophy size={18} aria-hidden="true" />فارس الحلقة</span>} action={status}>
+      <p className={k.hint}>
+        {knight.suggested.length
+          ? `المقترح: صاحب أعلى مجموع${knight.minScore ? ` (من ${num(knight.minScore)} لحد ${num(knight.max)})` : ''}. تقدر تغيّره قبل ما ينزل.`
+          : knight.minScore ? `مفيش حد وصل للحد الأدنى (${num(knight.minScore)} من ${num(knight.max)}). تقدر تختار بنفسك أو تقول «مفيش النهارده».`
+            : 'مفيش اقتراح واضح. اختار بنفسك أو قول «مفيش النهارده».'}
+      </p>
+
+      <ul className={k.list}>
+        {candidates.map((row) => {
+          const id = row.student._id;
+          return (
+            <li key={id}>
+              <label className={`${k.row} ${picked.has(id) ? k.on : ''}`}>
+                <input type="checkbox" checked={picked.has(id)} disabled={!knight.canDecide} onChange={() => toggle(id)} />
+                <span className={k.name}>{row.student.fullName}</span>
+                {suggested.has(id) && <span className={k.tag}>مقترح</span>}
+                <strong className={k.score}>{num(row.daily.total)}<small>/{num(knight.max)}</small></strong>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+
+      {knight.canDecide && (
+        <>
+          <p className={k.where}>{where}</p>
+          <div className={edu.row}>
+            <button type="button" className={admin.primaryButton} disabled={!picked.size || Boolean(busy)} onClick={() => save({ students: [...picked] }, 'confirm')}>
+              <Trophy size={15} aria-hidden="true" />{busy === 'confirm' ? 'جاري الحفظ…' : picked.size > 1 ? `أكّد الفرسان (${num(picked.size)})` : 'أكّد الفارس'}
+            </button>
+            <button type="button" className={admin.secondaryButton} disabled={Boolean(busy)} onClick={() => save({ skip: true }, 'skip')}>
+              {busy === 'skip' ? 'جاري الحفظ…' : 'مفيش فارس النهارده'}
+            </button>
+          </div>
+        </>
+      )}
+
+      {knight.canSetMin && (
+        <div className={k.settings}>
+          {!editMin ? (
+            <button type="button" className={k.link} onClick={() => setEditMin(true)}>
+              <Settings2 size={14} aria-hidden="true" />
+              {knight.minScore ? `إعداد الحلقة: الفارس من ${num(knight.minScore)} لحد ${num(knight.max)}` : 'إعداد الحلقة: أي مجموع (حدد حد أدنى)'}
+            </button>
+          ) : (
+            <div className={k.minForm}>
+              <label className={edu.fieldLabel}>
+                أقل مجموع علشان الطالب يتقترح فارس (من {num(knight.max)})
+                <input className={edu.input} type="number" inputMode="numeric" min={1} max={knight.max} value={min}
+                  placeholder="فاضي = أي مجموع" onChange={(event) => setMin(event.target.value)} />
+              </label>
+              <div className={edu.row}>
+                <button type="button" className={admin.primaryButton} disabled={Boolean(busy)}
+                  onClick={async () => { await save({ minScore: min === '' ? null : Number(min) }, 'min'); setEditMin(false); }}>
+                  {busy === 'min' ? 'جاري الحفظ…' : 'احفظ للحلقة'}
+                </button>
+                <button type="button" className={admin.secondaryButton} onClick={() => { setMin(knight.minScore ?? ''); setEditMin(false); }}>إلغاء</button>
+              </div>
+              <small className={k.hint}>مثلًا 45: اللي مجموعه تحت 45 مش هيتقترح فارس. الإعداد بيتطبق على كل جلسات الحلقة.</small>
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}

@@ -11,7 +11,7 @@ import s from '../awards.module.css';
 const STAFF = ['admin', 'supervisor', 'teacher'];
 
 // زرار «صمّم الكارت» على بطاقات غرفة الحلقة — للطاقم بس
-// mode: 'first' | 'month' | 'fajr' | 'report' | 'khatm' (item = الإنجاز)
+// mode: 'first' | 'month' | 'knight' | 'fajr' | 'report' | 'khatm' (item = الإنجاز)
 export default function RoomCardButton({ mode, data, item = null, label = 'صمّم الكارت' }) {
   const [open, setOpen] = useState(false);
   if (!STAFF.includes(getUserRole())) return null;
@@ -37,13 +37,13 @@ function RoomCardBody({ mode, data, item }) {
   const model = useMemo(() => roomModel(mode, data, { photos: photos || {}, student: person, item }), [mode, data, photos, person, item]);
   const shareAs = {
     title: roomTitle(mode, data, item),
-    student: { fullName: mode === 'month' ? (person?.name || '') : mode === 'khatm' ? (item?.name || '') : halaqaLabel(data.halaqa) },
+    student: { fullName: mode === 'month' || (mode === 'knight' && !data.girls) ? (person?.name || '') : mode === 'khatm' ? (item?.name || '') : halaqaLabel(data.halaqa) },
     halaqa: halaqaLabel(data.halaqa),
     period: { from: data.day || '' },
   };
   return (
     <div className={s.designer}>
-      {mode === 'month' && students.length > 1 && (
+      {(mode === 'month' || (mode === 'knight' && !data.girls)) && students.length > 1 && (
         <label className={s.label}>{data.girls ? 'النجمة' : 'الفارس'}
           <select className={s.input} value={pick} onChange={(e) => setPick(e.target.value)}>
             {students.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
