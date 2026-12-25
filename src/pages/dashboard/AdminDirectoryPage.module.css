@@ -128,3 +128,9 @@
 .checkRow input { width: 18px; height: 18px; margin-top: 2px; flex: 0 0 auto; }
 .checkRow strong { display: block; font-size: 13.5px; }
 .checkRow small { display: block; margin-top: 3px; color: var(--color-text-muted); font-size: 12px; }
+
+/* الموبايل: مساحة لمس كفاية (44px تقريبًا) للروابط والأزرار الصغيرة والـcheckbox */
+@media (pointer: coarse) {
+  .viewLink, .linkButton { min-height: 40px; padding: 0 8px; }
+  .selectCell input, .checkbox { width: 24px; height: 24px; }
+}
