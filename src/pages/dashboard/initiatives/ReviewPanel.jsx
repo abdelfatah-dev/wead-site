@@ -11,6 +11,7 @@ import { ENTRY_STATUS, FLAG_LABELS, METHOD_LABELS, shortDay, timeText } from './
 import admin from '../AdminDirectoryPage.module.css';
 import s from './initiatives.module.css';
 import { FAJR_PLACE_LABELS } from '../../../utils/education.js';
+import Loader from '../../../components/ui/Loader.jsx';
 
 const FILTERS = [['review', 'تحتاج مراجعة'], ['rejected', 'غير معتمدة'], ['approved', 'معتمدة'], ['all', 'الكل']];
 
@@ -28,7 +29,7 @@ function ProofModal({ initiativeId, entry, onClose }) {
     <Modal title={`إثبات ${entry.student.name} — ${shortDay(entry.day)}`} onClose={onClose} size="sm">
       <div className={s.proof}>
         {state.error && <p className={admin.formError}>{state.error}</p>}
-        {!state.url && !state.error && <p>جاري التحميل…</p>}
+        {!state.url && !state.error && <Loader />}
         {state.url && (entry.media.kind === 'image' ? <img src={state.url} alt="صورة المشاركة" /> : <audio src={state.url} controls />)}
       </div>
     </Modal>

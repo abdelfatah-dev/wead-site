@@ -31,7 +31,7 @@ function CreateModal({ onClose }) {
   const navigate = useNavigate();
   const { toast } = useDialogs();
   const [preset, setPreset] = useState('fajr');
-  const [form, setForm] = useState(() => ({ name: '', startDay: todayIso(), endDay: '', halaqas: [] }));
+  const [form, setForm] = useState(() => ({ name: '', startDay: todayIso(), endDay: '', halaqas: [], publicJoin: false }));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setError(''); };
@@ -40,7 +40,7 @@ function CreateModal({ onClose }) {
     if (!form.startDay || !form.endDay) { setError('حدد تاريخ البداية والنهاية.'); return; }
     setSaving(true);
     try {
-      const body = { startDay: form.startDay, endDay: form.endDay, halaqas: form.halaqas, status: 'draft' };
+      const body = { startDay: form.startDay, endDay: form.endDay, halaqas: form.halaqas, publicJoin: form.publicJoin, status: 'draft' };
       if (preset !== 'custom') body.preset = preset;
       else Object.assign(body, { name: form.name.trim(), methods: ['declaration'] });
       const created = await createInitiative(body);
@@ -65,6 +65,7 @@ function CreateModal({ onClose }) {
           {preset === 'custom' && <label className={`${admin.field} ${admin.full}`}>اسم المبادرة<input value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} /></label>}
           <label className={admin.field}>تاريخ البداية<input type="date" value={form.startDay} onChange={(e) => set({ startDay: e.target.value })} /></label>
           <label className={admin.field}>تاريخ النهاية<input type="date" value={form.endDay} min={form.startDay} onChange={(e) => set({ endDay: e.target.value })} /></label>
+          <label className={`${s.check} ${admin.full}`}><input type="checkbox" checked={form.publicJoin} onChange={(e) => set({ publicJoin: e.target.checked })} /><span>مفتوحة للجميع: يشارك فيها أي زائر للموقع بدون حساب (اختيار الحلقات يصبح اختياريًا)</span></label>
           <div className={`${admin.field} ${admin.full}`}>الحلقات المشاركة<HalaqaPicker value={form.halaqas} onChange={(halaqas) => set({ halaqas })} /></div>
         </div>
         {error && <p className={admin.formError} role="alert">{error}</p>}

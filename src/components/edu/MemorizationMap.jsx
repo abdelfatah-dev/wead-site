@@ -5,6 +5,7 @@ import { getMemorizationMap } from '../../services/api.js';
 import { useLoader } from '../../hooks/useLoader.js';
 import { formatDay } from '../../utils/education.js';
 import m from './memorizationMap.module.css';
+import Loader from '../ui/Loader.jsx';
 
 const pct = (done, total) => (total ? Math.round((done / total) * 100) : 0);
 const num = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -16,7 +17,7 @@ const JUZ_LABEL = { 30: 'عمّ', 29: 'تبارك', 28: 'قد سمع' };
 export default function MemorizationMap({ studentId }) {
   const { data, error, loading } = useLoader(() => getMemorizationMap(studentId), [studentId]);
   const [open, setOpen] = useState(null);
-  if (loading && !data) return <Card title="خريطة الحفظ"><p className={m.muted}>جاري التحميل…</p></Card>;
+  if (loading && !data) return <Card title="خريطة الحفظ"><Loader /></Card>;
   if (error || !data) return null;
   const total = pct(data.memorizedAyahs, data.totalAyahs);
   const surahsOf = (juz) => data.surahs.filter((s) => s.juz <= juz && (s.juzEnd || s.juz) >= juz);

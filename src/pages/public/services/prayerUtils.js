@@ -1,17 +1,22 @@
 import { PrayTime } from 'praytime';
-import { CITIES } from './serviceData.js';
+import { placeOf } from './places.js';
+import { read } from './storage.js';
 
-// نفس حساب PrayTime المعتمد في الخدمة؛ format('x') يعيد الطوابع الزمنية لحساب الصلاة القادمة والعد التنازلي.
+// حساب PrayTime المعتمد في الخدمة؛ format('x') يعيد الطوابع الزمنية للعد التنازلي والأوقات المشتقة.
 export const PRAYERS = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
-export const METHODS = [['Egypt', 'الهيئة المصرية العامة للمساحة'], ['Makkah', 'أم القرى'], ['MWL', 'رابطة العالم الإسلامي']];
+export const METHODS = [['Egypt', 'الهيئة المصرية العامة للمساحة'], ['Makkah', 'أم القرى'], ['MWL', 'رابطة العالم الإسلامي'], ['Karachi', 'جامعة العلوم الإسلامية بكراتشي'], ['ISNA', 'الجمعية الإسلامية لأمريكا الشمالية']];
 
 export function dayTimes(cityIndex, method, date = new Date()) {
-  const c = CITIES[cityIndex] || CITIES[0];
-  const pt = new PrayTime(method).location([c.lat, c.lng]).timezone(c.tz);
-  const text = pt.getTimes(date);
-  const stamps = new PrayTime(method).location([c.lat, c.lng]).timezone(c.tz).format('x').getTimes(date);
-  return { text, stamps };
+  const c = placeOf(cityIndex);
+  const make = () => {
+    const pt = new PrayTime(method).location([c.lat, c.lng]).timezone(c.tz).tune(read('prayer-tune', {}));
+    if (read('prayer-asr', 'Standard') === 'Hanafi') pt.adjust({ asr: 'Hanafi' });
+    return pt;
+  };
+  return { text: make().getTimes(date), stamps: make().format('x').getTimes(date), tz: c.tz };
 }
+
+const nextDay = (date) => { const d = new Date(date); d.setDate(d.getDate() + 1); return d; };
 
 // الصلاة القادمة (بدون الشروق) مع الانتقال لفجر اليوم التالي بعد العشاء
 export function nextPrayer(cityIndex, method, now = new Date()) {
@@ -20,10 +25,22 @@ export function nextPrayer(cityIndex, method, now = new Date()) {
     if (key === 'sunrise') continue;
     if (today.stamps[key] > now.getTime()) return { key, name, at: today.stamps[key], text: today.text[key], tomorrow: false };
   }
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const t = dayTimes(cityIndex, method, tomorrow);
+  const t = dayTimes(cityIndex, method, nextDay(now));
   return { key: 'fajr', name: 'الفجر', at: t.stamps.fajr, text: t.text.fajr, tomorrow: true };
+}
+
+// أوقات مشتقة: الإمساك والضحى ومنتصف الليل والثلث الأخير (الليل من المغرب إلى فجر الغد)
+export function extraTimes(cityIndex, method, now = new Date()) {
+  const { stamps, tz } = dayTimes(cityIndex, method, now);
+  const fajr = dayTimes(cityIndex, method, nextDay(now)).stamps.fajr;
+  const night = fajr - stamps.maghrib;
+  const clock = (at) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(at));
+  return [
+    ['الإمساك', stamps.fajr - 10 * 60000, 'قبل الفجر بعشر دقائق، احتياطًا للصائم'],
+    ['بداية الضحى', stamps.sunrise + 15 * 60000, 'بعد الشروق بربع ساعة تقريبًا'],
+    ['منتصف الليل', stamps.maghrib + night / 2, 'منتصف ما بين المغرب والفجر'],
+    ['الثلث الأخير', stamps.maghrib + (night * 2) / 3, 'أفضل وقت لقيام الليل والدعاء'],
+  ].map(([name, at, note]) => ({ name, note, text: clock(at) }));
 }
 
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';

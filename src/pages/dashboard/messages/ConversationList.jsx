@@ -6,6 +6,7 @@ import { normalizeSearch } from '../../../utils/search.js';
 import { formatListTime } from './chatUtils.js';
 import NewChatDialog from './NewChatDialog.jsx';
 import s from './messages.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 const ROOM_ICON = { halaqa: BookOpenCheck, admin_teachers: Users, admin_supervisors: Users, custom: Users };
 
@@ -37,7 +38,7 @@ export default function ConversationList({ conversations, loading, error, active
       {error ? (
         <div className={s.listState} role="alert"><p>{error}</p><button type="button" className={s.secondaryBtn} onClick={onRetry}>إعادة المحاولة</button></div>
       ) : loading && !conversations ? (
-        <div className={s.listState}><span className={s.spinner} aria-hidden="true" />جاري تحميل المحادثات...</div>
+        <Loader text="جاري تحميل المحادثات" />
       ) : !list.length ? (
         <div className={s.listState}>
           {query ? <p>لا توجد محادثات مطابقة.</p> : (

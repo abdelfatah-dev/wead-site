@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
+import Select from '../../../../components/ui/Select.jsx';
 import { CalendarCheck2, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { Btn, Field, IconButton, Sheet, Stepper } from '../../../../components/ui/Controls.jsx';
 import ServiceHead from '../ServiceHead.jsx';
 import { hijriText, read, write } from '../serviceData.js';
 import { ar } from '../prayerUtils.js';
+import { MONTHS, hijriParts, toGregorian, upcoming } from '../hijri.js';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
 
@@ -17,6 +20,25 @@ const gFull = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full' });
 const WEEK = [['السبت', 'سبت'], ['الأحد', 'أحد'], ['الاثنين', 'اثنين'], ['الثلاثاء', 'ثلاثاء'], ['الأربعاء', 'أربعاء'], ['الخميس', 'خميس'], ['الجمعة', 'جمعة']];
 const shift = (d, offset) => { const x = new Date(d); x.setDate(x.getDate() + offset); return x; };
 const same = (a, b) => a.toDateString() === b.toDateString();
+
+const dayWord = (n) => (n === 0 ? 'اليوم' : n === 1 ? 'غدًا' : n === 2 ? 'بعد يومين' : `بعد ${ar(n)} ${n <= 10 ? 'أيام' : 'يومًا'}`);
+const gShort = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+function Converter({ offset, onPick }) {
+  const [h1, setH1] = useState(() => hijriParts(new Date(), offset));
+  const result = toGregorian(h1, offset);
+  return (
+    <section className={t.panel} aria-labelledby="hijri-convert">
+      <h2 id="hijri-convert" className={t.panelTitle}><ArrowLeftRight size={18} aria-hidden="true" /> من هجري إلى ميلادي</h2>
+      <div className={t.trio}>
+        <Field label="اليوم"><Select aria-label="اليوم الهجري" value={h1.d} onChange={(e) => setH1({ ...h1, d: Number(e.target.value) })}>{Array.from({ length: 30 }, (_, i) => <option key={i} value={i + 1}>{ar(i + 1)}</option>)}</Select></Field>
+        <Field label="الشهر"><Select aria-label="الشهر الهجري" value={h1.m} onChange={(e) => setH1({ ...h1, m: Number(e.target.value) })}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>
+        <Field label="السنة"><Stepper label="السنة الهجرية" min={1356} max={1500} value={h1.y} onChange={(y) => setH1({ ...h1, y: Number(y) })} /></Field>
+      </div>
+      {result ? <p className={t.convertResult}><strong>{gShort.format(result)}</strong><Btn variant="soft" onClick={() => onPick(result)}>عرضه في التقويم</Btn></p> : <p className={t.warn}>هذا الشهر ٢٩ يومًا في تقويم أم القرى.</p>}
+    </section>
+  );
+}
 
 export default function HijriService() {
   const [offset, setOffset] = useState(() => read('hijri-offset', 0));
@@ -34,6 +56,8 @@ export default function HijriService() {
   const last = new Date(month.getFullYear(), month.getMonth() + 1, 0, 12);
   const hFirst = shift(month, offset), hLast = shift(last, offset);
   const hijriSpan = hMonthOnly.format(hFirst) === hMonthOnly.format(hLast) ? hMonth.format(hLast) : `${hMonthOnly.format(hFirst)} – ${hMonth.format(hLast)}`;
+  const events = useMemo(() => upcoming(today, offset, 7), [today, offset]);
+  const jump = (d) => { setPicked(d); setMonth(new Date(d.getFullYear(), d.getMonth(), 1, 12)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const move = (d) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + d, 1, 12));
 
   return (
@@ -77,6 +101,20 @@ export default function HijriService() {
             ) : <span key={i} aria-hidden="true" />)}
           </div>
         </section>
+      </div>
+
+      <div className={`${h.container} ${t.split} ${t.after}`}>
+        <section className={t.panel} aria-labelledby="hijri-events">
+          <h2 id="hijri-events" className={t.panelTitle}>المناسبات القادمة</h2>
+          <ul className={t.events}>
+            {events.map((e) => (
+              <li key={e.name}><button type="button" onClick={() => jump(e.date)}>
+                <span><strong>{e.name}</strong><small>{ar(e.hijri)} · {gShort.format(e.date)}</small>{e.note && <small>{e.note}</small>}</span><b>{dayWord(e.days)}</b>
+              </button></li>
+            ))}
+          </ul>
+        </section>
+        <Converter key={offset} offset={offset} onPick={jump} />
       </div>
 
       {settings && (

@@ -13,6 +13,8 @@ export const getInitiativeLeaderboard = (id, range) => request(`/initiatives/${i
 export const postInitiativeBoard = (id, range) => request(`/initiatives/${id}/board`, withBody('POST', { range }));
 export const draftInitiativeAwards = (id, body) => request(`/initiatives/${id}/awards`, withBody('POST', body));
 export const listInitiativeEntries = (id, params) => request(`/initiatives/${id}/entries${toQuery(params)}`);
+export const listInitiativeGuests = (id, page) => requestRaw(`/initiatives/${id}/guests${toQuery({ page })}`);
+export const removeInitiativeGuest = (id, guest) => request(`/initiatives/${id}/guests/${guest}`, { method: 'DELETE' });
 export const reviewInitiativeEntry = (id, entryId, body) => request(`/initiatives/${id}/entries/${entryId}`, withBody('PATCH', body));
 
 const NETWORK_ERROR = 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.';

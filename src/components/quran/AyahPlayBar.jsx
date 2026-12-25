@@ -7,6 +7,7 @@ import { useAudioPlayer } from '../../context/AudioPlayerContext.jsx';
 import { surahName } from './quranIndex.js';
 import { ayahCountIn, riwayahOf } from '../../utils/riwayat.js';
 import s from './AyahPlayBar.module.css';
+import Loader from '../ui/Loader.jsx';
 
 const TafsirReader = lazy(() => import('../tafsir/TafsirReader.jsx'));
 
@@ -70,7 +71,7 @@ export default function AyahPlayBar({ selected, edition, onEditionChange, childr
 
       {tafsir && (
         <Sheet wide title="التفسير" subtitle="اختر الكتاب، وتنقل بين الآيات من الأسفل" onClose={() => setTafsir(null)}>
-          <Suspense fallback={<p role="status">جاري فتح التفسير…</p>}><TafsirReader surah={tafsir.surah} ayah={tafsir.ayah} onChange={setTafsir} /></Suspense>
+          <Suspense fallback={<Loader text="جاري فتح التفسير" />}><TafsirReader surah={tafsir.surah} ayah={tafsir.ayah} onChange={setTafsir} /></Suspense>
         </Sheet>
       )}
       {open && (

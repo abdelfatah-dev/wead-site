@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Save } from 'lucide-react';
+import { Copy, Save } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Card from '../../../components/dashboard/Card.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
@@ -9,6 +10,7 @@ import { updateInitiative } from '../../../services/initiativesApi.js';
 import { METHOD_LABELS } from './labels.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './initiatives.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 // مدن لحساب ميعاد أذان الفجر (نداء الفجر ينزل بعده بدقائق)
 const CITIES = [
@@ -27,7 +29,7 @@ const toForm = (i) => ({
   methods: i.methods || [], allowParentProxy: Boolean(i.allowParentProxy), requireConsent: Boolean(i.requireConsent),
   autoApprove: Boolean(i.autoApprove), perDay: i.points?.perDay ?? 1, every: i.points?.streakBonus?.every ?? 0,
   bonus: i.points?.streakBonus?.bonus ?? 0, retention: i.mediaRetentionDays ?? 14, shortNames: i.leaderboard?.shortNames !== false,
-  status: i.status || 'draft',
+  status: i.status || 'draft', publicJoin: Boolean(i.publicJoin),
   callEnabled: i.call?.enabled !== false, callOffset: i.call?.offsetMinutes ?? 10,
   city: cityOf(i.call?.lat ?? 30.0444, i.call?.lng ?? 31.2357) || 'القاهرة',
 });
@@ -36,7 +38,7 @@ const toForm = (i) => ({
 export function HalaqaPicker({ value, onChange }) {
   const { data, error } = useLoader(() => listHalaqas(), []);
   if (error) return <p className={admin.formError}>{error}</p>;
-  if (!data) return <p className={admin.hintText}>جاري تحميل الحلقات…</p>;
+  if (!data) return <Loader inline text="جاري تحميل الحلقات" />;
   const active = data.filter((h) => h.active !== false);
   const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
@@ -71,6 +73,7 @@ export default function SettingsPanel({ initiative, onSaved }) {
   const field = (key) => ({ value: form[key], onChange: (e) => set({ [key]: e.target.value }) });
   const toggle = (key) => ({ checked: form[key], onChange: (e) => set({ [key]: e.target.checked }) });
 
+  const shareUrl = `${window.location.origin}/initiative/${initiative.id}`;
   const save = async () => {
     setSaving(true);
     try {
@@ -79,7 +82,7 @@ export default function SettingsPanel({ initiative, onSaved }) {
         window: { opensAt: form.opensAt, closesAt: form.closesAt }, methods: form.methods,
         allowParentProxy: form.allowParentProxy, requireConsent: form.requireConsent, autoApprove: form.autoApprove,
         points: { perDay: Number(form.perDay), streakBonus: { every: Number(form.every), bonus: Number(form.bonus) } },
-        mediaRetentionDays: Number(form.retention), leaderboard: { shortNames: form.shortNames }, status: form.status,
+        mediaRetentionDays: Number(form.retention), leaderboard: { shortNames: form.shortNames }, status: form.status, publicJoin: form.publicJoin,
         ...(initiative.preset === 'fajr' ? { call: callBody(form) } : {}),
       });
       toast('تم حفظ إعدادات المبادرة');
@@ -107,6 +110,21 @@ export default function SettingsPanel({ initiative, onSaved }) {
           <label className={admin.field}>تاريخ البداية<input type="date" {...field('startDay')} /></label>
           <label className={admin.field}>تاريخ النهاية<input type="date" {...field('endDay')} min={form.startDay} /></label>
           <div className={`${admin.field} ${admin.full}`}>الحلقات المشاركة<HalaqaPicker value={form.halaqas} onChange={(halaqas) => set({ halaqas })} /></div>
+        </div>
+      </Card>
+      <Card title="من يشارك؟">
+        <div className={s.formGrid}>
+          <label className={`${s.check} ${admin.full}`}><input type="checkbox" {...toggle('publicJoin')} /><span>مفتوحة للجميع: أي زائر للموقع يشارك باسمه بدون حساب، ويسجل يومه بضغطة واحدة</span></label>
+          {form.publicJoin && (
+            <div className={`${admin.full} ${s.stack}`}>
+              <p className={admin.hintText}>مشاركات الزوار إقرار منهم بلا صور ولا تسجيلات، وتظهر في تبويب «الزوار» منفصلة عن ترتيب الطلاب. لعرضها في الصفحة الرئيسية أضفها من <Link to="/dashboard/site/initiatives">الموقع العام ← المبادرات</Link>.</p>
+              <div className={s.row}>
+                <code dir="ltr">{shareUrl}</code>
+                <button type="button" className={admin.secondaryButton} onClick={() => navigator.clipboard?.writeText(shareUrl).then(() => toast('نُسخ رابط المبادرة')).catch(() => {})}><Copy size={16} aria-hidden="true" />نسخ الرابط</button>
+              </div>
+              {!(initiative.publicJoin && initiative.status === 'active') && <p className={admin.hintText}>الرابط يعمل بعد حفظ الإعدادات والمبادرة مفعلة.</p>}
+            </div>
+          )}
         </div>
       </Card>
       <Card title="التسجيل اليومي">

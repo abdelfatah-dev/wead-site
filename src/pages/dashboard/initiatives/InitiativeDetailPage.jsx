@@ -10,6 +10,7 @@ import { getInitiative, getInitiativeMine } from '../../../services/initiativesA
 import { Tabs } from '../family/shared.jsx';
 import ParticipatePanel, { HistoryPanel } from './ParticipatePanel.jsx';
 import LeaderboardPanel from './LeaderboardPanel.jsx';
+import GuestsPanel from './GuestsPanel.jsx';
 import ReviewPanel from './ReviewPanel.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
 import { hhmmText, shortDay, windowMessage } from './labels.js';
@@ -42,7 +43,7 @@ export default function InitiativeDetailPage() {
   const participant = role === 'parent' || role === 'student';
   const tabs = useMemo(() => {
     if (!initiative) return [];
-    if (initiative.access.manager) return [{ key: 'leaderboard', label: 'الترتيب' }, { key: 'review', label: 'المراجعة' }, { key: 'settings', label: 'الإعدادات' }];
+    if (initiative.access.manager) return [{ key: 'leaderboard', label: 'الترتيب' }, { key: 'review', label: 'المراجعة' }, ...(initiative.publicJoin ? [{ key: 'guests', label: 'الزوار' }] : []), { key: 'settings', label: 'الإعدادات' }];
     if (participant) return [{ key: 'today', label: 'مشاركة اليوم' }, { key: 'leaderboard', label: 'الترتيب' }, { key: 'history', label: 'السجل' }];
     return [{ key: 'leaderboard', label: 'الترتيب' }];
   }, [initiative, participant]);
@@ -82,6 +83,7 @@ export default function InitiativeDetailPage() {
         : <Card><EmptyState>لا يوجد طالب مشارك في هذه المبادرة.</EmptyState></Card>)}
       {tab === 'leaderboard' && <LeaderboardPanel initiativeId={initiative.id} initiative={initiative} />}
       {tab === 'review' && <ReviewPanel initiativeId={initiative.id} />}
+      {tab === 'guests' && <GuestsPanel initiativeId={initiative.id} />}
       {tab === 'settings' && <SettingsPanel key={initiative.id} initiative={initiative} onSaved={reload} />}
     </div>
   );

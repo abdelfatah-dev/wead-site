@@ -4,10 +4,14 @@ import { ArrowDown, ArrowUp, ExternalLink, Globe, Plus, Save, Trash2 } from 'luc
 import Card from '../../../components/dashboard/Card.jsx';
 import LoadState from '../../../components/dashboard/LoadState.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
+import Loader from '../../../components/ui/Loader.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { listPrograms } from '../../../services/api.js';
 import { getSiteContent, saveSiteContent } from '../../../services/siteApi.js';
+import { listInitiatives } from '../../../services/initiativesApi.js';
+import { SERVICES } from '../../public/services/serviceData.js';
+import { META } from '../../public/services/serviceMeta.js';
 import ImagePicker from './ImagePicker.jsx';
 import JoinRequestsPanel from './JoinRequestsPanel.jsx';
 import s from './site.module.css';
@@ -15,7 +19,8 @@ import s from './site.module.css';
 const SECTIONS = [
   ['content', 'الواجهة والتعريف'],
   ['programs', 'البرامج المنشورة'],
-  ['news', 'الإنجازات والمبادرات'],
+  ['initiatives', 'المبادرات'],
+  ['news', 'الأخبار والأرقام'],
   ['faq', 'الأسئلة الشائعة'],
   ['contact', 'بيانات التواصل'],
   ['services', 'الخدمات العامة'],
@@ -31,7 +36,8 @@ function toDraft(c) {
     hero: { visible: c.hero?.visible !== false, title: c.hero?.title || '', subtitle: c.hero?.subtitle || '', imageId: id(c.hero?.imageId) },
     about: { visible: Boolean(c.about?.visible), text: c.about?.text || '', vision: c.about?.vision || '', mission: c.about?.mission || '' },
     features: { visible: Boolean(c.features?.visible), items: (c.features?.items || []).map((i) => ({ title: i.title || '', text: i.text || '' })) },
-    programs: { visible: Boolean(c.programs?.visible), items: (c.programs?.items || []).map((i) => ({ program: id(i.program), published: Boolean(i.published), summary: i.summary || '' })) },
+    programs: { visible: Boolean(c.programs?.visible), items: (c.programs?.items || []).map((i) => ({ program: id(i.program), published: Boolean(i.published), summary: i.summary || '', imageId: id(i.imageId), imageAlt: i.imageAlt || '' })) },
+    initiatives: { visible: Boolean(c.initiatives?.visible), items: (c.initiatives?.items || []).map((i) => ({ initiative: id(i.initiative), published: Boolean(i.published), summary: i.summary || '', imageId: id(i.imageId), imageAlt: i.imageAlt || '' })) },
     news: { visible: Boolean(c.news?.visible), items: (c.news?.items || []).map((i) => ({ _id: id(i._id), title: i.title || '', body: i.body || '', day: i.day || '', imageId: id(i.imageId), published: Boolean(i.published) })) },
     faq: { visible: Boolean(c.faq?.visible), items: (c.faq?.items || []).map((i) => ({ q: i.q || '', a: i.a || '' })) },
     contact: {
@@ -41,7 +47,7 @@ function toDraft(c) {
     },
     join: { enabled: c.join?.enabled !== false, intro: c.join?.intro || '' },
     stats: { visible: Boolean(c.stats?.visible) },
-    services: { visible: c.services?.visible !== false, items: (c.services?.items?.length ? c.services.items : ['quran','tafsir','listen','qibla','prayer','adhkar','hijri','khatma','tasbeeh'].map((key, order) => ({ key, visible: true, order }))).map((i) => ({ key: i.key, visible: i.visible !== false, order: i.order || 0 })) },
+    services: { visible: c.services?.visible !== false, items: (c.services?.items?.length ? c.services.items : SERVICES.map((x) => x[0]).map((key, order) => ({ key, visible: true, order }))).map((i) => ({ key: i.key, visible: i.visible !== false, order: i.order || 0 })) },
   };
 }
 
@@ -105,6 +111,7 @@ export default function SiteContentPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [programs, setPrograms] = useState(null);
+  const [initiatives, setInitiatives] = useState(null); // null: تحميل، false: لا صلاحية
 
   const load = useCallback(() => {
     getSiteContent().then((data) => {
@@ -119,6 +126,10 @@ export default function SiteContentPage() {
     if (section !== 'programs' || programs) return;
     listPrograms().then(setPrograms).catch(() => setPrograms([]));
   }, [section, programs]);
+  useEffect(() => {
+    if (section !== 'initiatives' || initiatives !== null) return;
+    listInitiatives().then(setInitiatives).catch(() => setInitiatives(false));
+  }, [section, initiatives]);
 
   const dirty = draft && JSON.stringify(draft) !== saved;
   useEffect(() => {
@@ -151,6 +162,7 @@ export default function SiteContentPage() {
   if (error) return <LoadState title="الموقع العام" error={error} onRetry={() => { setError(''); load(); }} />;
   if (!draft) return <LoadState title="الموقع العام" loading />;
 
+  const freeInitiatives = (initiatives || []).filter((x) => !draft.initiatives.items.some((i) => i.initiative === String(x.id)));
   const unpublishedPrograms = (programs || []).filter((p) => !draft.programs.items.some((i) => i.program === String(p._id)));
 
   return (
@@ -211,7 +223,7 @@ export default function SiteContentPage() {
               <p className={s.hint}>النشر هنا مستقل عن حالة البرنامج في الإدارة. يظهر للزوار: الاسم والملخص والفئة وطريقة الدراسة والتواريخ فقط.</p>
               {programs === null ? <EmptyState>جاري تحميل البرامج...</EmptyState> : (
                 <>
-                  <ItemList items={draft.programs.items} onChange={(items) => set('programs', { items })} addLabel="إضافة برنامج" blank={{ program: '', published: false, summary: '' }}
+                  <ItemList items={draft.programs.items} onChange={(items) => set('programs', { items })} addLabel="إضافة برنامج" blank={{ program: '', published: false, summary: '', imageId: null, imageAlt: '' }}
                     empty="لم يُختر أي برنامج للعرض." confirmRemove={confirmRemove('هذا البرنامج من قائمة العرض')}
                     render={(item, update) => {
                       const program = programMap.get(item.program);
@@ -227,6 +239,8 @@ export default function SiteContentPage() {
                             {program && <small className={s.hint}>{MODE[program.deliveryMode] || ''} · الحالة الإدارية: {STATUS[program.status] || program.status}</small>}
                           </label>
                           <Field label="ملخص للزوار (اختياري — الافتراضي وصف البرنامج)" multiline rows={2} value={item.summary} max={400} onChange={(v) => update({ summary: v })} />
+                          <ImagePicker label="صورة البرنامج (اختيارية)" value={item.imageId} onChange={(v) => update({ imageId: v })} />
+                          {item.imageId && <Field label="وصف الصورة لقارئ الشاشة (اختياري)" value={item.imageAlt} max={120} onChange={(v) => update({ imageAlt: v })} />}
                           <Toggle checked={item.published} onChange={(v) => update({ published: v })} label="منشور للعامة" />
                         </div>
                       );
@@ -236,11 +250,47 @@ export default function SiteContentPage() {
               )}
             </Card>
           )}
+          {section === 'initiatives' && (
+            <Card title="المبادرات المعروضة للعامة" action={<Toggle checked={draft.initiatives.visible} onChange={(v) => set('initiatives', { visible: v })} label="القسم ظاهر" />}>
+              <p className={s.hint}>المبادرة المفتوحة للجميع يظهر عليها زر «شارك الآن» ويدخلها أي زائر باسمه بدون حساب. فعّل ذلك من: المبادرات، ثم المبادرة، ثم الإعدادات.</p>
+              {initiatives === null ? <Loader text="جاري تحميل المبادرات" /> : (
+                <>
+                  {initiatives === false && <p className={s.error}>قائمة المبادرات تحتاج صلاحية شؤون الطلاب. يمكنك تعديل الصور والملخصات فقط.</p>}
+                  <ItemList items={draft.initiatives.items} onChange={(items) => set('initiatives', { items })} addLabel={freeInitiatives.length ? 'إضافة مبادرة' : undefined}
+                    blank={{ initiative: '', published: true, summary: '', imageId: null, imageAlt: '' }}
+                    empty={initiatives && !initiatives.length ? 'لا توجد مبادرات بعد. أنشئ واحدة من صفحة «المبادرات».' : 'لم تُختر أي مبادرة للعرض.'}
+                    confirmRemove={confirmRemove('هذه المبادرة من قائمة العرض')}
+                    render={(item, update) => {
+                      const current = (initiatives || []).find((x) => String(x.id) === item.initiative);
+                      const choices = [current, ...freeInitiatives].filter(Boolean);
+                      return (
+                        <div className={s.formGrid}>
+                          <label className={s.field}>
+                            <span className={s.label}>المبادرة</span>
+                            {initiatives === false ? <strong>مبادرة منشورة</strong> : (
+                              <Select value={item.initiative || ''} onChange={(e) => update({ initiative: e.target.value })} aria-label="اختر المبادرة">
+                                <option value="">اختر المبادرة</option>
+                                {choices.map((x) => <option key={x.id} value={String(x.id)}>{x.name}</option>)}
+                              </Select>
+                            )}
+                            {current && <small className={s.hint}>{current.status === 'draft' ? 'مسودة: لن تظهر للزوار حتى تفعّلها.' : current.publicJoin ? 'مفتوحة للجميع' : 'للعرض فقط، والمشاركة لطلاب الحلقات'}</small>}
+                          </label>
+                          <Field label="ملخص للزوار (اختياري، والافتراضي وصف المبادرة)" multiline rows={2} value={item.summary} max={400} onChange={(v) => update({ summary: v })} />
+                          <ImagePicker label="صورة المبادرة (اختيارية)" value={item.imageId} onChange={(v) => update({ imageId: v })} />
+                          {item.imageId && <Field label="وصف الصورة لقارئ الشاشة (اختياري)" value={item.imageAlt} max={120} onChange={(v) => update({ imageAlt: v })} />}
+                          <Toggle checked={item.published} onChange={(v) => update({ published: v })} label="منشورة للعامة" />
+                        </div>
+                      );
+                    }} />
+                </>
+              )}
+            </Card>
+          )}
           {section === 'services' && (
             <Card title="الخدمات العامة" action={<Toggle checked={draft.services.visible} onChange={(v) => set('services', { visible: v })} label="ظاهرة في الموقع" />}>
               <p className={s.hint}>رتّب الخدمات وحدد ما يظهر للزوار دون التأثير على بيانات الحسابات.</p>
               <ItemList items={draft.services.items} onChange={(items) => set('services', { items: items.map((x, order) => ({ ...x, order })) })}
-                render={(item, patch) => <div className={s.formGrid}><strong>{{quran:'المصحف الإلكتروني',tafsir:'تفسير القرآن',listen:'الاستماع للقرآن',qibla:'اتجاه القبلة',prayer:'مواقيت الصلاة',adhkar:'الأذكار',hijri:'التقويم الهجري',khatma:'خطة الختم',tasbeeh:'المسبحة الإلكترونية'}[item.key]}</strong><Toggle checked={item.visible} onChange={(visible) => patch({ visible })} label="ظاهرة" /></div>} />
+                render={(item, patch) => <div className={s.formGrid}><strong>{META[item.key]?.[1] || item.key}</strong><Toggle checked={item.visible} onChange={(visible) => patch({ visible })} label="ظاهرة" /></div>} />
             </Card>
           )}
 
@@ -250,8 +300,8 @@ export default function SiteContentPage() {
             </Card>
           )}
           {section === 'news' && (
-            <Card title="الإنجازات والمبادرات والإعلانات" action={<Toggle checked={draft.news.visible} onChange={(v) => set('news', { visible: v })} label="القسم ظاهر" />}>
-              <p className={s.hint}>اكتب فقط إنجازات ومبادرات حقيقية. لا تنشر أسماء الأطفال أو صورهم دون موافقة صريحة.</p>
+            <Card title="الأخبار والإنجازات" action={<Toggle checked={draft.news.visible} onChange={(v) => set('news', { visible: v })} label="القسم ظاهر" />}>
+              <p className={s.hint}>اكتب فقط أخبارًا وإنجازات حقيقية. لا تنشر أسماء الأطفال أو صورهم دون موافقة صريحة.</p>
               <ItemList items={draft.news.items} onChange={(items) => set('news', { items })} addLabel="إضافة خبر" blank={{ title: '', body: '', day: '', imageId: null, published: false }}
                 empty="لا توجد أخبار بعد." confirmRemove={confirmRemove('هذا الخبر')}
                 render={(item, update) => (

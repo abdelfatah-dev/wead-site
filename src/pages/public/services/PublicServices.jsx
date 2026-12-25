@@ -1,14 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Clock, Headphones, LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
-import logo from '../../../assets/logo.png';
+import { Link, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
+import { ArrowLeft, BookOpen, CalendarDays, Clock, Target } from 'lucide-react';
+import logo from '../../../assets/logo-trim.webp';
 import { AudioPlayerProvider } from '../../../context/AudioPlayerContext.jsx';
 import SiteFooter from '../../../components/layout/SiteFooter.jsx';
-import { getPublicSite } from '../../../services/siteApi.js';
+import SiteHeader from '../../../components/layout/SiteHeader.jsx';
+import Loader from '../../../components/ui/Loader.jsx';
+import { usePublicSite } from '../../../services/publicSite.js';
 import { hasSession } from '../../../services/api.js';
-import { CITIES, SERVICES, hijriText, read } from './serviceData.js';
-import { ICON, META } from './serviceMeta.js';
-import { countdown, nextPrayer, time12 } from './prayerUtils.js';
+import { SERVICES, hijriText, khatmaPlan, read } from './serviceData.js';
+import { placeOf } from './places.js';
+import { ICON, META, TOP } from './serviceMeta.js';
+import { ar, countdown, nextPrayer, time12 } from './prayerUtils.js';
 import h from '../PublicHome.module.css';
 import s from './PublicServices.module.css';
 
@@ -17,6 +20,9 @@ const ALL = SERVICES.map((x) => x[0]);
 const TOOLS = {
   quran: lazy(() => import('./tools/QuranService.jsx')),
   tafsir: lazy(() => import('./tools/TafsirService.jsx')),
+  search: lazy(() => import('./tools/SearchService.jsx')),
+  quiz: lazy(() => import('./tools/QuizService.jsx')),
+  zakat: lazy(() => import('./tools/ZakatService.jsx')),
   listen: lazy(() => import('./tools/ListenService.jsx')),
   qibla: lazy(() => import('./tools/QiblaService.jsx')),
   prayer: lazy(() => import('./tools/PrayerService.jsx')),
@@ -28,52 +34,30 @@ const TOOLS = {
 
 // الإطار المشترك: شريط الموقع + المشغل المستمر بين الخدمات + التذييل
 export function ServicesLayout() {
-  const [keys, setKeys] = useState(null);
-  const [contact, setContact] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { data, loading } = usePublicSite();
   const { pathname } = useLocation();
-  const loggedIn = hasSession();
-  useEffect(() => {
-    getPublicSite()
-      .then((x) => { setKeys(x.services?.visible === false ? [] : (x.services?.items || ALL).filter((k) => META[k])); setContact(x.contact || null); })
-      .catch(() => setKeys(ALL));
-  }, []);
-  const shown = keys || ALL;
+  // أثناء أول تحميل نعرض كل الخدمات فورًا بدل انتظار الخادم
+  const shown = data?.services?.visible === false ? [] : (data?.services?.items || ALL).filter((k) => META[k]);
+  const links = [
+    { to: '/', label: 'الرئيسية', end: true }, { to: '/services', label: 'كل الخدمات', end: true },
+    ...TOP.filter((k) => shown.includes(k)).slice(0, 5).map((k) => ({ to: `/services/${k}`, label: META[k][3] || META[k][1] })),
+  ];
 
   return (
     <AudioPlayerProvider>
       <div className={`${h.page} ${s.page}`}>
         <a href="#main" className={h.skip} data-print="hide">انتقل إلى المحتوى</a>
-        <header className={h.topbar} data-print="hide">
-          <div className={h.container}>
-            <Link to="/" className={h.brand} aria-label="مركز واعد — الصفحة الرئيسية">
-              <img src={logo} alt="واعد" width="110" height="56" />
-            </Link>
-            <nav className={`${h.nav} ${menuOpen ? h.navOpen : ''}`} aria-label="التنقل الرئيسي">
-              <Link to="/" onClick={() => setMenuOpen(false)}>الرئيسية</Link>
-              <NavLink to="/services" end onClick={() => setMenuOpen(false)} className={({ isActive }) => (isActive ? s.navActive : '')}>الخدمات</NavLink>
-              {shown.slice(0, 4).map((k) => <NavLink key={k} to={`/services/${k}`} onClick={() => setMenuOpen(false)} className={({ isActive }) => (isActive ? s.navActive : '')}>{META[k][1]}</NavLink>)}
-            </nav>
-            <div className={h.topActions}>
-              {loggedIn
-                ? <Link to="/dashboard" className={h.btnPrimary}><LayoutDashboard size={18} aria-hidden="true" />لوحة التحكم</Link>
-                : <Link to="/login" className={h.btnPrimary}><LogIn size={18} aria-hidden="true" />تسجيل الدخول</Link>}
-              <button type="button" className={h.menuBtn} aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
-                {menuOpen ? <X size={22} /> : <Menu size={22} />}
-              </button>
-            </div>
-          </div>
-        </header>
+        <SiteHeader links={links} />
 
         <div className={`${h.container} ${s.printBrand}`} data-print="only">
           <span><img src={logo} alt="" /> <strong>خدمات مركز واعد</strong></span>
           <span dir="ltr">{window.location.host}{pathname}</span>
         </div>
         <main id="main" className={s.main}>
-          <Outlet context={{ keys, shown }} />
+          <Outlet context={{ shown, loading }} />
         </main>
 
-        <SiteFooter services={shown} contact={contact} loggedIn={loggedIn} note="أدوات قرآنية مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط." />
+        <SiteFooter services={shown} contact={data?.contact} loggedIn={hasSession()} note="أدوات قرآنية مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط." />
       </div>
     </AudioPlayerProvider>
   );
@@ -93,6 +77,12 @@ function TodayPanel({ shown }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const next = useMemo(() => nextPrayer(city, method, new Date()), [city, method, minute]);
   const offset = read('hijri-offset', 0);
+  const last = shown.includes('quran') ? read('quran-position', null)?.page : 0;
+  const resume = last > 1 ? last : 0;
+  const plan = shown.includes('khatma') ? read('khatma', null) : null;
+  const daily = plan?.days ? khatmaPlan(plan.days, plan.page, plan.sessions || 1).daily : 0;
+  const from = daily ? plan.page + plan.done * daily : 0;
+  const wird = from > 0 && from <= 604 ? `من صفحة ${ar(from)} إلى ${ar(Math.min(604, from + daily - 1))}` : '';
   return (
     <aside className={s.today} aria-label="اليوم">
       {shown.includes('hijri') && (
@@ -105,56 +95,63 @@ function TodayPanel({ shown }) {
         <Link to="/services/prayer" className={`${s.todayRow} ${s.todayPrayer}`}>
           <span className={s.todayIcon}><Clock size={20} aria-hidden="true" /></span>
           <span>
-            <small>الصلاة القادمة · {CITIES[city]?.name}</small>
+            <small>الصلاة القادمة · {placeOf(city).name}</small>
             <strong>{next.name} {time12(next.text)}</strong>
           </span>
           <span className={s.todayCount} aria-label="الوقت المتبقي"><small>بعد</small>{countdown(next.at - now.getTime())}</span>
+        </Link>
+      )}
+      {resume > 0 && (
+        <Link to={`/services/quran?page=${resume}`} className={s.todayRow}>
+          <span className={s.todayIcon}><BookOpen size={20} aria-hidden="true" /></span>
+          <span><small>أكمل من حيث توقفت</small><strong>صفحة {ar(resume)}</strong></span>
+        </Link>
+      )}
+      {wird && (
+        <Link to="/services/khatma" className={s.todayRow}>
+          <span className={s.todayIcon}><Target size={20} aria-hidden="true" /></span>
+          <span><small>ورد الختمة</small><strong>{wird}</strong></span>
         </Link>
       )}
     </aside>
   );
 }
 
-function ServiceCard({ k, variant }) {
+function ServiceCard({ k }) {
   const Icon = ICON[k];
   const [, name, desc] = META[k];
   return (
-    <Link to={`/services/${k}`} className={`${s.card} ${variant ? s[variant] : ''} ${s[`tone_${k}`] || ''}`}>
-      <span className={s.cardIcon}><Icon size={variant === 'feature' ? 28 : 24} aria-hidden="true" /></span>
-      <span className={s.cardBody}>
-        <strong>{name}</strong>
-        <span>{desc}</span>
-      </span>
-      <span className={s.cardGo} aria-hidden="true"><ArrowLeft size={18} /></span>
-      {variant === 'feature' && <span className={s.mushafArt} aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+    <Link to={`/services/${k}`} className={`${s.card} ${s[`tone_${k}`] || ''}`}>
+      <span className={s.cardIcon}><Icon size={24} aria-hidden="true" /></span>
+      <span className={s.cardBody}><strong>{name}</strong><span>{desc}</span></span>
+      <ArrowLeft size={18} className={s.cardGo} aria-hidden="true" />
     </Link>
   );
 }
 
 const GROUPS = [
-  { id: 'quran-group', title: 'القرآن الكريم', text: 'اقرأ وافهم واستمع ونظّم ختمتك.', keys: ['quran', 'tafsir', 'listen', 'khatma'] },
-  { id: 'worship-group', title: 'عبادتك اليومية', text: 'أدوات صغيرة ترافقك طوال اليوم.', keys: ['prayer', 'qibla', 'adhkar', 'tasbeeh'] },
-  { id: 'calendar-group', title: 'التقويم', text: 'التاريخ الهجري والميلادي معًا.', keys: ['hijri'] },
+  { id: 'quran-group', title: 'مع القرآن', text: 'اقرأ وافهم واستمع.', keys: ['quran', 'tafsir', 'search', 'listen'] },
+  { id: 'hifz-group', title: 'وردك وحفظك', text: 'نظّم ختمتك وراجع محفوظك.', keys: ['khatma', 'quiz'] },
+  { id: 'worship-group', title: 'عبادتك اليومية', text: 'أدوات ترافقك طوال اليوم.', keys: ['prayer', 'adhkar', 'qibla', 'tasbeeh'] },
+  { id: 'tools-group', title: 'التقويم والحساب', text: 'مناسبات العام وزكاة المال.', keys: ['hijri', 'zakat'] },
 ];
 
 export function ServicesHub() {
-  const { keys, shown } = useOutletContext();
+  const { shown } = useOutletContext();
   useTitle('الخدمات العامة');
-  if (keys !== null && !keys.length) {
+  if (!shown.length) {
     return <section className={s.hubEmpty}><h1>الخدمات غير متاحة حاليًا</h1><p>يمكنك زيارة <Link to="/">الصفحة الرئيسية</Link> لمعرفة المزيد عن مركز واعد.</p></section>;
   }
-  const primary = shown.includes('quran') ? 'quran' : shown[0];
   return (
     <>
       <section className={s.hubHero}>
         <div className={`${h.container} ${s.hubHeroGrid}`}>
           <div className={s.hubIntro}>
-            <span className={s.eyebrow}>خدمات واعد العامة · بلا تسجيل</span>
             <h1>رفيقك اليومي مع القرآن والعبادة</h1>
-            <p>المصحف، التفسير، الاستماع، مواقيت الصلاة، القبلة والأذكار — في مكان واحد يعمل من متصفحك ويحترم خصوصيتك.</p>
+            <p>{ar(shown.length)} خدمة مجانية بدون تسجيل. ما تحفظه يبقى على جهازك.</p>
             <div className={s.heroActions}>
-              {primary && <Link to={`/services/${primary}`} className={h.btnAccent}>{META[primary][1]}<ArrowLeft size={18} aria-hidden="true" /></Link>}
-              {shown.includes('listen') && <Link to="/services/listen" className={h.btnGhost}><Headphones size={18} aria-hidden="true" />استمع للقرآن</Link>}
+              <Link to={`/services/${shown.includes('quran') ? 'quran' : shown[0]}`} className={h.btnAccent}>{META[shown.includes('quran') ? 'quran' : shown[0]][1]}<ArrowLeft size={18} aria-hidden="true" /></Link>
+              {shown.includes('adhkar') && <Link to="/services/adhkar" className={h.btnGhost}>أذكار اليوم</Link>}
             </div>
           </div>
           {(shown.includes('prayer') || shown.includes('hijri')) && <TodayPanel shown={shown} />}
@@ -162,22 +159,13 @@ export function ServicesHub() {
       </section>
 
       <div className={`${h.container} ${s.hubBody}`}>
-        {keys === null && <div className={s.skeletonGrid} aria-hidden="true"><i /><i /><i /></div>}
-        {keys !== null && GROUPS.map((g) => {
+        {GROUPS.map((g) => {
           const items = g.keys.filter((k) => shown.includes(k));
           if (!items.length) return null;
-          const [first, ...rest] = items;
-          const featured = g.id === 'quran-group' && first === 'quran';
           return (
             <section key={g.id} className={s.group} aria-labelledby={g.id}>
-              <header className={s.groupHead}>
-                <h2 id={g.id}>{g.title}</h2>
-                <p>{g.text}</p>
-              </header>
-              <div className={`${s.groupGrid} ${featured ? s.withFeature : ''} ${items.length === 1 ? s.single : ''}`}>
-                <ServiceCard k={first} variant={featured ? 'feature' : items.length === 1 ? 'wide' : undefined} />
-                {rest.map((k) => <ServiceCard key={k} k={k} />)}
-              </div>
+              <header className={s.groupHead}><h2 id={g.id}>{g.title}</h2><p>{g.text}</p></header>
+              <div className={`${s.groupGrid} ${items.length % 2 ? s.odd : ''}`}>{items.map((k) => <ServiceCard key={k} k={k} />)}</div>
             </section>
           );
         })}
@@ -192,7 +180,7 @@ export function PublicServicePage() {
   const Tool = TOOLS[service];
   if (!Tool) return <ServicesHub />;
   return (
-    <Suspense fallback={<div className={s.toolLoading} role="status">جاري فتح الخدمة…</div>}>
+    <Suspense fallback={<Loader page text="جاري فتح الخدمة" />}>
       <Tool />
     </Suspense>
   );

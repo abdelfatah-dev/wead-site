@@ -10,12 +10,15 @@ import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
 
 const DURATIONS = [7, 15, 30, 60];
+const DATE = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+const DAY = 864e5;
 const R = 52, C = 2 * Math.PI * R;
 
 export default function KhatmaService() {
   const { confirm, toast } = useDialogs();
   const saved = read('khatma', null);
   const [plan, setPlan] = useState(() => (saved?.days ? saved : null));
+  const [now] = useState(() => Date.now());
   const [editing, setEditing] = useState(!saved?.days);
   const [days, setDays] = useState(saved?.days || 30);
   const [start, setStart] = useState(saved?.page || 1);
@@ -23,7 +26,7 @@ export default function KhatmaService() {
   const preview = khatmaPlan(days, Number(start) || 1, Number(sessions) || 1);
 
   const persist = (p) => { setPlan(p); write('khatma', p); };
-  const create = () => { persist({ page: Number(start) || 1, done: plan && plan.page === Number(start) ? plan.done : 0, days, sessions: Number(sessions) || 1 }); setEditing(false); };
+  const create = () => { persist({ page: Number(start) || 1, done: plan && plan.page === Number(start) ? plan.done : 0, days, sessions: Number(sessions) || 1, startedAt: plan?.startedAt && plan.page === Number(start) ? plan.startedAt : Date.now() }); setEditing(false); };
 
   if (editing || !plan) {
     return (
@@ -79,6 +82,13 @@ export default function KhatmaService() {
     return [a, Math.min(604, a + n - 1)];
   }).filter(([a, b]) => a <= b);
 
+  const left = Math.max(0, plan.days - plan.done);
+  const finish = DATE.format(new Date(now + Math.max(0, left - 1) * DAY));
+  const due = plan.startedAt ? Math.floor((now - plan.startedAt) / DAY) + 1 : 0;
+  const late = due ? Math.max(0, Math.min(plan.days, due) - 1 - plan.done) : 0;
+  const reading = read('quran-position', null)?.page;
+  const reached = reading >= from && reading <= to ? reading : 0;
+
   const complete = () => {
     persist({ ...plan, done: plan.done + 1 });
     toast(`أحسنت! سُجل ورد اليوم ${ar(plan.done + 1)}`);
@@ -114,7 +124,9 @@ export default function KhatmaService() {
                 <Btn as={Link} to={`/services/quran?page=${from}`} large icon={BookOpen}>فتح ورد اليوم</Btn>
                 <Btn variant="soft" large icon={Check} onClick={complete}>قرأت ورد اليوم</Btn>
               </div>
-              <p className={t.hint}>فتح المصحف لا يُسجل الورد مكتملًا؛ اضغط "قرأت ورد اليوم" بعد القراءة.</p>
+              {reached > 0 && <p className={t.reached}>وصلت في المصحف إلى صفحة {ar(reached)}، والباقي من الورد {ar(to - reached + 1)}. <Link to={`/services/quran?page=${reached}`}>أكمل القراءة</Link></p>}
+              {late > 0 && <p className={t.warn}>فاتك {late === 1 ? 'ورد يوم' : late === 2 ? 'ورد يومين' : `ورد ${ar(late)} أيام`}. اقرأ وردًا إضافيًا متى تيسر، أو عدّل الخطة.</p>}
+              <p className={t.hint}>عند آخر صفحة من الورد في المصحف يظهر زر «أتممت الورد». بهذا المعدل تختم {finish} بإذن الله.</p>
             </>
           )}
         </section>

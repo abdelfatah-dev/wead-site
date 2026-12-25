@@ -40,3 +40,5 @@ Source: Tanzil Project — https://tanzil.net
 
 The text in pages/*.json is a verbatim copy of the Tanzil Uthmani text,
 only split into per-page files. It has not been changed.
+
+search.json: Tanzil "Simple Clean" text (tanzil.net, CC BY 3.0), verbatim, grouped by surah; used for search matching only. Displayed ayahs always come from pages/.

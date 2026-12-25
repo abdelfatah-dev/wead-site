@@ -6,6 +6,7 @@ import Select from '../../../components/ui/Select.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { getAutoReminders, getJobsStatus, getReminderSettings, updateAutoReminder, updateReminderSettings } from '../../../services/api.js';
 import styles from './SystemStatusPage.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
 const hourLabel = (h) => new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', hour12: true }).format(new Date(2000, 0, 1, h));
@@ -27,7 +28,7 @@ export function RemindersPanel() {
   };
   return (
     <Card title={<span className={styles.cardTitle}><BellRing size={18} aria-hidden="true" />تذكيرات الواجبات</span>}>
-      {error ? <p className={styles.muted}>{error}</p> : !form ? <p className={styles.muted}>جاري التحميل...</p> : (
+      {error ? <p className={styles.muted}>{error}</p> : !form ? <Loader /> : (
         <div className={styles.opsForm}>
           <p className={styles.muted}>يرسل الخادم تذكيرًا يوميًا لولي الأمر (وللطالب إن كان له حساب) بالواجبات المستحقة غير المنجزة، حتى لو لم يفتح المنصة. لا يتكرر التذكير لنفس الواجب. التوقيت حسب {data.timezone === 'Africa/Cairo' ? 'توقيت القاهرة' : data.timezone}.</p>
           <label className={styles.check}><input type="checkbox" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />تفعيل التذكيرات</label>
@@ -68,7 +69,7 @@ export function AutoRemindersPanel() {
   const s = form?.session; const f = form?.fees;
   return (
     <Card title={<span className={styles.cardTitle}><BellRing size={18} aria-hidden="true" />تذكيرات تلقائية</span>}>
-      {error ? <p className={styles.muted}>{error}</p> : !form ? <p className={styles.muted}>جاري التحميل...</p> : (
+      {error ? <p className={styles.muted}>{error}</p> : !form ? <Loader /> : (
         <div className={styles.opsForm}>
           <h4>تذكير المعلم بتسجيل الجلسة</h4>
           <p className={styles.muted}>لو يوم الحلقة وعدّى على موعدها الوقت المحدد ومفيش جلسة متسجلة، المعلم بياخد إشعار مرة واحدة. ولو اليوم خلص من غير جلسة، المشرف بياخد تنبيه تاني يوم.</p>
@@ -114,7 +115,7 @@ export function JobsPanel() {
   const scannerText = { socket: 'متصل بـ ClamAV', tcp: 'متصل بـ ClamAV', none: 'غير مُعد — المرفقات تبقى مقفولة حتى يُعد الفحص', 'dev-bypass': 'تجاوز للتطوير فقط' };
   return (
     <Card title={<span className={styles.cardTitle}><ShieldCheck size={18} aria-hidden="true" />المهام الخلفية وفحص المرفقات</span>}>
-      {error ? <p className={styles.muted}>{error}</p> : !data ? <p className={styles.muted}>جاري التحميل...</p> : (
+      {error ? <p className={styles.muted}>{error}</p> : !data ? <Loader /> : (
         <div className={styles.opsForm}>
           <dl className={styles.opsList}>
             <div><dt>المجدول</dt><dd>{data.scheduler === 'enabled' ? 'يعمل' : 'متوقف'}</dd></div>

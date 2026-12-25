@@ -9,6 +9,7 @@ import { getLiveAttendance, markAttendanceReviewed } from '../../../services/liv
 import StudentEditor from '../teacher/StudentEditor.jsx';
 import { ATT, ar, minutes, timeOnly } from './liveUtils.js';
 import l from './live.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 // مراجعة الحضور: حضور الاتصال المقترح بجانب الحضور الرسمي — لا يُكتب شيء إلا بقرار المعلم
 export function AttendanceSheet({ meetingId, onClose }) {
@@ -43,7 +44,7 @@ export function AttendanceSheet({ meetingId, onClose }) {
       </>
     )}>
       {error && <p className={l.warn} role="alert">{error}</p>}
-      {!data ? <p className={l.muted}>جاري التحميل…</p> : (
+      {!data ? <Loader /> : (
         <>
           <p className={l.note}><Info size={16} aria-hidden="true" />الاقتراح: حاضر عند الاتصال نصف مدة الجلسة على الأقل، ومتأخر عند الدخول بعد ١٠ دقائق. الاتصال الجزئي يُترك لقرارك. {!linked && 'هذا الاجتماع غير مرتبط بجلسة تعليمية، فالعرض للاطلاع فقط.'}</p>
           <Btn variant="outline" icon={RefreshCw} onClick={load}>تحديث</Btn>
@@ -98,7 +99,7 @@ export function RecordSheet({ sessionId, studentIds, onClose }) {
   return (
     <Sheet wide title="تسجيل التسميع" subtitle="يُحفظ في سجل الجلسة التعليمية مثل أي تسميع" onClose={onClose}>
       {error && <p className={l.warn} role="alert">{error}</p>}
-      {!data ? <p className={l.muted}>جاري التحميل…</p> : !data.canEdit ? <p className={l.warn}>{data.readOnlyReason}</p> : (
+      {!data ? <Loader /> : !data.canEdit ? <p className={l.warn}>{data.readOnlyReason}</p> : (
         <>
           <Select value={studentId} onChange={(e) => setStudentId(e.target.value)} aria-label="الطالب">
             <option value="">اختر الطالب</option>

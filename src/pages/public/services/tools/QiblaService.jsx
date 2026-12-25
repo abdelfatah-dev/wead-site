@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Info, LocateFixed, MapPin, Smartphone } from 'lucide-react';
-import Select from '../../../../components/ui/Select.jsx';
-import { Btn, Field } from '../../../../components/ui/Controls.jsx';
+import { CheckCircle2, Info, MapPin, Smartphone } from 'lucide-react';
+import { Btn } from '../../../../components/ui/Controls.jsx';
 import ServiceHead from '../ServiceHead.jsx';
-import { CITIES, qiblaBearing } from '../serviceData.js';
+import { qiblaBearing } from '../serviceData.js';
+import { placeOf } from '../places.js';
+import { read, write } from '../storage.js';
+import PlaceField from './PlaceField.jsx';
 import { ar } from '../prayerUtils.js';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
@@ -49,9 +51,10 @@ function Compass({ bearing, heading }) {
 }
 
 export default function QiblaService() {
-  const [city, setCity] = useState(0);
-  const [coords, setCoords] = useState(CITIES[0]);
-  const [locating, setLocating] = useState('idle'); // idle | busy | denied
+  // نفس مدينة مواقيت الصلاة المحفوظة على الجهاز
+  const [city, setCity] = useState(() => read('prayer-city', 0));
+  const coords = placeOf(city);
+  const choose = (v) => { setCity(v); write('prayer-city', v); };
   const [heading, setHeading] = useState(null);
   const [sensor, setSensor] = useState('waiting'); // waiting | permission | active | unavailable
   const got = useRef(false);
@@ -78,15 +81,6 @@ export default function QiblaService() {
   const askSensor = () => DeviceOrientationEvent.requestPermission?.()
     .then((r) => { if (r === 'granted') { setSensor('waiting'); setAttempt((n) => n + 1); } else setSensor('unavailable'); })
     .catch(() => setSensor('unavailable'));
-  const locate = () => {
-    if (!navigator.geolocation) { setLocating('denied'); return; }
-    setLocating('busy');
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setCoords({ name: 'موقعي الحالي', lat: p.coords.latitude, lng: p.coords.longitude }); setCity(-1); setLocating('idle'); },
-      () => setLocating('denied'),
-      { timeout: 10000 },
-    );
-  };
   const diff = heading == null ? null : Math.round(((bearing - heading + 540) % 360) - 180);
 
   return (
@@ -112,14 +106,7 @@ export default function QiblaService() {
 
         <aside className={t.panel} aria-label="الموقع والإرشادات">
           <h2 className={t.panelTitle}>موقعك</h2>
-          <Field label="المدينة">
-            <Select aria-label="المدينة" value={city} onChange={(e) => { const i = Number(e.target.value); setCity(i); if (i >= 0) setCoords(CITIES[i]); }}>
-              {city === -1 && <option value={-1}>موقعي الحالي</option>}
-              {CITIES.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}
-            </Select>
-          </Field>
-          <Btn variant="outline" icon={LocateFixed} onClick={locate} disabled={locating === 'busy'}>{locating === 'busy' ? 'جاري تحديد الموقع…' : 'استخدام موقعي'}</Btn>
-          {locating === 'denied' && <p className={t.warn}>تعذر الوصول إلى الموقع. اختر أقرب مدينة من القائمة.</p>}
+          <PlaceField value={city} onChange={choose} />
           <p className={t.coords}><MapPin size={14} aria-hidden="true" />{coords.name} · {ar(coords.lat.toFixed(3))}، {ar(coords.lng.toFixed(3))}</p>
           <div className={t.steps}>
             <h3>للحصول على قراءة دقيقة</h3>
