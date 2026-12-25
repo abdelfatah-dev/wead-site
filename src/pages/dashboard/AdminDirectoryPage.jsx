@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  BookOpenCheck, ChevronLeft, ChevronRight, Eye, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, UserRound, Users, X,
+  BookOpenCheck, ChevronLeft, ChevronRight, Eye, FileSpreadsheet, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, UserRound, Users, X,
 } from 'lucide-react';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
@@ -19,6 +19,7 @@ import TeacherDetail from './admin/TeacherDetail.jsx';
 import CircleDetail from './admin/CircleDetail.jsx';
 import ParentDetail from './admin/ParentDetail.jsx';
 import BulkDialog from './admin/BulkDialog.jsx';
+import StudentImportModal from './admin/StudentImportModal.jsx';
 import styles from './AdminDirectoryPage.module.css';
 import Select from '../../components/ui/Select.jsx';
 import { selectableRow } from '../../utils/rowSelect.js';
@@ -287,6 +288,7 @@ function DirectoryList({ section }) {
   const [selected, setSelected] = useState([]);
   const [bulk, setBulk] = useState(null);
   const [message, setMessage] = useState('');
+  const [importing, setImporting] = useState(false);
 
   const set = (patch) => {
     const next = new URLSearchParams(params);
@@ -332,10 +334,14 @@ function DirectoryList({ section }) {
           <span className={styles.icon}><Icon size={22} /></span>
           <div><p className={styles.eyebrow}>الإدارة</p><h2>{current.title}</h2><p>{current.description}</p></div>
         </div>
-        <button type="button" className={styles.primaryButton} onClick={() => setShowForm((visible) => !visible)}>
-          {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : `إضافة ${current.singular}`}
-        </button>
+        <div className={styles.headActions}>
+          {section === 'students' && <button type="button" className={styles.secondaryButton} onClick={() => setImporting(true)}><FileSpreadsheet size={18} />استيراد من Excel</button>}
+          <button type="button" className={styles.primaryButton} onClick={() => setShowForm((visible) => !visible)}>
+            {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : `إضافة ${current.singular}`}
+          </button>
+        </div>
       </header>
+      {importing && <StudentImportModal onClose={() => setImporting(false)} onDone={(count) => { if (count) { setMessage(`اتضاف ${count} طالب من الملف`); reload(); } }} />}
 
       <CredentialsNotice credentials={credentials} onDismiss={() => setCredentials(null)} />
       {message && <p className={styles.bulkResult} role="status">{message}</p>}
