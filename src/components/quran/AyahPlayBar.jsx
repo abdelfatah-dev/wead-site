@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { BookOpenCheck, Headphones, ListEnd, MousePointerClick, Play, SlidersHorizontal } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { BookOpenCheck, Headphones, ListEnd, MousePointerClick, Play, ScrollText, SlidersHorizontal } from 'lucide-react';
 import { Btn, Field, IconButton, Sheet, Stepper } from '../ui/Controls.jsx';
 import ReciterSelect from './ReciterSelect.jsx';
 import { currentReciter, reciterLabel, useReciters } from './reciters.js';
@@ -7,6 +7,8 @@ import { useAudioPlayer } from '../../context/AudioPlayerContext.jsx';
 import { surahName } from './quranIndex.js';
 import { ayahCountIn, riwayahOf } from '../../utils/riwayat.js';
 import s from './AyahPlayBar.module.css';
+
+const TafsirReader = lazy(() => import('../tafsir/TafsirReader.jsx'));
 
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
@@ -21,6 +23,9 @@ export default function AyahPlayBar({ selected, edition, onEditionChange, childr
   const [repeats, setRepeats] = useState(1);
   const [span, setSpan] = useState(1); // عدد الآيات المتتالية بدءًا من الآية المحددة
   const [open, setOpen] = useState(false);
+  const [tafsir, setTafsir] = useState(null); // { surah, ayah } أثناء فتح نافذة التفسير
+  // كتب التفسير بترقيم حفص (وشعبة بنفس الترقيم)
+  const canExplain = ['hafs', 'shubah'].includes(riwayahOf(edition));
 
   const reciter = currentReciter(reciters, edition);
   const reciterName = reciter ? reciterLabel(reciter) : '…';
@@ -56,12 +61,18 @@ export default function AyahPlayBar({ selected, edition, onEditionChange, childr
       <div className={s.actions}>
         {children}
         <IconButton icon={SlidersHorizontal} label="إعدادات الاستماع" onClick={() => setOpen(true)} />
+        {canExplain && <Btn variant="soft" icon={ScrollText} disabled={!selected} onClick={() => setTafsir({ surah: selected.surah, ayah: selected.ayah })} className={s.explain}>التفسير</Btn>}
         {selected && !playing && maxSpan > 1 && <Btn variant="soft" icon={ListEnd} onClick={() => start(maxSpan)} className={s.play}>لآخر السورة</Btn>}
         <Btn icon={playing ? Headphones : Play} disabled={!selected} onClick={playing ? player.open : () => start()} className={s.play}>
           {playing ? 'يُتلى الآن' : <>تشغيل الآية<span className={s.wideOnly}> المحددة</span></>}
         </Btn>
       </div>
 
+      {tafsir && (
+        <Sheet wide title="التفسير" subtitle="اختر الكتاب، وتنقل بين الآيات من الأسفل" onClose={() => setTafsir(null)}>
+          <Suspense fallback={<p role="status">جاري فتح التفسير…</p>}><TafsirReader surah={tafsir.surah} ayah={tafsir.ayah} onChange={setTafsir} /></Suspense>
+        </Sheet>
+      )}
       {open && (
         <Sheet
           title="إعدادات الاستماع"

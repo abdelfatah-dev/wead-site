@@ -16,6 +16,7 @@ const ALL = SERVICES.map((x) => x[0]);
 
 const TOOLS = {
   quran: lazy(() => import('./tools/QuranService.jsx')),
+  tafsir: lazy(() => import('./tools/TafsirService.jsx')),
   listen: lazy(() => import('./tools/ListenService.jsx')),
   qibla: lazy(() => import('./tools/QiblaService.jsx')),
   prayer: lazy(() => import('./tools/PrayerService.jsx')),
@@ -131,7 +132,7 @@ function ServiceCard({ k, variant }) {
 }
 
 const GROUPS = [
-  { id: 'quran-group', title: 'القرآن الكريم', text: 'اقرأ واستمع ونظّم ختمتك.', keys: ['quran', 'listen', 'khatma'] },
+  { id: 'quran-group', title: 'القرآن الكريم', text: 'اقرأ وافهم واستمع ونظّم ختمتك.', keys: ['quran', 'tafsir', 'listen', 'khatma'] },
   { id: 'worship-group', title: 'عبادتك اليومية', text: 'أدوات صغيرة ترافقك طوال اليوم.', keys: ['prayer', 'qibla', 'adhkar', 'tasbeeh'] },
   { id: 'calendar-group', title: 'التقويم', text: 'التاريخ الهجري والميلادي معًا.', keys: ['hijri'] },
 ];
@@ -150,7 +151,7 @@ export function ServicesHub() {
           <div className={s.hubIntro}>
             <span className={s.eyebrow}>خدمات واعد العامة · بلا تسجيل</span>
             <h1>رفيقك اليومي مع القرآن والعبادة</h1>
-            <p>المصحف، الاستماع، مواقيت الصلاة، القبلة والأذكار — في مكان واحد يعمل من متصفحك ويحترم خصوصيتك.</p>
+            <p>المصحف، التفسير، الاستماع، مواقيت الصلاة، القبلة والأذكار — في مكان واحد يعمل من متصفحك ويحترم خصوصيتك.</p>
             <div className={s.heroActions}>
               {primary && <Link to={`/services/${primary}`} className={h.btnAccent}>{META[primary][1]}<ArrowLeft size={18} aria-hidden="true" /></Link>}
               {shown.includes('listen') && <Link to="/services/listen" className={h.btnGhost}><Headphones size={18} aria-hidden="true" />استمع للقرآن</Link>}
