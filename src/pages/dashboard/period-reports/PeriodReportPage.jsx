@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Info, Printer, Send } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Image as ImageIcon, Info, Printer, Send } from 'lucide-react';
 import { getUserRole } from '../../../services/api.js';
 import { getPeriodReport, updatePeriodReport } from '../../../services/platformApi.js';
 import Badge from '../../../components/dashboard/Badge.jsx';
@@ -13,6 +13,26 @@ import { formatDay } from '../../../utils/education.js';
 import { KIND, STATUS, delta, periodText, rateText } from './periodUtils.js';
 import s from '../education/EducationV2Page.module.css';
 import p from './period.module.css';
+import { cardBlob } from '../../../components/awards/cards/render.js';
+import { downloadBlob } from '../../../utils/export/studentReport.js';
+
+// صورة التقرير (PNG بهوية واعد) لإرسالها لولي الأمر على الواتساب
+function periodCardModel(report) {
+  const m = report.metrics || {}; const att = m.attendance || {};
+  const tiles = [
+    ['الحضور', rateText(att.rate), `${ar(m.sessions || 0)} جلسة · غياب ${ar(att.absent || 0)}`],
+    ['الحفظ الجديد', m.memorization ? `${ar(m.memorization.ayahs)} آية` : '—', m.memorization ? `في ${ar(m.memorization.sessions)} تسميع` : ''],
+    ['المراجعة', m.revision ? `${ar(m.revision.ayahs)} آية` : '—', m.revision ? `في ${ar(m.revision.sessions)} تسميع` : ''],
+  ];
+  if (m.evaluation?.daily?.average != null) tiles.push(['تقييم اليوم', `${ar(m.evaluation.daily.average)} من ٥٠`, m.evaluation.daily.level || '']);
+  if (m.evaluation) tiles.push([report.student?.gender === 'female' ? 'نجمة اليوم' : 'فارس اليوم', `${ar(m.evaluation.knights)} مرة`, '']);
+  if (m.evaluation?.fajr?.commitment) tiles.push(['صلاة الفجر', m.evaluation.fajr.commitment, `${ar(m.evaluation.fajr.approvedDays)} يوم`]);
+  else if (m.score) tiles.push(['متوسط الدرجة', `${ar(m.score.average)} من ١٠٠`, '']);
+  return {
+    people: [{ name: report.student?.fullName || '' }],
+    period: { name: report.student?.fullName || '', halaqa: report.halaqa?.name || '', period: periodText(report), title: `تقرير ${KIND[report.kind] || 'دوري'}`, tiles, comment: report.teacherComment || '', girls: report.student?.gender === 'female' },
+  };
+}
 
 const STAFF = ['admin', 'teacher', 'supervisor'];
 
@@ -37,6 +57,7 @@ export default function PeriodReportPage() {
   const [error, setError] = useState('');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
+  const [imaging, setImaging] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -76,6 +97,10 @@ export default function PeriodReportPage() {
         <div className={p.headActions} data-print="hide">
           {staff && <Badge tone={statusTone}>{statusLabel}</Badge>}
           <Btn variant="outline" icon={Printer} onClick={() => window.print()}>طباعة</Btn>
+          <Btn variant="outline" icon={ImageIcon} disabled={imaging} onClick={async () => {
+            setImaging(true);
+            try { downloadBlob(await cardBlob('period-cream', periodCardModel(report)), `تقرير-${(report.student?.fullName || '').split(' ').slice(0, 2).join('-')}.png`); toast('اتحفظت صورة التقرير'); } catch (e) { toast(e.message || 'تعذر تجهيز الصورة', 'error'); } finally { setImaging(false); }
+          }}>{imaging ? 'جاري التجهيز...' : 'صورة التقرير'}</Btn>
         </div>
       </header>
 

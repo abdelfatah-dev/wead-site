@@ -9,6 +9,8 @@ import { ar, useHalaqas } from '../education/eduUtils.js';
 import { addDays, formatDay, todayDay } from '../../../utils/education.js';
 import s from '../education/EducationV2Page.module.css';
 import a from './analytics.module.css';
+import { buildXlsx } from '../../../utils/export/xlsxWriter.js';
+import { downloadBlob } from '../../../utils/export/studentReport.js';
 
 const PRESETS = [{ value: '30', label: 'آخر ٣٠ يومًا' }, { value: 'month', label: 'هذا الشهر' }, { value: 'last', label: 'الشهر الماضي' }, { value: '90', label: 'آخر ٩٠ يومًا' }];
 function range(preset) {
@@ -19,6 +21,50 @@ function range(preset) {
 }
 const none = (v) => v === null || v === undefined;
 const pct = (v) => (none(v) ? 'لا توجد بيانات' : `${ar(v)}٪`);
+
+// مقارنة الحلقات: ترتيب بأي عمود + التزام تسجيل الجلسات + تصدير Excel
+const COMPARE_COLS = [
+  ['name', 'الحلقة'], ['teacher', 'المعلم'], ['students', 'الطلاب'], ['recordingRate', 'تسجيل الجلسات'],
+  ['attendanceRate', 'الحضور'], ['memorizedAyahs', 'آيات الحفظ'], ['averageScore', 'متوسط الدرجة'],
+];
+function HalaqaCompare({ rows, period }) {
+  const [sort, setSort] = useState({ key: 'recordingRate', dir: -1 });
+  const sorted = useMemo(() => [...rows].sort((x, y) => {
+    const a1 = x[sort.key]; const b1 = y[sort.key];
+    if (none(a1) && none(b1)) return 0;
+    if (none(a1)) return 1;
+    if (none(b1)) return -1;
+    return (typeof a1 === 'string' ? a1.localeCompare(b1, 'ar') : a1 - b1) * sort.dir;
+  }), [rows, sort]);
+  const by = (key) => setSort((cur) => ({ key, dir: cur.key === key ? -cur.dir : (key === 'name' || key === 'teacher' ? 1 : -1) }));
+  const exportXlsx = () => downloadBlob(buildXlsx([{
+    name: 'مقارنة الحلقات',
+    columns: [{ header: 'الحلقة', width: 24 }, { header: 'المعلم', width: 22 }, { header: 'الطلاب', width: 10 }, { header: 'جلسات مسجلة', width: 13 }, { header: 'أيام مجدولة', width: 13 }, { header: 'نسبة التسجيل ٪', width: 15 }, { header: 'الحضور ٪', width: 11 }, { header: 'آيات الحفظ', width: 12 }, { header: 'متوسط الدرجة', width: 13 }],
+    rows: sorted.map((h) => [h.name, h.teacher || '', h.students, h.sessions ?? '', h.scheduled ?? '', h.recordingRate ?? '', h.attendanceRate ?? '', h.memorizedAyahs, h.averageScore ?? '']),
+  }]), `مقارنة-الحلقات-${period?.from || ''}-${period?.to || ''}.xlsx`);
+  const rate = (h) => (none(h.recordingRate) ? '—' : <span className={h.recordingRate < 50 ? a.bad : h.recordingRate < 80 ? a.warn : a.good}>{ar(h.sessions)} من {ar(h.scheduled)} ({ar(h.recordingRate)}٪)</span>);
+  return (
+    <section className={s.card} aria-labelledby="by-halaqa">
+      <div className={a.compareHead}>
+        <h2 id="by-halaqa" className={s.cardTitle}>مقارنة الحلقات</h2>
+        <Btn onClick={exportXlsx}>تصدير Excel</Btn>
+      </div>
+      <div className={a.tableWrap}>
+        <table>
+          <thead><tr>{COMPARE_COLS.map(([key, label]) => (
+            <th key={key} aria-sort={sort.key === key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
+              <button type="button" className={a.sortBtn} onClick={() => by(key)}>{label}{sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</button>
+            </th>
+          ))}</tr></thead>
+          <tbody>{sorted.map((h) => (
+            <tr key={h.id}><td><strong>{h.name}</strong></td><td>{h.teacher || '—'}</td><td>{ar(h.students)}</td><td>{rate(h)}</td><td>{pct(h.attendanceRate)}</td><td>{ar(h.memorizedAyahs)}</td><td>{none(h.averageScore) ? '—' : ar(h.averageScore)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className={a.note}>«تسجيل الجلسات»: الأيام اللي اتسجلت فيها جلسة مقابل أيام الحلقة في الفترة، من يوم إنشاء الحلقة لحد النهارده.</p>
+    </section>
+  );
+}
 const money = (v) => (none(v) ? '—' : Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 0 }));
 
 function change(now, before, unit = '') {
@@ -122,17 +168,7 @@ export default function AnalyticsPage() {
 
           {c.series?.length > 0 && <WeeklyBars series={c.series} />}
 
-          {d.byHalaqa.length > 0 && (
-            <section className={s.card} aria-labelledby="by-halaqa">
-              <h2 id="by-halaqa" className={s.cardTitle}>حسب الحلقة</h2>
-              <div className={a.tableWrap}>
-                <table>
-                  <thead><tr><th>الحلقة</th><th>المعلم</th><th>الطلاب</th><th>الحضور</th><th>آيات الحفظ</th><th>متوسط الدرجة</th></tr></thead>
-                  <tbody>{d.byHalaqa.map((h) => <tr key={h.id}><td><strong>{h.name}</strong></td><td>{h.teacher || '—'}</td><td>{ar(h.students)}</td><td>{pct(h.attendanceRate)}</td><td>{ar(h.memorizedAyahs)}</td><td>{none(h.averageScore) ? '—' : ar(h.averageScore)}</td></tr>)}</tbody>
-                </table>
-              </div>
-            </section>
-          )}
+          {d.byHalaqa.length > 0 && <HalaqaCompare rows={d.byHalaqa} period={d.period} />}
 
           <div className={a.split}>
             <section className={s.card} aria-labelledby="supervision">
