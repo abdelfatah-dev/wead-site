@@ -500,6 +500,8 @@ export const getStudentReportExport = (id, params) => request(`/exports/students
 // ===== المهام التشغيلية (الإدارة) =====
 export const getReminderSettings = () => request('/admin/ops/reminders');
 export const updateReminderSettings = (body) => request('/admin/ops/reminders', withBody('PUT', body));
+export const getAutoReminders = () => request('/admin/ops/auto-reminders');
+export const updateAutoReminder = (kind, body) => request(`/admin/ops/auto-reminders/${kind}`, withBody('PUT', body));
 export const getJobsStatus = () => request('/admin/ops/jobs');
 
 // ===== إشعارات الجهاز (Web Push) =====
