@@ -19,6 +19,7 @@ export function useLoader(loader, deps) {
   }, [key]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  const setData = useCallback((data) => setState((previous) => ({ ...previous, data })), []);
+  // يقبل قيمة أو دالة (زي setState): setData((d) => ({ ...d, ... }))
+  const setData = useCallback((next) => setState((previous) => ({ ...previous, data: typeof next === 'function' ? next(previous.data) : next })), []);
   return { data: state.data, error: state.error, loading: state.key !== key, reload, setData };
 }
