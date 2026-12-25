@@ -168,6 +168,32 @@ export function MonthKnightsCard({ data }) {
   );
 }
 
+// «لوحة الشرف»: أول 10 في الحلقة في مبادرة (أسماء مختصرة، من غير صور)
+export function InitiativeBoardCard({ data }) {
+  const medal = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`);
+  return (
+    <article className={`${s.card} ${s.first}`} aria-label={`لوحة شرف ${data.initiative} في حلقة ${data.halaqa}`}>
+      <header className={s.head}>
+        <img src={logo} alt="" className={s.logo} />
+        <div>
+          <strong>🏅 لوحة شرف {data.initiative}</strong>
+          <small>حلقة {data.halaqa} · {data.rangeLabel}</small>
+        </div>
+      </header>
+      <ol className={s.rows}>
+        {(data.top || []).map((row) => (
+          <li key={row.rank} className={`${s.row} ${s.boardRow}`}>
+            <span className={s.boardMedal}>{medal(row.rank)}</span>
+            <strong>{row.name}</strong>
+            <small>{new Intl.NumberFormat('ar-EG').format(row.points)} نقطة{row.streak > 1 ? ` · ${new Intl.NumberFormat('ar-EG').format(row.streak)} يوم ورا بعض` : ''}</small>
+          </li>
+        ))}
+      </ol>
+      <p className={s.cheer}>{data.girls ? 'ما شاء الله يا بنات، كملوا كده 🌟' : 'ما شاء الله يا أبطال، كملوا كده 🌟'}</p>
+    </article>
+  );
+}
+
 // «يوم الهمة»: المطلوب من كل طالب، وبعد اليوم تظهر النتيجة جنب كل اسم
 export function HemmaDayCard({ data }) {
   return (
@@ -203,5 +229,6 @@ export function SystemCard({ message }) {
   if (message.kind === 'fajr_call' && message.payload) return <FajrCallCard data={message.payload} />;
   if (message.kind === 'month_knights' && message.payload) return <MonthKnightsCard data={message.payload} />;
   if (message.kind === 'hemma_day' && message.payload) return <HemmaDayCard data={message.payload} />;
+  if (message.kind === 'initiative_board' && message.payload) return <InitiativeBoardCard data={message.payload} />;
   return null;
 }

@@ -80,7 +80,7 @@ export default function InitiativeDetailPage() {
       {(tab === 'today' || tab === 'history') && (studentId
         ? <Participant initiative={initiative} studentId={studentId} role={role} tab={tab} />
         : <Card><EmptyState>لا يوجد طالب مشارك في هذه المبادرة.</EmptyState></Card>)}
-      {tab === 'leaderboard' && <LeaderboardPanel initiativeId={initiative.id} />}
+      {tab === 'leaderboard' && <LeaderboardPanel initiativeId={initiative.id} initiative={initiative} />}
       {tab === 'review' && <ReviewPanel initiativeId={initiative.id} />}
       {tab === 'settings' && <SettingsPanel key={initiative.id} initiative={initiative} onSaved={reload} />}
     </div>

@@ -85,3 +85,8 @@
 .tableWrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tableWrap th, .tableWrap td { padding: 10px 8px; border-bottom: 1px solid var(--color-border); text-align: start; white-space: nowrap; }
 .tableWrap th { color: var(--color-text-muted); font-weight: 600; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.toolBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--color-border, #dfe5e4); background: var(--color-surface, #fff); color: var(--color-teal-deep); font: inherit; font-weight: 700; cursor: pointer; }
+.toolBtn:disabled { opacity: .55; cursor: not-allowed; }
+.toolBtn:focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
