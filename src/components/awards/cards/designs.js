@@ -579,6 +579,227 @@ const gMonth = {
 };
 
 
+// ====================== أبطال الفجر ======================
+// شبكة أسماء (لحد 24): العمدة والحجم بيتظبطوا على العدد
+function nameGrid(p, list, x0, y0, w, h, o) {
+  const n = Math.max(1, list.length), cols = n <= 5 ? 1 : n <= 14 ? 2 : 3, rowsN = Math.ceil(n / cols);
+  const gap = cols === 1 ? 22 : 16, ch = Math.min(cols === 1 ? 104 : 92, (h - gap * (rowsN - 1)) / rowsN), cw = (w - gap * (cols - 1)) / cols;
+  const fs = Math.min(cols === 1 ? 54 : cols === 2 ? 44 : 34, ch * .5);
+  return list.map((nm, i) => {
+    const c = i % cols, r = Math.floor(i / cols), x = x0 + w - (c + 1) * cw - c * gap, y = y0 + r * (ch + gap), cy = y + ch / 2;
+    const ic = cy, ix = x + cw - ch * .5;
+    return `<g filter="url(#${p}shs)"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="${ch / 2}" fill="${o.card}" stroke="${o.line}" stroke-width="2.5"/></g>
+      <circle cx="${ix}" cy="${ic}" r="${ch * .32}" fill="${o.dot}"/>${o.icon(ix, ic, ch * .2)}
+      ${T(x + (cw - ch) / 2 + 8, cy + fs * .36, fs, o.name, nm, FONT_T.cairo, 900, '', cw - ch * 1.35)}`;
+  }).join('');
+}
+const sunIcon = (x, y, r, c = '#fff') => `<circle cx="${x}" cy="${y + r * .25}" r="${r * .55}" fill="${c}"/>${[-60, -30, 0, 30, 60].map((a) => { const t = (a - 90) * Math.PI / 180; return `<path d="M${x + Math.cos(t) * r * .85} ${y + r * .25 + Math.sin(t) * r * .85}L${x + Math.cos(t) * r * 1.2} ${y + r * .25 + Math.sin(t) * r * 1.2}" stroke="${c}" stroke-width="${r * .18}" stroke-linecap="round"/>`; }).join('')}<path d="M${x - r * 1.2} ${y + r * .55}H${x + r * 1.2}" stroke="${c}" stroke-width="${r * .16}" stroke-linecap="round"/>`;
+const starIcon = (x, y, r, c = '#fff') => star5(x, y, r * 1.05, c);
+// خط فرشاة أصفر (روح قالب الجروب)
+const brush = (cx, cy, w, h, fill) => `<path d="M${cx - w / 2} ${cy - h * .32}C${cx - w * .2} ${cy - h * .62} ${cx + w * .25} ${cy - h * .5} ${cx + w / 2} ${cy - h * .42}L${cx + w / 2 - 14} ${cy + h * .38}C${cx + w * .2} ${cy + h * .55} ${cx - w * .25} ${cy + h * .5} ${cx - w / 2 + 10} ${cy + h * .42}Z" fill="${fill}"/>`;
+function skyline(y, fill, op = 1) {
+  const b = (x, w, h) => `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const dome = (cx, r) => `<path d="M${cx - r} ${y}C${cx - r} ${y - r * 1.3} ${cx - r * .2} ${y - r * 1.4} ${cx} ${y - r * 1.8}C${cx + r * .2} ${y - r * 1.4} ${cx + r} ${y - r * 1.3} ${cx + r} ${y}Z" fill="${fill}"/>`;
+  const minaret = (cx, h) => `<rect x="${cx - 9}" y="${y - h}" width="18" height="${h}" fill="${fill}"/><rect x="${cx - 15}" y="${y - h * .65}" width="30" height="7" fill="${fill}"/><path d="M${cx - 9} ${y - h}L${cx} ${y - h - 34}L${cx + 9} ${y - h}Z" fill="${fill}"/>`;
+  return `<g opacity="${op}">${b(0, 80, 60)}${b(70, 60, 95)}${b(140, 90, 70)}${b(240, 50, 120)}${dome(370, 70)}${minaret(470, 230)}${b(500, 80, 80)}${dome(640, 90)}${b(740, 60, 110)}${b(800, 90, 75)}${minaret(910, 190)}${b(930, 70, 100)}${b(1000, 80, 65)}<rect x="0" y="${y}" width="1080" height="${1080 - y}" fill="${fill}"/></g>`;
+}
+const fajrTitle = (n, girls) => (girls ? (n > 1 ? 'نجمات الفجر' : 'نجمة الفجر') : (n > 1 ? 'أبطال الفجر' : 'بطل الفجر'));
+const fajr = {
+  // 1) شروق كريمي زي قالب الجروب
+  sunrise(p, d) {
+    const n = d.list.length;
+    return `
+    <linearGradient id="${p}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf8ec"/><stop offset=".55" stop-color="#fbeccb"/><stop offset=".85" stop-color="#f7cf86"/><stop offset="1" stop-color="#f3b860"/></linearGradient>
+    <rect width="1080" height="1080" fill="url(#${p}sky)"/>
+    <circle cx="${C}" cy="1000" r="210" fill="#ffd36b" opacity=".6" filter="url(#${p}glow)"/>
+    <circle cx="${C}" cy="1010" r="120" fill="#ffe7a6"/>
+    <path d="M980 0A200 200 0 0 0 1080 170V0Z" fill="#2f8a8f" opacity=".85"/><path d="M1080 0H860A230 230 0 0 0 1080 120Z" fill="#f3c13a"/>
+    ${skyline(1000, '#9db7b5', .55)}
+    ${logo(C - 55, 40, 110)}
+    <g transform="rotate(-2 ${C} 205)">${brush(C, 205, 560, 120, '#f6c945')}</g>
+    ${T(C, 230, 84, '#0e4a54', fajrTitle(n, false), FONT_T.cairo, 900)}
+    ${T(C, 300, 34, '#2f7d7e', `بارك الله فيكم يا ${n > 1 ? 'أبطال' : 'بطل'} • ${d.halaqa}`, FONT_T.cairo, 800)}
+    ${nameGrid(p, d.list, 110, 345, 860, 560, { card: 'rgba(255,255,255,.92)', line: '#f1d48a', name: '#0e4a54', dot: '#2f8a8f', icon: (x, y, r) => sunIcon(x, y, r) })}
+    ${T(C, 1050, 30, '#0e4a54', d.date, FONT_T.cairo, 800)}`;
+  },
+  // 2) ليل بيتحول فجر، دهبي وفانوس
+  night(p, d) {
+    const n = d.list.length;
+    return `
+    <linearGradient id="${p}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1d36"/><stop offset=".55" stop-color="#173a63"/><stop offset=".82" stop-color="#7a6a8e"/><stop offset="1" stop-color="#f1a56c"/></linearGradient>
+    <rect width="1080" height="1080" fill="url(#${p}sky)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#d9a441" opacity=".05"/>
+    ${[[120, 120, 7], [260, 70, 5], [400, 150, 4], [700, 90, 5], [830, 170, 6], [60, 330, 5], [1010, 330, 5]].map(([x, y, r]) => sparkle(x, y, r * 2.2, '#f8dc94', .9)).join('')}
+    ${crescent(930, 120, 50, `url(#${p}gold)`)}
+    ${lantern(p, 70, 40, .78)}
+    ${logo(C - 45, 40, 92, true)}
+    ${T(C, 272, 100, `url(#${p}goldT)`, fajrTitle(n, false), FONT_T.ruqaa, 700, `filter="url(#${p}shs)"`)}
+    ${divider(C, 308, 420, '#e9c06a')}
+    ${T(C, 355, 32, '#cfe3ea', `${d.halaqa}  •  ${d.date}`, FONT_T.cairo, 700)}
+    ${skyline(1000, '#08182b')}
+    ${nameGrid(p, d.list, 110, 395, 860, 560, { card: '#14365c', line: 'rgba(245,200,103,.55)', name: '#fff', dot: `url(#${p}gold)`, icon: (x, y, r) => sunIcon(x, y, r, '#3a2304') })}
+    ${T(C, 1050, 30, '#f3d48a', '«ركعتا الفجر خير من الدنيا وما فيها»', FONT_T.cairo, 700)}`;
+  },
+};
+const gFajr = {
+  // 1) بنفسجي فجر بالنجوم
+  lilac(p, d) {
+    const n = d.list.length;
+    return `${gdefs(p)}
+    <linearGradient id="${p}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1c52"/><stop offset=".5" stop-color="#5b3f92"/><stop offset=".8" stop-color="#c48bb5"/><stop offset="1" stop-color="#ffd2b0"/></linearGradient>
+    <rect width="1080" height="1080" fill="url(#${p}sky)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#d9a441" opacity=".07"/>
+    ${[[110, 140, 8], [230, 70, 5], [800, 80, 6], [980, 200, 7], [70, 420, 5], [1010, 450, 5]].map(([x, y, r]) => sparkle(x, y, r * 2.3, '#f8dc94', .9)).join('')}
+    ${crescent(910, 130, 52, `url(#${p}gold)`)}
+    ${logo(70, 60, 100, true)}
+    ${T(C, 230, 108, `url(#${p}goldT)`, fajrTitle(n, true), FONT_T.ruqaa, 700, `filter="url(#${p}shs)"`)}
+    ${divider(C, 272, 420, '#e9c06a')}
+    ${T(C, 322, 32, '#efe3ff', `${d.halaqa}  •  ${d.date}`, FONT_T.cairo, 700)}
+    ${nameGrid(p, d.list, 110, 365, 860, 560, { card: 'rgba(255,255,255,.93)', line: '#f1d48a', name: '#3d2a5c', dot: '#8a5fb8', icon: (x, y, r) => starIcon(x, y, r) })}
+    ${bouquet(p, 110, 1085, .7, 1)}${bouquet(p, 970, 1085, .7, -1)}
+    ${T(C, 1035, 30, '#4b2f6b', 'بارك الله فيكنّ وثبّتكنّ على الطاعة', FONT_T.cairo, 800)}`;
+  },
+  // 2) محراب تركواز وكريمي
+  mihrab(p, d) {
+    const n = d.list.length;
+    return `${gdefs(p)}
+    <rect width="1080" height="1080" fill="url(#${p}tl)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#7fd1c4" opacity=".18"/>
+    <radialGradient id="${p}cr" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#f3ead6"/></radialGradient>
+    <path d="${mihrab(70, 40, 940, 1100, 250)}" fill="url(#${p}cr)" filter="url(#${p}sh)"/>
+    <path d="${mihrab(90, 62, 900, 1100, 238)}" fill="none" stroke="url(#${p}gold)" stroke-width="5"/>
+    ${logo(C - 44, 84, 88)}
+    ${T(C, 300, 96, '#0b5049', fajrTitle(n, true), FONT_T.ruqaa, 700)}
+    <g filter="url(#${p}shs)">${ribbon(C, 352, 640, 60, `url(#${p}goldV)`, '#b67f22', '#6a430c')}</g>
+    ${T(C, 363, 30, '#3a2304', `${d.halaqa}  •  ${d.date}`, FONT_T.cairo, 900)}
+    ${nameGrid(p, d.list, 150, 425, 780, 520, { card: '#fff', line: '#cfe3dd', name: '#123b36', dot: '#1b8a7d', icon: (x, y, r) => sunIcon(x, y, r) })}
+    ${bouquet(p, 150, 1080, .6, 1)}${bouquet(p, 930, 1080, .6, -1)}
+    ${T(C, 1010, 28, '#0b5049', 'بارك الله فيكنّ وثبّتكنّ على الطاعة', FONT_T.cairo, 800)}`;
+  },
+};
+
+// ====================== ختم جزء / سورة ======================
+// d: { name, halaqa, img, title (ختم جزء عمّ), date }
+const khatm = {
+  // 1) كريمي دهبي بالمصحف ونجمة الصورة
+  gold(p, d) {
+    return `${gdefs(p)}
+    <radialGradient id="${p}bg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f1e4c6"/></radialGradient>
+    <rect width="1080" height="1080" fill="url(#${p}bg)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#c9a35a" opacity=".14"/>
+    <rect x="30" y="30" width="1020" height="1020" rx="34" fill="none" stroke="url(#${p}gold)" stroke-width="8"/>
+    <rect x="50" y="50" width="980" height="980" rx="24" fill="none" stroke="#c9a35a" stroke-width="1.5"/>
+    ${logo(C - 40, 62, 80)}
+    ${T(C, 272, 86, '#0e4a54', 'مبارك الختم', FONT_T.ruqaa, 700)}
+    ${wreath(C, 610, 300, 190, `url(#${p}gold)`, '#6a430c', { n: 11, leaf: 56 })}
+    ${photoStar(p, C, 450, 140, d.img, `url(#${p}gold)`)}
+    <g filter="url(#${p}sh)">${cartouche(C, 690, 640, 104, '#0e4a54', '#d9a441', 44)}</g>
+    ${T(C, 712, 60, '#fff', d.name, FONT_T.cairo, 900, '', 600)}
+    ${T(C, 805, 56, '#8a5a14', d.title, FONT_T.messiri, 700, '', 860)}
+    ${divider(C, 840, 380, '#c4923a')}
+    ${T(C, 895, 34, '#0e4a54', d.halaqa, FONT_T.cairo, 800)}
+    ${d.date ? T(C, 960, 28, '#7b6a4c', d.date, FONT_T.cairo, 700) : ''}
+    ${T(C, 1005, 28, '#8a5a14', '«خيركم من تعلّم القرآن وعلّمه»', FONT_T.cairo, 700)}`;
+  },
+  // 2) تركواز ليلي بقوس الصورة
+  teal(p, d) {
+    return `${gdefs(p)}
+    <radialGradient id="${p}bg" cx=".5" cy=".35" r=".85"><stop offset="0" stop-color="#1b8a7d"/><stop offset="1" stop-color="#063a35"/></radialGradient>
+    <rect width="1080" height="1080" fill="url(#${p}bg)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#f5c867" opacity=".07"/>
+    ${Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return `<path d="M${C} 380L${C + Math.cos(a - .05) * 1100} ${380 + Math.sin(a - .05) * 1100}L${C + Math.cos(a + .05) * 1100} ${380 + Math.sin(a + .05) * 1100}Z" fill="#f5c867" opacity=".05"/>`; }).join('')}
+    ${logo(58, 52, 100, true)}
+    ${crescent(950, 110, 44, `url(#${p}gold)`)}
+    ${photoArch(p, C - 160, 150, 320, 400, d.img, `url(#${p}gold)`)}
+    <g filter="url(#${p}sh)">${ribbon(C, 600, 640, 110, `url(#${p}goldV)`, '#b67f22', '#6a430c')}</g>
+    ${T(C, 628, 80, '#3a2304', 'مبارك الختم', FONT_T.ruqaa, 700)}
+    ${T(C, 745, 66, '#fff', d.name, FONT_T.cairo, 900, '', 880)}
+    ${T(C, 830, 50, `url(#${p}goldT)`, d.title, FONT_T.messiri, 700, '', 880)}
+    ${T(C, 895, 32, '#cfeee8', `${d.halaqa}${d.date ? `  •  ${d.date}` : ''}`, FONT_T.cairo, 700)}
+    ${T(C, 1010, 30, '#f3d48a', '«خيركم من تعلّم القرآن وعلّمه»', FONT_T.cairo, 700)}`;
+  },
+};
+const gKhatm = {
+  mihrab(p, d) {
+    return `${gdefs(p)}
+    <rect width="1080" height="1080" fill="url(#${p}tl)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#7fd1c4" opacity=".18"/>
+    <radialGradient id="${p}cr" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#f3ead6"/></radialGradient>
+    <path d="${mihrab(110, 60, 860, 1100, 300)}" fill="url(#${p}cr)" filter="url(#${p}sh)"/>
+    <path d="${mihrab(130, 82, 820, 1100, 286)}" fill="none" stroke="url(#${p}gold)" stroke-width="5"/>
+    ${logo(C - 52, 120, 104)}
+    ${bigStar(p, C, 315, 56)}
+    ${T(C, 460, 100, '#0b5049', 'مبارك الختم', FONT_T.ruqaa, 700)}
+    ${T(C, 590, 88, '#123b36', d.name, FONT_T.cairo, 900, '', 740)}
+    <g filter="url(#${p}shs)">${ribbon(C, 690, 620, 88, `url(#${p}goldV)`, '#b67f22', '#6a430c')}</g>
+    ${T(C, 705, 44, '#3a2304', d.title, FONT_T.messiri, 700, '', 600)}
+    ${T(C, 800, 34, '#0b5049', `${d.halaqa}${d.date ? `  •  ${d.date}` : ''}`, FONT_T.cairo, 800, '', 720)}
+    ${mushaf(p, C, 925, .7)}
+    ${bouquet(p, 250, 1050, 1.05, 1)}${bouquet(p, 830, 1050, 1.05, -1)}`;
+  },
+  blush(p, d) {
+    return `${gdefs(p)}
+    <radialGradient id="${p}bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#fffafa"/><stop offset="1" stop-color="#f9e1e6"/></radialGradient>
+    <rect width="1080" height="1080" fill="url(#${p}bg)"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#efc3cd" opacity=".22"/>
+    <rect x="40" y="40" width="1000" height="1000" rx="40" fill="none" stroke="url(#${p}gold)" stroke-width="5"/>
+    ${bouquet(p, 140, 230, .9, -1).replace('scale(', 'rotate(180) scale(')}${bouquet(p, 940, 230, .9, 1).replace('scale(', 'rotate(180) scale(')}
+    ${bouquet(p, 170, 1060, 1.05, 1)}${bouquet(p, 910, 1060, 1.05, -1)}
+    ${logo(C - 52, 90, 104)}
+    ${wreath(C, 470, 230, 130, `url(#${p}gold)`, '#6a430c', { n: 9, leaf: 46 })}
+    ${mushaf(p, C, 380, .62)}
+    ${T(C, 560, 100, '#a24a63', 'مبارك الختم', FONT_T.ruqaa, 700)}
+    ${divider(C, 600, 380, '#d9a441')}
+    <rect x="${C - 330}" y="630" width="660" height="110" rx="55" fill="rgba(255,255,255,.88)" stroke="#efc3cd" stroke-width="2.5"/>
+    ${T(C, 707, 70, '#5b2335', d.name, FONT_T.cairo, 900, '', 600)}
+    ${T(C, 810, 50, '#a24a63', d.title, FONT_T.messiri, 700, '', 760)}
+    <rect x="300" y="845" width="480" height="70" rx="35" fill="#a24a63"/>
+    ${T(C, 892, 34, '#fff', d.halaqa, FONT_T.cairo, 800, '', 440)}
+    ${d.date ? T(C, 965, 28, '#a24a63', d.date, FONT_T.cairo, 700) : ''}`;
+  },
+};
+
+// ====================== تقرير الحلقة (طول متغير) ======================
+// d: { halaqa, date, teacher, present, recorded, rows: [{ name, parts: [[label, text, grade]] }], heroes: [] }
+const GRADE_C = { excellent: '#1f8f5f', very_good: '#1f8f5f', good: '#1b7f86', weak: '#c07a12', repeat: '#c0392b' };
+const REPORT_ROW = 112;
+const reportHeight = (d) => Math.max(1080, 330 + (d.rows.length || 1) * (REPORT_ROW + 12) + (d.heroes?.length ? 170 : 0) + 120);
+function reportCard(p, d, th) {
+  const H = reportHeight(d), x0 = 50, w = 980, nameW = 250, colW = (w - nameW - 30) / 3;
+  const heads = ['الجديد', 'القريبة', 'البعيدة'];
+  const head = `<rect x="${x0}" y="300" width="${w}" height="62" rx="18" fill="${th.head}"/>
+    ${T(x0 + w - nameW / 2, 342, 30, '#fff', 'الطالب', FONT_T.cairo, 800)}
+    ${heads.map((h, i) => T(x0 + w - nameW - 10 - colW * (i + .5), 342, 30, '#fff', h, FONT_T.cairo, 800)).join('')}`;
+  const body = d.rows.map((r, k) => {
+    const y = 376 + k * (REPORT_ROW + 12);
+    return `<rect x="${x0}" y="${y}" width="${w}" height="${REPORT_ROW}" rx="18" fill="${k % 2 ? th.rowAlt : th.row}" stroke="${th.line}" stroke-width="1.5"/>
+      <circle cx="${x0 + w - 34}" cy="${y + REPORT_ROW / 2}" r="20" fill="${th.head}"/>${T(x0 + w - 34, y + REPORT_ROW / 2 + 8, 22, '#fff', k + 1, FONT_T.cairo, 900)}
+      ${T(x0 + w - nameW / 2 - 24, y + REPORT_ROW / 2 + 12, 34, th.name, r.name, FONT_T.cairo, 900, '', nameW - 60)}
+      ${r.parts.map(([, text, grade], i) => { const cx = x0 + w - nameW - 10 - colW * (i + .5);
+        if (!text) return T(cx, y + REPORT_ROW / 2 + 10, 30, th.muted, '—', FONT_T.cairo, 700);
+        return `${T(cx, y + (grade ? 48 : 66), 28, th.text, text, FONT_T.cairo, 700, '', colW - 20)}${grade ? `<rect x="${cx - 66}" y="${y + 62}" width="132" height="36" rx="18" fill="${GRADE_C[grade] || th.head}" opacity="${th.chipOp || .14}"/>${T(cx, y + 88, 23, th.chipText || GRADE_C[grade] || th.head, GRADE_TXT[grade] || '', FONT_T.cairo, 800)}` : ''}`; }).join('')}`;
+  }).join('');
+  const hy = 376 + d.rows.length * (REPORT_ROW + 12) + 20;
+  const heroes = d.heroes?.length ? `<rect x="${x0}" y="${hy}" width="${w}" height="140" rx="24" fill="${th.fajrBg}" stroke="${th.fajrLine}" stroke-width="2"/>
+    ${sunIcon(x0 + w - 60, hy + 46, 22, th.fajrText)}${T(C, hy + 58, 34, th.fajrText, d.girls ? 'نجمات الفجر النهارده' : 'أبطال الفجر النهارده', FONT_T.cairo, 900)}
+    ${T(C, hy + 108, 28, th.text, d.heroes.join('، '), FONT_T.cairo, 700, '', w - 60)}` : '';
+  return `<rect width="1080" height="${H}" fill="${th.bg}"/>
+    <rect width="1080" height="${H}" fill="url(#${p}geo)" style="color:${th.geo}" opacity=".08"/>
+    <rect width="1080" height="270" fill="${th.top}"/>
+    <rect y="262" width="1080" height="8" fill="url(#${p}gold)"/>
+    ${logo(60, 58, 112, true)}
+    ${T(600, 130, 74, '#fff', `تقرير ${d.halaqa}`, FONT_T.messiri, 700, '', 700)}
+    ${T(600, 190, 32, th.sub, `${d.date}${d.teacher ? `  •  ${d.teacher}` : ''}`, FONT_T.cairo, 700, '', 700)}
+    <rect x="${600 - 170}" y="208" width="340" height="44" rx="22" fill="rgba(255,255,255,.14)"/>${T(600, 240, 26, '#fff', `حضر ${d.present} من ${d.recorded}`, FONT_T.cairo, 800)}
+    ${head}${body}${heroes}
+    ${T(C, H - 50, 28, th.muted, 'مركز واعد لتعليم القرآن الكريم • نبني جيلًا واعدًا', FONT_T.cairo, 700)}`;
+}
+const GRADE_TXT = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', weak: 'ضعيف', repeat: 'يحتاج إعادة' };
+const report = {
+  teal: (p, d) => reportCard(p, d, { bg: '#f6f1e6', top: `url(#${p}rt)`, head: '#0e5f58', row: '#fff', rowAlt: '#fbf8f1', line: '#e5dcc8', name: '#0e3f3b', text: '#28433f', muted: '#8a8a7c', sub: '#cdeee8', geo: '#0e5f58', fajrBg: '#fff6dc', fajrLine: '#f1d48a', fajrText: '#8a5a14' }) + `<linearGradient id="${p}rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b8a7d"/><stop offset="1" stop-color="#0a4a44"/></linearGradient>`,
+  navy: (p, d) => reportCard(p, d, { bg: '#0c2238', top: `url(#${p}rt)`, head: '#c9963c', row: '#13304d', rowAlt: '#102a44', line: '#24476b', name: '#fff', text: '#dce8f2', muted: '#8fa6bb', sub: '#f3d48a', geo: '#d9a441', chipOp: .55, chipText: '#fff', fajrBg: '#1a3a5c', fajrLine: '#c9963c', fajrText: '#f3d48a' }) + `<linearGradient id="${p}rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17507a"/><stop offset="1" stop-color="#071d31"/></linearGradient>`,
+};
+
 // ====================== السجل ======================
 // model: { halaqa, date, month, people: [{ name, time, img }], stats: [[label, value]] }
 const one = (m) => m.people[0] || { name: '' };
@@ -589,12 +810,20 @@ export const CARD_KINDS = {
   halaqa_star: { label: 'نجمة الحلقة', photos: false, max: 3 },
   month_star: { label: 'نجمة الشهر', photos: false, max: 1 },
   first_attendees_girls: { label: 'أوائل الحاضرات', photos: false, max: 6 },
+  fajr_heroes: { label: 'أبطال الفجر', photos: false, max: 24 },
+  fajr_heroes_girls: { label: 'نجمات الفجر', photos: false, max: 24 },
+  khatm: { label: 'ختم جزء أو سورة', photos: true, max: 1 },
+  khatm_girls: { label: 'ختم جزء أو سورة', photos: false, max: 1 },
+  session_report: { label: 'تقرير الحلقة', photos: false, max: 40 },
 };
 const knightData = (m) => ({ name: one(m).name, halaqa: m.halaqa, img: one(m).img });
 const monthData = (m) => ({ name: one(m).name, halaqa: m.halaqa, month: m.month, img: one(m).img, stats: m.stats || [] });
 const firstData = (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people });
 const starData = (m) => ({ names: m.people.map((x) => x.name), halaqa: m.halaqa });
 const gFirstData = (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people.map((x) => [x.name, x.time || '']) });
+const fajrData = (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people.map((x) => x.name) });
+const khatmData = (m) => ({ name: one(m).name, halaqa: m.halaqa, img: one(m).img, title: m.title || 'ختم جزء', date: m.date });
+const reportData = (m) => ({ halaqa: m.halaqa, date: m.date, teacher: m.teacher, present: m.present ?? 0, recorded: m.recorded ?? 0, rows: m.rows || [], heroes: m.heroes || [], girls: m.girls });
 const gMonthData = (m) => ({ names: m.people.slice(0, 1).map((x) => x.name), halaqa: m.halaqa, month: m.month, stats: m.stats || [] });
 
 export const DESIGNS = [
@@ -613,6 +842,16 @@ export const DESIGNS = [
   { id: 'gfirst-mihrab', kind: 'first_attendees_girls', label: 'محراب تركواز', fn: gFirst.mihrab, data: gFirstData },
   { id: 'gmonth-lilac', kind: 'month_star', label: 'بنفسجي بالتاج', fn: gMonth.lilac, data: gMonthData },
   { id: 'gmonth-mihrab', kind: 'month_star', label: 'محراب تركواز', fn: gMonth.mihrab, data: gMonthData },
+  { id: 'fajr-sunrise', kind: 'fajr_heroes', label: 'شروق كريمي', fn: fajr.sunrise, data: fajrData },
+  { id: 'fajr-night', kind: 'fajr_heroes', label: 'ليل وفانوس', fn: fajr.night, data: fajrData },
+  { id: 'gfajr-lilac', kind: 'fajr_heroes_girls', label: 'بنفسجي بالنجوم', fn: gFajr.lilac, data: fajrData },
+  { id: 'gfajr-mihrab', kind: 'fajr_heroes_girls', label: 'محراب تركواز', fn: gFajr.mihrab, data: fajrData },
+  { id: 'khatm-gold', kind: 'khatm', label: 'كريمي دهبي', fn: khatm.gold, data: khatmData },
+  { id: 'khatm-teal', kind: 'khatm', label: 'تركواز ليلي', fn: khatm.teal, data: khatmData },
+  { id: 'gkhatm-mihrab', kind: 'khatm_girls', label: 'محراب تركواز', fn: gKhatm.mihrab, data: khatmData },
+  { id: 'gkhatm-blush', kind: 'khatm_girls', label: 'وردي ودهبي', fn: gKhatm.blush, data: khatmData },
+  { id: 'report-teal', kind: 'session_report', label: 'تركواز فاتح', fn: report.teal, data: reportData, height: (m) => reportHeight(reportData(m)) },
+  { id: 'report-navy', kind: 'session_report', label: 'كحلي ودهبي', fn: report.navy, data: reportData, height: (m) => reportHeight(reportData(m)) },
 ];
 export const designsFor = (kind) => DESIGNS.filter((d) => d.kind === kind);
 
@@ -623,6 +862,8 @@ export function buildSvg(designId, model, fontCss = '') {
   const max = CARD_KINDS[design.kind].max;
   const safe = { ...model, people: (model.people || []).slice(0, max) };
   if (!safe.people.length) safe.people = [{ name: '' }];
+  if (safe.rows) safe.rows = safe.rows.slice(0, max);
   const p = `w${(uid += 1)}_`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${W}" viewBox="0 0 1080 1080"><defs>${fontCss ? `<style>${fontCss}</style>` : ''}${defs(p)}</defs>${design.fn(p, design.data(safe))}</svg>`;
+  const H = design.height ? design.height(safe) : W;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 1080 ${H}"><defs>${fontCss ? `<style>${fontCss}</style>` : ''}${defs(p)}</defs>${design.fn(p, design.data(safe))}</svg>`;
 }

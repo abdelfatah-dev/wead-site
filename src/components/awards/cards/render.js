@@ -114,9 +114,10 @@ export async function cardBlob(designId, model) {
       i.onerror = () => reject(new Error('تعذر رسم الكارت'));
       i.src = url;
     });
+    const height = Number(svg.match(/<svg[^>]* height="(\d+)"/)?.[1]) || CARD_SIZE;
     const canvas = document.createElement('canvas');
-    canvas.width = CARD_SIZE; canvas.height = CARD_SIZE;
-    canvas.getContext('2d').drawImage(img, 0, 0, CARD_SIZE, CARD_SIZE);
+    canvas.width = CARD_SIZE; canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0, CARD_SIZE, height);
     return await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('تعذر حفظ الصورة'))), 'image/png'));
   } finally {
     URL.revokeObjectURL(url);
