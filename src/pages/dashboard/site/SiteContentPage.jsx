@@ -40,6 +40,7 @@ function toDraft(c) {
       socials: { facebook: '', instagram: '', youtube: '', telegram: '', ...(c.contact?.socials || {}) },
     },
     join: { enabled: c.join?.enabled !== false, intro: c.join?.intro || '' },
+    stats: { visible: Boolean(c.stats?.visible) },
     services: { visible: c.services?.visible !== false, items: (c.services?.items?.length ? c.services.items : ['quran','listen','qibla','prayer','adhkar','hijri','khatma','tasbeeh'].map((key, order) => ({ key, visible: true, order }))).map((i) => ({ key: i.key, visible: i.visible !== false, order: i.order || 0 })) },
   };
 }
@@ -243,6 +244,11 @@ export default function SiteContentPage() {
             </Card>
           )}
 
+          {section === 'news' && (
+            <Card title="واعد بالأرقام" action={<Toggle checked={draft.stats.visible} onChange={(v) => set('stats', { visible: v })} label="القسم ظاهر" />}>
+              <p className={s.hint}>قسم في الصفحة الرئيسية بيعرض أرقام مجمّعة من المنصة بس: عدد الطلاب النشطين، والحلقات، والجلسات المسجلة، والآيات اللي اتحفظت. مفيش أي أسماء. الأرقام بتتحدث كل كام ساعة.</p>
+            </Card>
+          )}
           {section === 'news' && (
             <Card title="الإنجازات والمبادرات والإعلانات" action={<Toggle checked={draft.news.visible} onChange={(v) => set('news', { visible: v })} label="القسم ظاهر" />}>
               <p className={s.hint}>اكتب فقط إنجازات ومبادرات حقيقية. لا تنشر أسماء الأطفال أو صورهم دون موافقة صريحة.</p>

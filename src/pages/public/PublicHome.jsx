@@ -104,6 +104,7 @@ export default function PublicHome() {
   const nav = [
     data?.about && ['about', 'عن المركز'],
     programs.length && ['programs', 'البرامج'],
+    data?.stats && ['stats', 'واعد بالأرقام'],
     data?.news?.length && ['news', 'الإنجازات والمبادرات'],
     data?.faq?.length && ['faq', 'الأسئلة الشائعة'],
     contact && ['contact', 'تواصل معنا'],
@@ -230,6 +231,24 @@ export default function PublicHome() {
                   </article>
                 ))}
               </div>
+            </div>
+          </Reveal>
+        )}
+
+        {data?.stats && (
+          <Reveal id="stats" className={s.section}>
+            <div className={s.container}>
+              <SectionHead eyebrow="واعد بالأرقام" title="بفضل الله ثم بجهد معلمينا وطلابنا" />
+              <ul className={s.statsGrid}>
+                {[
+                  [data.stats.students, 'طالب وطالبة'],
+                  [data.stats.halaqas, 'حلقة'],
+                  [data.stats.sessions, 'جلسة متسجلة'],
+                  [data.stats.memorizedAyahs, 'آية اتحفظت'],
+                ].filter(([n]) => n > 0).map(([n, label]) => (
+                  <li key={label}><strong>{new Intl.NumberFormat('ar-EG').format(n)}</strong><span>{label}</span></li>
+                ))}
+              </ul>
             </div>
           </Reveal>
         )}
