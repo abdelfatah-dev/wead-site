@@ -261,6 +261,10 @@ export const checkHomework = (id, body) => request(`/homework/${id}`, withBody('
 export const getStudentEducation = (id, params) => request(`/students/${id}/education${toQuery(params)}`);
 export const getStudentFollowUps = (id, params) => requestRaw(`/students/${id}/follow-ups${toQuery(params)}`);
 export const getMemorizationMap = (id) => request(`/students/${id}/memorization-map`);
+export const getStudentPlan = (id) => request(`/students/${id}/plan`);
+export const updateStudentPlan = (id, body) => request(`/students/${id}/plan`, withBody('PUT', body));
+export const addJuzTest = (id, body) => request(`/students/${id}/plan/tests`, withBody('POST', body));
+export const removeJuzTest = (id, testId) => request(`/students/${id}/plan/tests/${testId}`, { method: 'DELETE' });
 export const getHalaqaReport = (id, params) => request(`/analytics/halaqas/${id}${toQuery(params)}`);
 export const getStudentReport = (id, params) => request(`/analytics/students/${id}${toQuery(params)}`);
 
