@@ -271,6 +271,8 @@ export const listStudentIds = (params) => request(`/students${toQuery({ ...param
 export const listUsersPage = (params) => requestRaw(`/users${toQuery({ page: 1, ...params })}`);
 export const updateStudentRaw = (id, body) => requestRaw(`/students/${id}`, withBody('PATCH', body));
 export const bulkStudents = (body) => requestRaw('/students/bulk', withBody('POST', body));
+// استيراد من ملف: preview true → معاينة بس. بيرجّع { summary, data, parentCredentials }
+export const importStudents = (body) => requestRaw('/students/import', withBody('POST', body));
 export const transferHalaqas = (teacherId, body) => requestRaw(`/users/${teacherId}/transfer-halaqas`, withBody('POST', body));
 export const setSupervisedHalaqas = (supervisorId, body) => requestRaw(`/users/${supervisorId}/halaqas`, withBody('PUT', body));
 export const getAdminReport = (params) => request(`/admin/reports${toQuery(params)}`);
