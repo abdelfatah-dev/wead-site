@@ -200,3 +200,8 @@ a.contactCard:hover { border-color: var(--color-teal); }
 }
 
 @media print { .container { max-width: none; padding-inline: 0; } .page { background: #fff !important; min-height: 0; } }
+
+.statsGrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.statsGrid li { display: grid; gap: 4px; justify-items: center; padding: 22px 12px; border-radius: 20px; background: var(--color-surface, #fff); border: 1px solid var(--color-border, #e4eaea); box-shadow: 0 6px 18px rgb(12 77 97 / 6%); text-align: center; }
+.statsGrid strong { font-size: clamp(28px, 5vw, 40px); color: var(--color-teal-deep, #0c4d61); line-height: 1.2; }
+.statsGrid span { color: var(--color-text-muted); font-weight: 600; }
