@@ -20,6 +20,7 @@ import s from './teacher.module.css';
 import ReportExportPanel from '../../../components/report/ReportExportPanel.jsx';
 import StudentCardPanel from './StudentCardPanel.jsx';
 import MemorizationMap from '../../../components/edu/MemorizationMap.jsx';
+import StudentPlan from '../../../components/edu/StudentPlan.jsx';
 import StudentExtras from './StudentExtras.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
@@ -131,6 +132,7 @@ export default function StudentProfilePage() {
       <StudentCardPanel studentId={studentId} />
 
       <MemorizationMap studentId={studentId} />
+      <StudentPlan studentId={studentId} editable />
 
       <StudentExtras studentId={studentId} />
 

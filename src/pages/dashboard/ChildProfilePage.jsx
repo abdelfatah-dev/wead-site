@@ -24,6 +24,7 @@ import ReportExportPanel from '../../components/report/ReportExportPanel.jsx';
 import MyAwardsCard from '../../components/awards/MyAwardsCard.jsx';
 import Achievements from '../../components/report/Achievements.jsx';
 import MemorizationMap from '../../components/edu/MemorizationMap.jsx';
+import StudentPlan from '../../components/edu/StudentPlan.jsx';
 import ParentStatement from '../../components/finance/ParentStatement.jsx';
 
 const TABS = [
@@ -99,6 +100,7 @@ export default function ChildProfilePage() {
       {tab === 'overview' && <MyAwardsCard key={`awards-${child.id}`} studentId={child.id} />}
       {tab === 'progress' && <ProgressTab childId={child.id} />}
       {tab === 'progress' && <MemorizationMap key={`map-${child.id}`} studentId={child.id} />}
+      {tab === 'progress' && <StudentPlan key={`plan-${child.id}`} studentId={child.id} />}
       {tab === 'progress' && <Achievements key={`ach-${child.id}`} studentId={child.id} />}
       {tab === 'report' && <Link to="/dashboard/period-reports" className={s.back}>التقارير الأسبوعية والشهرية المنشورة ←</Link>}
       {tab === 'attendance' && <AttendancePanel key={child.id} load={(q) => getChildAttendance(child.id, q)} />}
