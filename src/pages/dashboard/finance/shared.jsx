@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './finance.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 export function Badge({ tone, children }) {
   return <span className={s.badge} data-tone={tone}>{children}</span>;
@@ -57,7 +58,7 @@ export function PeriodFilter({ value, onChange, children }) {
 
 // حالة تحميل/خطأ مختصرة داخل الأقسام
 export function Status({ loading, error, onRetry }) {
-  if (loading) return <p className={s.hint} role="status">جاري التحميل...</p>;
+  if (loading) return <Loader />;
   if (!error) return null;
   return (
     <p className={admin.formError} role="alert">

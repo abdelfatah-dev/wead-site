@@ -41,6 +41,7 @@ const NewProgramPage = lazy(() => import('./pages/dashboard/programs/ProgramForm
 const ProgramDetailPage = lazy(() => import('./pages/dashboard/programs/ProgramDetailPage.jsx'));
 const MessagesPage = lazy(() => import('./pages/dashboard/messages/MessagesPage.jsx'));
 const ChatRoomsPage = lazy(() => import('./pages/dashboard/messages/ChatRoomsPage.jsx'));
+const InitiativePage = lazy(() => import('./pages/public/InitiativePage.jsx'));
 const ServicesLayout = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.ServicesLayout })));
 const ServicesHub = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.ServicesHub })));
 const PublicServicePage = lazy(() => import('./pages/public/services/PublicServices.jsx').then((m) => ({ default: m.PublicServicePage })));
@@ -60,6 +61,7 @@ import { DialogProvider } from './components/dashboard/DialogProvider.jsx';
 import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 import SetupGuide from './components/pwa/SetupGuide.jsx';
 import { listenForPushNavigation } from './pwa/pushNavigation.js';
+import Loader from './components/ui/Loader.jsx';
 
 function ProtectedRoute({ children }) {
   const location = useLocation();
@@ -110,7 +112,7 @@ function SplashReady() {
 }
 
 function RouteLoading() {
-  return <div className="route-loading" role="status"><span aria-hidden="true" />جاري تحميل الصفحة…</div>;
+  return <Loader page text="جاري فتح الصفحة" />;
 }
 
 function HomeByRole() {
@@ -177,6 +179,7 @@ export default function App() {
       <DocumentTitle />
       <Suspense fallback={<RouteLoading />}><Routes>
         <Route path="/" element={<PublicHome />} />
+        <Route path="/initiative/:id" element={<InitiativePage />} />
         <Route path="/services" element={<ServicesLayout />}>
           <Route index element={<ServicesHub />} />
           <Route path=":service" element={<PublicServicePage />} />

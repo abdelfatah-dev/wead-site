@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, Hand, ListOrdered, Loader2, LogOut, Maximize2,
+  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, Hand, ListOrdered, LogOut, Maximize2,
   MessageSquare, Minimize2, MoreHorizontal, Mic, MicOff, MonitorUp, PhoneOff, Radio, Users, Volume2, WifiOff, X,
 } from 'lucide-react';
 import { useLoader } from '../../../hooks/useLoader.js';
@@ -22,6 +22,7 @@ import { AttendanceSheet, RecordSheet } from './LiveAttendance.jsx';
 import { participantsOf, useLiveRoom } from './useLiveRoom.js';
 import { END_REASON, STATUS, TYPE, ar, when } from './liveUtils.js';
 import l from './live.module.css';
+import Loader, { LoaderMark } from '../../../components/ui/Loader.jsx';
 
 function CtrlBtn({ icon: Icon, label, on, danger, disabled, onClick, badge, hint }) {
   return (
@@ -122,7 +123,7 @@ export default function LiveRoomPage() {
     setStarting(false);
   };
 
-  if (loading && !meeting) return <Centered icon={Loader2} title="جاري التحميل…" />;
+  if (loading && !meeting) return <Loader page text="جاري فتح الغرفة" />;
   if (loadError || !meeting) {
     return (
       <Centered icon={AlertTriangle} title="الاجتماع غير متاح" tone="bad">
@@ -158,7 +159,7 @@ export default function LiveRoomPage() {
     } else if (meeting.status === 'cancelled') body = <Centered icon={AlertTriangle} title="أُلغي هذا الاجتماع" />;
     else if (phase === 'waiting') {
       body = (
-        <Centered icon={Loader2} title="في غرفة الانتظار">
+        <Centered icon={LoaderMark} title="في غرفة الانتظار">
           <p>أبلغنا المعلم بوصولك. ستدخل تلقائيًا عند قبولك.</p>
           <Btn variant="outline" onClick={onLeave}>خروج</Btn>
         </Centered>

@@ -13,6 +13,7 @@ import { formatDate } from '../../../utils/format.js';
 import s from './messages.module.css';
 import r from './rooms.module.css';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
+import Loader from '../../../components/ui/Loader.jsx';
 
 const TYPE_LABELS = { halaqa: 'غرفة حلقة', admin_teachers: 'الإدارة والمعلمون', admin_supervisors: 'الإدارة والمشرفون', custom: 'مجموعة مخصصة' };
 const STATUS_TONE = { active: 'success', paused: 'warning', closed: 'neutral', archived: 'neutral' };
@@ -63,7 +64,7 @@ export default function ChatRoomsPage() {
           </Select>
         </div>
         {error ? <p className={s.composerError} role="alert">{error}</p> : !rooms ? (
-          <p className={s.listState}><span className={s.spinner} aria-hidden="true" />جاري التحميل...</p>
+          <Loader />
         ) : !rooms.length ? <p className={s.listState}>لا توجد غرف مطابقة.</p> : (
           <ul className={r.rooms}>
             {rooms.map((room) => (
@@ -111,7 +112,7 @@ function RoomDetail({ id, onBack }) {
     try { await fn(); setNotice(message); setPicked([]); load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
 
-  if (!room) return <div className={r.page}>{error ? <p className={s.composerError} role="alert">{error}</p> : <p className={s.listState}><span className={s.spinner} aria-hidden="true" />جاري التحميل...</p>}</div>;
+  if (!room) return <div className={r.page}>{error ? <p className={s.composerError} role="alert">{error}</p> : <Loader />}</div>;
   const halaqaStopped = room.halaqa && !room.halaqa.active;
 
   return (
@@ -214,7 +215,7 @@ function CreateRoomDialog({ onClose, onCreated }) {
         <label className={`${s.searchField} ${r.memberSearch}`}><Search size={16} aria-hidden="true" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث بالاسم أو رقم الهاتف" aria-label="البحث عن أعضاء" /></label>
         <div className={r.field}>
           <span>الأعضاء ({picked.length})</span>
-          {!users ? <p className={s.listState}><span className={s.spinner} aria-hidden="true" /></p> : !users.length ? <p className={s.hint}>لا توجد نتائج مطابقة.</p> : (
+          {!users ? <Loader /> : !users.length ? <p className={s.hint}>لا توجد نتائج مطابقة.</p> : (
             <PickList label="الأعضاء">
               {users.map((u) => <PickRow key={u.id} checked={picked.includes(u.id)} onChange={() => toggle(u)} title={u.name} meta={`${u.roleLabel} · ${u.phone}`} />)}
             </PickList>

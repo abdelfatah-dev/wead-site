@@ -38,6 +38,8 @@
 .soft:hover:not(:disabled) { background: rgba(15, 121, 134, .15); }
 .outline { background: var(--color-surface); border-color: var(--color-border); color: var(--color-teal); }
 .outline:hover:not(:disabled) { background: var(--color-field-bg); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--color-teal); }
+.btn.ghost:hover:not(:disabled) { background: var(--color-field-bg); }
 .danger { background: var(--color-surface); border-color: var(--color-border); color: var(--color-error); }
 .danger:hover:not(:disabled) { background: #fdece4; }
 .block { width: 100%; }

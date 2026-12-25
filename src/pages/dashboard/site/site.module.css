@@ -83,3 +83,4 @@
 .history summary { cursor: pointer; font-size: 13px; color: var(--color-teal); font-weight: 600; }
 .history ul { margin: 8px 0 0; padding-inline-start: 18px; font-size: 12.5px; color: var(--color-text-muted); line-height: 1.8; }
 .actionsEnd { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.guest { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 14px; font-size: 14px; }

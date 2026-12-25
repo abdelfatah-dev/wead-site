@@ -4,6 +4,7 @@ import Modal from '../../../components/dashboard/Modal.jsx';
 import { listChatContacts, openDirectChat } from '../../../services/api.js';
 import { normalizeSearch } from '../../../utils/search.js';
 import s from './messages.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 // بدء محادثة خاصة: القائمة تعرض فقط من يسمح الخادم بمراسلته (معلم ابنك، مشرفك، الإدارة...)
 export default function NewChatDialog({ onClose, onOpened }) {
@@ -32,7 +33,7 @@ export default function NewChatDialog({ onClose, onOpened }) {
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث بالاسم" aria-label="البحث عن شخص" autoFocus />
         </label>
         {error && <p className={s.composerError} role="alert">{error}</p>}
-        {!contacts && !error && <p className={s.listState}><span className={s.spinner} aria-hidden="true" />جاري التحميل...</p>}
+        {!contacts && !error && <Loader />}
         {contacts && !list.length && <p className={s.listState}>{query ? 'لا يوجد أشخاص مطابقون.' : 'لا يوجد أشخاص متاحون للمراسلة حاليًا.'}</p>}
         <ul className={s.contactList}>
           {list.map((c) => (

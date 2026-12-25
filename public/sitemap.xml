@@ -15,4 +15,7 @@
   <url><loc>https://waed.site/services/hijri</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://waed.site/services/khatma</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://waed.site/services/tasbeeh</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://waed.site/services/search</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://waed.site/services/quiz</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://waed.site/services/zakat</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

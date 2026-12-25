@@ -14,6 +14,7 @@ import OnlineHalaqa from '../live/OnlineHalaqa.jsx';
 import { FormFields } from './shared.jsx';
 import { useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 function EditCircleForm({ halaqa, onSaved, onCancel }) {
   const teachers = useLoader(() => listUsers({ role: 'teacher' }), []);
@@ -196,7 +197,7 @@ function AddStudents({ halaqaId, onPick }) {
           <span>غير الموزعين فقط</span>
         </label>
       </div>
-      {loading && !data ? <p className={styles.hintText}>جاري التحميل...</p> : list.length ? (
+      {loading && !data ? <Loader /> : list.length ? (
         <PickList label="الطلاب المتاحون للإضافة">
           {list.map((s) => (
             <PickRow key={s._id} checked={picked.includes(s._id)} title={s.fullName}

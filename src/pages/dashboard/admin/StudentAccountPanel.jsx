@@ -6,6 +6,7 @@ import { getStudentAccount, issueStudentAccount, setStudentAccountStatus } from 
 import { CredentialsNotice } from './shared.jsx';
 import { useLoader } from './helpers.js';
 import styles from '../AdminDirectoryPage.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 // حساب دخول الطالب: تنشئه الإدارة فقط (لا تسجيل ذاتي للأطفال). الدخول بكود الطالب وكلمة مرور مؤقتة.
 export default function StudentAccountPanel({ student }) {
@@ -31,7 +32,7 @@ export default function StudentAccountPanel({ student }) {
 
   return (
     <Card title="حساب الطالب على المنصة">
-      {error ? <p className={styles.formError}>{error}</p> : !data ? <p className={styles.hintText}>جاري التحميل...</p> : data.exists ? (
+      {error ? <p className={styles.formError}>{error}</p> : !data ? <Loader /> : data.exists ? (
         <div className={styles.details}>
           <p>كود الدخول: <strong dir="ltr">{data.login}</strong>{' '}
             <Badge tone={data.active ? 'success' : 'neutral'}>{data.active ? 'مفعل' : 'موقوف'}</Badge>{' '}

@@ -9,6 +9,7 @@ import { currentSubscription, disablePush, enablePush, pushSupported } from '../
 import { flushOfflineQueue, getNotificationPreferences, hasSession, offlineOwner, pushConfig, pushPreferences, updateNotificationPreferences } from '../../services/api.js';
 import { onQueueChange, pendingCount } from '../../utils/offlineQueue.js';
 import s from './pwa.module.css';
+import Loader from '../ui/Loader.jsx';
 
 // خطوات التثبيت على iPhone/iPad (Safari لا يدعم نافذة التثبيت التلقائية)
 export function IOSInstallDialog({ onClose }) {
@@ -217,7 +218,7 @@ export function NotificationPreferencesPanel({ className }) {
       toast('تم حفظ تفضيلات الإشعارات');
     } catch (error) { toast(error.message, 'error'); } finally { setSaving(false); }
   };
-  if (!form) return <Card title="تفضيلات الإشعارات" className={className}><p className={s.hint}>جاري تحميل الإعدادات...</p></Card>;
+  if (!form) return <Card title="تفضيلات الإشعارات" className={className}><Loader text="جاري تحميل الإعدادات" /></Card>;
   return (
     <Card title={<span className={s.cardTitle}><BellRing size={18} aria-hidden="true" />تفضيلات الإشعارات</span>} className={className}>
       <div className={s.preferenceGrid}>

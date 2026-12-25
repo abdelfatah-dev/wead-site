@@ -11,6 +11,7 @@ import { DEFAULT_RECITER, useMushafEdition } from '../../../../components/quran/
 import { useAudioPlayer } from '../../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../../components/dashboard/DialogProvider.jsx';
 import ServiceHead from '../ServiceHead.jsx';
+import KhatmaBar from './KhatmaBar.jsx';
 import { read, write } from '../serviceData.js';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
@@ -73,6 +74,7 @@ export default function QuranService() {
           <IconButton icon={Bookmark} label={`العلامات المحفوظة (${marks.length})`} onClick={() => setShowMarks(true)} />
           {typeof navigator !== 'undefined' && navigator.share && <IconButton icon={Share2} label="مشاركة" onClick={share} />}
         </AyahPlayBar>
+        <KhatmaBar page={pos.page} />
         <div className={night ? t.night : undefined}>
           <MushafViewer
             page={pos.page}

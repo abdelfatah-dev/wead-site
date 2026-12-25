@@ -12,6 +12,7 @@ import MessageBubble from './MessageBubble.jsx';
 import Composer from './Composer.jsx';
 import { dayLabel, formatListTime, mediaDuration, newClientKey, ROLE_LABELS, sameDay } from './chatUtils.js';
 import s from './messages.module.css';
+import Loader from '../../../components/ui/Loader.jsx';
 
 const NEAR_BOTTOM = 120;
 
@@ -278,7 +279,7 @@ export default function Thread({ conversationId, onChanged }) {
     }
   };
 
-  if (state.loading && !conversation) return <div className={s.threadState}><span className={s.spinner} aria-hidden="true" />جاري تحميل المحادثة...</div>;
+  if (state.loading && !conversation) return <div className={s.threadState}><Loader text="جاري تحميل المحادثة" /></div>;
   if (state.error) {
     return (
       <div className={s.threadState} role="alert">

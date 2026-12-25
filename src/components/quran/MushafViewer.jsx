@@ -9,6 +9,7 @@ import {
 import { pageOf } from './riwayatIndex.js';
 import { ayahCountIn, riwayahInfo, riwayahOf } from '../../utils/riwayat.js';
 import styles from './MushafViewer.module.css';
+import Loader from '../ui/Loader.jsx';
 
 /*
  * عارض صفحات مصحف المدينة الرسمية (مجمع الملك فهد) مع مضلعات آيات موثقة.
@@ -244,7 +245,7 @@ export default function MushafViewer({ page = 1, focus = null, selectedAyah = nu
         dir="rtl"
       >
         {pages.map(renderPage)}
-        {!data && !error && <p className={styles.state} role="status"><span className={styles.spinner} aria-hidden="true" />جاري تحميل الصفحة…</p>}
+        {!data && !error && <div className={styles.state}><Loader text="جاري تحميل الصفحة" /></div>}
         {error && (
           <div className={styles.state} role="alert">
             <p>تعذر تحميل الصفحة. تأكد من اتصالك بالإنترنت.</p>

@@ -9,6 +9,7 @@ import styles from './QuranPage.module.css';
 import AyahPlayBar from '../../../components/quran/AyahPlayBar.jsx';
 import { DEFAULT_RECITER, useMushafEdition } from '../../../components/quran/reciters.js';
 import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
+import Loader from '../../../components/ui/Loader.jsx';
 
 const LOCAL_KEY = 'waed:quran:position';
 const SAVE_DELAY = 1200;
@@ -114,7 +115,7 @@ export default function QuranPage() {
           onPageChange={onPageChange}
         />
       ) : (
-        <p className={styles.loading} role="status">جاري فتح المصحف على آخر موضع قراءة…</p>
+        <Loader page text="جاري فتح المصحف على آخر موضع قراءة" />
       )}
       <details className={styles.credit}>
         <summary>مصدر المصحف والتلاوات</summary>

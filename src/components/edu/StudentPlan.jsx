@@ -6,6 +6,7 @@ import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import { addJuzTest, getStudentPlan, removeJuzTest, updateStudentPlan } from '../../services/api.js';
 import { formatDay, todayDay } from '../../utils/education.js';
 import m from './studentPlan.module.css';
+import Loader from '../ui/Loader.jsx';
 
 const num = (n) => new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(n ?? 0);
 const portionText = (items) => items.map((x) => `${x.name}${x.part ? ` (${num(x.part.from)}–${num(x.part.to)})` : ''}`).join('، ');
@@ -16,7 +17,7 @@ export default function StudentPlan({ studentId, editable = false }) {
   const { data, error, loading, reload, setData } = useLoader(() => getStudentPlan(studentId), [studentId]);
   const [editing, setEditing] = useState(false);
   const [testing, setTesting] = useState(false);
-  if (loading && !data) return <Card title="خطة الحفظ والمراجعة"><p className={m.muted}>جاري التحميل…</p></Card>;
+  if (loading && !data) return <Card title="خطة الحفظ والمراجعة"><Loader /></Card>;
   if (error || !data) return null;
   const { plan, review, projection, progress, testDue } = data;
   const girls = data.student.gender === 'female';
