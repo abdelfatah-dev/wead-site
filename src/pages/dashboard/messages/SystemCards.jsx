@@ -6,6 +6,7 @@ import logo from '../../../assets/logo.png';
 import fajrBoys from '../../../assets/fajr-boys.webp';
 import fajrGirls from '../../../assets/fajr-girls.webp';
 import StudentPhoto from '../../../components/edu/StudentPhoto.jsx';
+import RoomCardButton from '../../../components/awards/cards/RoomCardButton.jsx';
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { formatPortion } from '../../../utils/quran.js';
 import s from './systemCards.module.css';
@@ -93,6 +94,7 @@ export function FirstAttendeesCard({ data }) {
         ))}
       </ul>
       <p className={s.cheer}>بارك الله فيكم، وصلتوا في الميعاد 👏</p>
+      <RoomCardButton mode="first" data={data} />
     </article>
   );
 }
@@ -139,6 +141,7 @@ export function MonthKnightsCard({ data }) {
         ))}
       </ul>
       <p className={s.cheer}>{girls ? 'مبارك يا نجمات، أداء متميز طول الشهر 🌟' : 'مبارك يا فرسان، أداء متميز طول الشهر 🌟'}</p>
+      <RoomCardButton mode="month" data={data} />
     </article>
   );
 }
