@@ -11,7 +11,7 @@
   width: min(410px, calc(100vw - 28px));
   padding: 14px 15px 16px;
   border-radius: 18px;
-  background: var(--color-teal);
+  background: var(--color-brand);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -19,11 +19,11 @@
   overflow: hidden;
   animation: rise .26s cubic-bezier(.22,1,.36,1);
 }
-.success { background: var(--color-teal); }
+.success { background: var(--color-brand); }
 .error { background: #b42318; }
 .warning { background: #9a6700; }
 .info { background: #176b87; }
-.message { background: linear-gradient(135deg,var(--color-teal),var(--color-teal-light)); }
+.message { background: linear-gradient(135deg,var(--color-brand),var(--color-brand-light)); }
 .actionable { cursor: pointer; }
 .content { display:grid; flex:1; min-width:0; gap:2px; }
 .content strong { font-size:14px; }

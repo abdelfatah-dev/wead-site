@@ -3,6 +3,7 @@ import { LayoutDashboard, LogIn, Mail, MapPin, MessageCircle, Phone } from 'luci
 import logo from '../../assets/logo-trim.webp';
 import { META } from '../../pages/public/services/serviceMeta.js';
 import { SOCIALS, digits, waLink } from '../../pages/public/publicFormat.js';
+import FloatingActions from './FloatingActions.jsx';
 import s from './SiteFooter.module.css';
 
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -24,6 +25,7 @@ export default function SiteFooter({ services = [], sections = SECTIONS, contact
   ].filter(Boolean);
   const socials = Object.entries(contact?.socials || {}).filter(([, url]) => url);
   return (
+    <>
     <footer className={s.footer} data-site-footer data-print="hide">
       <div className={s.inner}>
         <div className={s.brand}>
@@ -64,5 +66,7 @@ export default function SiteFooter({ services = [], sections = SECTIONS, contact
       </div>
       <p className={s.bottom}>© {ar(new Date().getFullYear())} مركز واعد لتعليم القرآن الكريم</p>
     </footer>
+    <FloatingActions whatsapp={contact?.whatsapp} />
+    </>
   );
 }

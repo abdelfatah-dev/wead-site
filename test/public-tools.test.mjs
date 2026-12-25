@@ -77,3 +77,31 @@ test('every dhikr has text, count and a source', () => {
   assert.ok(items.length > 300);
   items.forEach((x) => assert.ok(x.x.trim() && Number.isInteger(x.n) && x.n > 0 && x.r.trim(), x.x));
 });
+
+test('الاختبار: عدة سور وصفحات ونطاق كبير من غير أسئلة ملتبسة', async () => {
+  const surahs = await loadScope({ surahs: [112, 114] });
+  assert.equal(surahs.length, 4 + 5 + 6);
+  const pages = await loadScope({ pages: [582, 583] });
+  assert.ok(pages.length > 40 && pages.every((x) => x.s === 78 || x.s === 79));
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const all = await loadScope({ pages: [1, 604] }, true, rnd);
+  assert.ok(all.length > 200 && all.length < 1500);
+  const quiz = buildQuiz(all, ['next', 'end', 'surah'], 20, rnd);
+  assert.equal(quiz.length, 20);
+  for (const q of quiz) {
+    assert.ok(q.options.length >= 3 && new Set(q.options).size === q.options.length && q.answer >= 0);
+    if (q.kind !== 'next') assert.equal(all.find((x) => x.s === q.ref.s && x.a === q.ref.a).times, 1);
+    if (q.kind === 'next') assert.equal(all.find((x) => x.t === q.text && x.s === q.ref.s && x.a === q.ref.a - 1)?.times, 1);
+  }
+});
+
+test('الزكاة: تحويل سعر الأوقية لجرام ورفض البيانات الناقصة', async () => {
+  const { CURRENCIES, toGrams } = await import('../src/pages/public/services/metalPrices.js');
+  const rates = (n) => Object.fromEntries(CURRENCIES.map(([c]) => [c.toLowerCase(), n]));
+  const out = toGrams({ date: '2026-01-01', xau: rates(3110.34768) }, { xag: rates(31.1034768) });
+  assert.equal(Math.round(out.gold.EGP), 100);
+  assert.equal(Math.round(out.silver.EGP), 1);
+  assert.throws(() => toGrams({ date: '2026-01-01', xau: {} }, { xag: rates(1) }));
+  assert.throws(() => toGrams({ date: '2026-01-01', xau: rates(1) }, { xag: rates(50) }));
+});

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
+import { LayoutDashboard, LogIn, Menu, Moon, Sun, X } from 'lucide-react';
 import logo from '../../assets/logo-trim.webp';
 import { hasSession } from '../../services/api.js';
+import { toggleTheme, useDark } from '../../utils/theme.js';
 import s from './SiteHeader.module.css';
 
 // شريط الموقع العام الموحد. links: [{ to | href, label, end? }]
 export default function SiteHeader({ links }) {
   const [open, setOpen] = useState(false);
   const loggedIn = hasSession();
+  const dark = useDark();
   const close = () => setOpen(false);
   return (
     <header className={s.topbar} data-print="hide">
@@ -22,6 +24,7 @@ export default function SiteHeader({ links }) {
             : <NavLink key={x.to} to={x.to} end={x.end} onClick={close} className={({ isActive }) => (isActive ? s.active : '')}>{x.label}</NavLink>))}
         </nav>
         <div className={s.actions}>
+          <button type="button" className={s.themeBtn} aria-label={dark ? 'الوضع الفاتح' : 'الوضع الداكن'} title={dark ? 'الوضع الفاتح' : 'الوضع الداكن'} onClick={toggleTheme}>{dark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}</button>
           <Link to={loggedIn ? '/dashboard' : '/login'} className={s.login}>
             {loggedIn ? <LayoutDashboard size={18} aria-hidden="true" /> : <LogIn size={18} aria-hidden="true" />}
             {loggedIn ? 'لوحة التحكم' : 'تسجيل الدخول'}

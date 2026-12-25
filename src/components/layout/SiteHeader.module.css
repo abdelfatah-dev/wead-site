@@ -7,6 +7,8 @@
 .inner { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-left)); display: flex; align-items: center; gap: 12px; min-height: 68px; }
 .brand { flex: none; display: inline-flex; padding: 4px; border-radius: 12px; }
 .brand img { display: block; height: 48px; width: auto; }
+.menuBtn:hover, .themeBtn:hover { background: var(--color-field-bg); }
+:global([data-theme='dark']) .brand img { filter: brightness(0) invert(1); }
 .actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .nav { display: none; }
 .navOpen {
@@ -16,10 +18,10 @@
 .nav a { color: var(--color-ink); text-decoration: none; font-weight: 600; padding: 12px 10px; border-radius: 10px; white-space: nowrap; transition: background .15s, color .15s; }
 .nav a:hover, .nav a:focus-visible { background: var(--color-field-bg); color: var(--color-teal); }
 .nav .active { color: var(--color-teal); background: rgba(15, 121, 134, .08); }
-.login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--color-teal); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .2s; }
-.login:hover { background: var(--color-teal-light); }
-.menuBtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); color: var(--color-teal); cursor: pointer; }
-.brand:focus-visible, .login:focus-visible, .menuBtn:focus-visible, .nav a:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
+.login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--color-brand); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .2s; }
+.login:hover { background: var(--color-brand-light); }
+.menuBtn, .themeBtn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); color: var(--color-teal); cursor: pointer; }
+.brand:focus-visible, .login:focus-visible, .menuBtn:focus-visible, .themeBtn:focus-visible, .nav a:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
 @media (min-width: 1024px) {
   .nav, .navOpen { display: flex; flex: 1; flex-direction: row; justify-content: center; gap: 2px; position: static; padding: 0; border: 0; box-shadow: none; background: none; overflow: visible; }
   .nav a { padding: 9px 13px; font-size: 15px; }

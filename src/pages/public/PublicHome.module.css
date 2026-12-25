@@ -9,7 +9,7 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 .container { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-left)); }
-.skip { position: absolute; inset-inline-start: -999px; top: 8px; z-index: 50; background: var(--color-teal); color: #fff; padding: 8px 14px; border-radius: 10px; }
+.skip { position: absolute; inset-inline-start: -999px; top: 8px; z-index: 50; background: var(--color-brand); color: #fff; padding: 8px 14px; border-radius: 10px; }
 .skip:focus { inset-inline-start: 8px; }
 
 /* ===== الأزرار ===== */
@@ -19,9 +19,9 @@
   text-decoration: none; cursor: pointer; border: 0; transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
   white-space: nowrap;
 }
-.btnPrimary { background: var(--color-teal); color: #fff; box-shadow: var(--shadow-button); }
-.btnPrimary:hover { background: var(--color-teal-light); }
-.btnAccent { background: var(--color-yellow); color: var(--color-ink); box-shadow: 0 12px 24px -12px rgba(245, 184, 32, .8); }
+.btnPrimary { background: var(--color-brand); color: #fff; box-shadow: var(--shadow-button); }
+.btnPrimary:hover { background: var(--color-brand-light); }
+.btnAccent { background: var(--color-yellow); color: var(--color-ink-fixed); box-shadow: 0 12px 24px -12px rgba(245, 184, 32, .8); }
 .btnGhost { background: rgba(255, 255, 255, .12); color: #fff; border: 1px solid rgba(255, 255, 255, .4); }
 .btnAccent:hover, .btnPrimary:hover { transform: translateY(-1px); }
 
@@ -31,7 +31,7 @@
   background:
     radial-gradient(circle at 85% 15%, rgba(245, 184, 32, .28), transparent 40%),
     radial-gradient(circle at 10% 90%, rgba(15, 121, 134, .8), transparent 55%),
-    linear-gradient(160deg, var(--color-teal) 0%, var(--color-teal-deep) 100%);
+    linear-gradient(160deg, var(--color-brand) 0%, var(--color-brand-deep) 100%);
   padding: clamp(36px, 6vw, 72px) 0 clamp(76px, 9vw, 112px);
 }
 .hero::after {
@@ -69,7 +69,7 @@
 
 /* ===== الأقسام ===== */
 .section { padding: clamp(44px, 6.5vw, 76px) 0; scroll-margin-top: 60px; }
-.tinted { background: #eff5f6; }
+.tinted { background: var(--tint-section, #eff5f6); }
 .sectionHead { text-align: center; max-width: 640px; margin: 0 auto clamp(22px, 3.4vw, 34px); }
 .headStart { text-align: start; margin-inline: 0; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--color-teal-light); font-weight: 700; font-size: 14px; margin-bottom: 6px; }
@@ -85,8 +85,8 @@
 .cover { position: relative; aspect-ratio: 16 / 9; background: var(--color-field-bg); overflow: hidden; }
 .cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .coverTags { position: absolute; inset-inline: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-.tag { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px; background: rgba(255, 255, 255, .95); color: var(--color-teal); font-size: 12.5px; font-weight: 700; }
-.tagOpen { background: var(--color-yellow); color: var(--color-ink); }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px; background: rgba(255, 255, 255, .95); color: var(--color-brand); font-size: 12.5px; font-weight: 700; }
+.tagOpen { background: var(--color-yellow); color: var(--color-ink-fixed); }
 .mediaBody { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 20px 22px 22px; }
 .mediaBody h3 { margin: 0; font-size: 20px; line-height: 1.5; color: var(--color-ink); overflow-wrap: anywhere; }
 .mediaBody p { margin: 0; color: var(--color-text-muted); line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
@@ -96,7 +96,7 @@
 .facts li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--color-ink); }
 .facts svg { flex: none; color: var(--color-teal-light); }
 .cardAction { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: rgba(15, 121, 134, .1); color: var(--color-teal); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: background .2s, color .2s; }
-.cardAction:hover { background: var(--color-teal); color: #fff; }
+.cardAction:hover { background: var(--color-brand); color: #fff; }
 .cardAction:focus-visible, .btnSoft:focus-visible, .faqItem button:focus-visible, .contactList a:focus-visible, .socials a:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
 
 .twoCards { display: grid; gap: 20px; }
@@ -105,10 +105,10 @@
 .card p, .feature p { margin: 0; color: var(--color-text-muted); line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
 .feature { display: flex; gap: 14px; padding: 22px; border-radius: 22px; background: var(--color-surface); border: 1px solid var(--color-border); }
 .feature h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.6; color: var(--color-ink); }
-.featureMark { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(245, 184, 32, .18); color: #8a6200; }
+.featureMark { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(245, 184, 32, .18); color: var(--on-gold, #8a6200); }
 
 /* الأرقام */
-.statsBand { padding: clamp(32px, 5vw, 52px) 0; color: #fff; background: linear-gradient(120deg, var(--color-teal), var(--color-teal-deep)); }
+.statsBand { padding: clamp(32px, 5vw, 52px) 0; color: #fff; background: linear-gradient(120deg, var(--color-brand), var(--color-brand-deep)); }
 .statsBand h2 { margin: 0 0 20px; text-align: center; font-size: clamp(20px, 3vw, 26px); }
 .statsBand ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
 .statsBand li { flex: 1 1 140px; max-width: 240px; display: grid; justify-items: center; gap: 2px; text-align: center; }
@@ -129,7 +129,7 @@
 .faqItem button span { min-width: 0; overflow-wrap: anywhere; }
 .faqItem button i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--color-field-bg); color: var(--color-teal); transition: transform .25s ease, background .2s, color .2s; }
 .faqOpen { border-color: color-mix(in srgb, var(--color-teal) 32%, var(--color-border)); box-shadow: 0 18px 34px -30px rgba(23, 50, 58, .6); }
-.faqOpen button i { transform: rotate(180deg); background: var(--color-teal); color: #fff; }
+.faqOpen button i { transform: rotate(180deg); background: var(--color-brand); color: #fff; }
 .faqAnswer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
 .faqOpen .faqAnswer { grid-template-rows: 1fr; }
 .faqAnswer > div { overflow: hidden; }
@@ -142,13 +142,13 @@
 .path { list-style: none; margin: 0; padding: 0; display: grid; }
 .path li { position: relative; display: flex; gap: 14px; padding-bottom: 20px; }
 .path li:last-child { padding-bottom: 0; }
-.path li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 22px; top: 48px; bottom: 4px; width: 2px; background: color-mix(in srgb, var(--color-teal-light) 25%, transparent); }
+.path li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 22px; top: 48px; bottom: 4px; width: 2px; background: color-mix(in srgb, var(--color-brand-light) 25%, transparent); }
 .path li > span { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-teal); }
 .path strong { font-size: 16px; color: var(--color-ink); }
 .path p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.8; color: var(--color-text-muted); }
 
 /* التواصل */
-.contactPanel { display: grid; gap: 22px; padding: clamp(22px, 4.5vw, 44px); border-radius: 30px; background: linear-gradient(140deg, var(--color-teal), var(--color-teal-deep)); color: #fff; }
+.contactPanel { display: grid; gap: 22px; padding: clamp(22px, 4.5vw, 44px); border-radius: 30px; background: linear-gradient(140deg, var(--color-brand), var(--color-brand-deep)); color: #fff; }
 .contactPanel .sectionHead { margin: 0; }
 .contactPanel .sectionHead h2 { color: #fff; }
 .contactPanel .sectionHead p { color: rgba(255, 255, 255, .82); }
@@ -160,7 +160,7 @@
 .contactList a > span:last-child, .contactList div > span:last-child { display: grid; justify-items: start; min-width: 0; }
 .contactList small { font-size: 13px; color: rgba(255, 255, 255, .75); }
 .contactList strong { font-size: 16.5px; overflow-wrap: anywhere; }
-.contactIcon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--color-yellow); color: var(--color-ink); }
+.contactIcon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--color-yellow); color: var(--color-ink-fixed); }
 .socials { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .socials a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .28); color: #fff; font-weight: 600; font-size: 14.5px; }
 .socials a:hover { background: rgba(255, 255, 255, .12); }

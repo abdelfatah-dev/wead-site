@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, Eye, GraduationCap, Mic, RotateCcw, X } from 'lucide-react';
 import Select from '../../../../components/ui/Select.jsx';
 import Loader from '../../../../components/ui/Loader.jsx';
 import { Btn, ChipToggle, Field, Segmented, Stepper } from '../../../../components/ui/Controls.jsx';
-import { SURAHS, ayahCount, pageOf, surahName } from '../../../../components/quran/quranIndex.js';
+import { PAGE_COUNT, PAGE_STARTS, SURAHS, ayahCount, pageOf, surahName } from '../../../../components/quran/quranIndex.js';
 import ServiceHead from '../ServiceHead.jsx';
 import { buildQuiz, hint, loadScope, scopeLabel } from '../quizEngine.js';
 import { read, write } from '../storage.js';
@@ -14,7 +14,11 @@ import t from './tools.module.css';
 import z from './quiz.module.css';
 
 const KINDS = [{ value: 'next', label: 'الآية التالية' }, { value: 'end', label: 'خاتمة الآية' }, { value: 'surah', label: 'اسم السورة' }];
-const DEFAULT = { by: 'juz', juz: 30, surah: 67, from: 1, to: 30, kinds: ['next', 'end', 'surah'], count: 10 };
+const RANGES = [{ value: 'juz', label: 'جزء' }, { value: 'surah', label: 'سورة' }, { value: 'surahs', label: 'عدة سور' }, { value: 'pages', label: 'صفحات' }];
+const ordered = (a, b) => [Math.min(a || 1, b || 1), Math.max(a || 1, b || 1)];
+const surahCount = (n) => (n === 1 ? 'سورة واحدة' : n === 2 ? 'سورتان' : `${ar(n)} ${n <= 10 ? 'سور' : 'سورة'}`);
+const pageCount = (n) => (n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : `${ar(n)} ${n <= 10 ? 'صفحات' : 'صفحة'}`);
+const DEFAULT = { by: 'juz', juz: 30, surah: 67, from: 1, to: 30, firstSurah: 78, lastSurah: 82, firstPage: 582, lastPage: 591, kinds: ['next', 'end', 'surah'], count: 10 };
 const praise = (p) => (p === 1 ? 'ما شاء الله، حفظ متقن' : p >= 0.8 ? 'أحسنت، راجع ما فاتك' : p >= 0.5 ? 'بداية طيبة، تحتاج مراجعة' : 'راجع المقطع ثم أعد الاختبار');
 
 function Setup({ busy, error, onStart }) {
@@ -22,15 +26,30 @@ function Setup({ busy, error, onStart }) {
   const [mode, setMode] = useState('quiz');
   const set = (p) => setV((x) => { const n = { ...x, ...p }; write('quiz-setup', n); return n; });
   const max = ayahCount(v.surah);
-  const scope = v.by === 'juz' ? { juz: v.juz } : { surah: v.surah, from: Math.min(v.from, v.to), to: Math.max(v.from, v.to) };
+  const [ayahs, surahs, pages] = [ordered(v.from, v.to), ordered(v.firstSurah, v.lastSurah), ordered(v.firstPage, v.lastPage)];
+  const scope = v.by === 'juz' ? { juz: v.juz } : v.by === 'surahs' ? { surahs } : v.by === 'pages' ? { pages } : { surah: v.surah, from: ayahs[0], to: ayahs[1] };
+  const surahSelect = (key, label) => <Field label={label}><Select searchable aria-label={label} value={v[key]} onChange={(e) => set({ [key]: Number(e.target.value) })}>{SURAHS.map((x, i) => <option key={x[0]} value={i + 1}>{x[0]}</option>)}</Select></Field>;
   const best = read('quiz-best', {})[scopeLabel(scope)];
   return (
     <div className={t.split}>
       <section className={t.panel}>
         <h2 className={t.panelTitle}>ماذا تراجع؟</h2>
-        <Segmented full label="نطاق الاختبار" value={v.by} onChange={(by) => set({ by })} options={[{ value: 'juz', label: 'جزء' }, { value: 'surah', label: 'سورة أو مقطع' }]} />
+        <Segmented full label="نطاق الاختبار" value={v.by} onChange={(by) => set({ by })} options={RANGES} />
         {v.by === 'juz' ? (
           <Field label="الجزء"><Select aria-label="الجزء" value={v.juz} onChange={(e) => set({ juz: Number(e.target.value) })}>{Array.from({ length: 30 }, (_, i) => <option key={i} value={i + 1}>الجزء {ar(i + 1)}</option>)}</Select></Field>
+        ) : v.by === 'surahs' ? (
+          <>
+            <div className={t.duo}>{surahSelect('firstSurah', 'من سورة')}{surahSelect('lastSurah', 'إلى سورة')}</div>
+            <p className={t.hint}>{surahCount(surahs[1] - surahs[0] + 1)} بترتيب المصحف.</p>
+          </>
+        ) : v.by === 'pages' ? (
+          <>
+            <div className={t.duo}>
+              <Field label="من صفحة"><Stepper label="من صفحة" min={1} max={PAGE_COUNT} value={v.firstPage} onChange={(firstPage) => set({ firstPage })} /></Field>
+              <Field label="إلى صفحة"><Stepper label="إلى صفحة" min={1} max={PAGE_COUNT} value={v.lastPage} onChange={(lastPage) => set({ lastPage })} /></Field>
+            </div>
+            <p className={t.hint}>{pageCount(pages[1] - pages[0] + 1)}، تبدأ من سورة {surahName(PAGE_STARTS[Math.min(pages[0], PAGE_COUNT) - 1][0])}.</p>
+          </>
         ) : (
           <>
             <Field label="السورة"><Select searchable aria-label="السورة" value={v.surah} onChange={(e) => { const surah = Number(e.target.value); set({ surah, from: 1, to: ayahCount(surah) }); }}>{SURAHS.map((x, i) => <option key={x[0]} value={i + 1}>{x[0]}</option>)}</Select></Field>
@@ -128,10 +147,14 @@ export default function QuizService() {
   const [run, setRun] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // بداية الأسئلة والنتيجة والرجوع للإعداد: من أول الصفحة، لا من مكان الزر الذي ضُغط
+  const stage = `${run?.id || ''}${run?.result ? '-done' : ''}`;
+  const shown = useRef(stage);
+  useEffect(() => { if (shown.current !== stage) { shown.current = stage; window.scrollTo({ top: 0, behavior: 'instant' }); } }, [stage]);
   const start = async (mode, scope, v) => {
     setBusy(true); setError('');
     try {
-      const rows = await loadScope(scope);
+      const rows = await loadScope(scope, mode === 'quiz');
       const questions = mode === 'quiz' ? buildQuiz(rows, v.kinds, v.count) : [];
       if (mode === 'quiz' && questions.length < 3) { setError('المقطع قصير على الأسئلة. زِد عدد الآيات أو جرّب التسميع الذاتي.'); setRun(null); return; }
       setRun({ mode, scope, v, rows, questions, result: null, id: Date.now() });

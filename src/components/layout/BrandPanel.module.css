@@ -7,9 +7,9 @@
   color: #fff;
   background: linear-gradient(
     160deg,
-    var(--color-teal) 0%,
-    color-mix(in srgb, var(--color-teal) 55%, var(--color-ink)) 60%,
-    var(--color-ink) 100%
+    var(--color-brand) 0%,
+    color-mix(in srgb, var(--color-brand) 55%, var(--color-ink-fixed)) 60%,
+    var(--color-ink-fixed) 100%
   );
 }
 

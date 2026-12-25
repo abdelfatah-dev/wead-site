@@ -9,7 +9,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 1.1fr) auto; align-items: center; gap: 14px;
   min-height: var(--mini-h); padding: 10px 12px 10px 14px;
   color: #fff; border-radius: 22px; overflow: hidden;
-  background: color-mix(in srgb, var(--color-teal-deep) 94%, transparent);
+  background: color-mix(in srgb, var(--color-brand-deep) 94%, transparent);
   backdrop-filter: blur(14px) saturate(1.3);
   box-shadow: 0 22px 50px -18px rgba(12, 40, 48, .65), inset 0 0 0 1px rgba(255, 255, 255, .06);
   animation: miniIn .28s cubic-bezier(.2, .8, .2, 1);
@@ -25,7 +25,7 @@
 .badge {
   flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px;
   background: linear-gradient(150deg, var(--color-yellow), color-mix(in srgb, var(--color-yellow) 70%, #c98a00));
-  color: var(--color-ink); font-weight: 800; font-size: 17px;
+  color: var(--color-ink-fixed); font-weight: 800; font-size: 17px;
 }
 .miniText { display: grid; gap: 2px; min-width: 0; }
 .miniText strong { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -37,7 +37,7 @@
 .miniClock { display: none; flex: none; direction: ltr; font-variant-numeric: tabular-nums; }
 /* شريط الجلسة أثناء حساب المدة (بدون أرقام وقت) */
 .track { height: 6px; margin: 9px 0; border-radius: 99px; background: var(--color-border); overflow: hidden; }
-.track i { display: block; height: 100%; border-radius: inherit; background: var(--color-teal-light); transition: width .25s linear; }
+.track i { display: block; height: 100%; border-radius: inherit; background: var(--color-brand-light); transition: width .25s linear; }
 .trackDark { background: rgba(255, 255, 255, .16); }
 .trackDark i { background: var(--color-yellow); }
 .pending { font-size: 11.5px; opacity: .85; direction: rtl; }
@@ -45,13 +45,13 @@
 .miniControls { display: flex; align-items: center; gap: 6px; }
 .playBtn {
   flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%;
-  background: var(--color-yellow); color: var(--color-ink); cursor: pointer;
+  background: var(--color-yellow); color: var(--color-ink-fixed); cursor: pointer;
   box-shadow: 0 10px 22px -10px rgba(245, 184, 32, .9); transition: transform .15s, filter .15s;
 }
 .playBtn:hover { filter: brightness(1.05); }
 .playBtn:active { transform: scale(.95); }
 .playBtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.playBig { width: 72px; height: 72px; background: var(--color-teal); color: #fff; box-shadow: var(--shadow-button); }
+.playBig { width: 72px; height: 72px; background: var(--color-brand); color: #fff; box-shadow: var(--shadow-button); }
 .playBig:focus-visible { outline-color: var(--color-teal-light); }
 .spin { animation: spin 1s linear infinite; }
 .speedChip {
@@ -102,7 +102,7 @@
   justify-self: center; width: 116px; height: 116px; border-radius: 30px; display: grid; place-items: center;
   background:
     radial-gradient(circle at 80% 15%, rgba(245, 184, 32, .45), transparent 55%),
-    linear-gradient(160deg, var(--color-teal), var(--color-teal-deep));
+    linear-gradient(160deg, var(--color-brand), var(--color-brand-deep));
   box-shadow: 0 20px 40px -22px rgba(12, 77, 97, .9);
 }
 .cover span { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; border: 2px solid rgba(245, 184, 32, .8); color: #fff; font-size: 24px; font-weight: 800; }
@@ -117,14 +117,14 @@
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .applyBtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; width: 100%;
-  border: 0; border-radius: 16px; background: var(--color-teal); color: #fff; font: inherit; font-weight: 800; cursor: pointer;
+  border: 0; border-radius: 16px; background: var(--color-brand); color: #fff; font: inherit; font-weight: 800; cursor: pointer;
   box-shadow: var(--shadow-button);
 }
 .applyBtn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .applyBtn:focus-visible { outline: 3px solid var(--color-teal-light); outline-offset: 2px; }
 .errorBox {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px;
-  background: #fdece4; color: var(--color-error); font-size: 14px; font-weight: 600;
+  background: var(--tint-bad, #fdece4); color: var(--color-error); font-size: 14px; font-weight: 600;
 }
 .errorBox span { flex: 1 1 160px; }
 .errorBox button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--color-error); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -137,9 +137,9 @@
 .playlist button[aria-current='true'] { background: rgba(15, 121, 134, .09); color: var(--color-teal); font-weight: 700; }
 .playlist button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: -2px; }
 .listNum { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--color-field-bg); font-size: 13px; font-weight: 700; color: var(--color-text-muted); }
-[aria-current='true'] .listNum { background: var(--color-teal); color: #fff; }
+[aria-current='true'] .listNum { background: var(--color-brand); color: #fff; }
 .eq { margin-inline-start: auto; display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
-.eq i { width: 3px; border-radius: 2px; background: var(--color-teal-light); animation: eq 1s ease-in-out infinite; }
+.eq i { width: 3px; border-radius: 2px; background: var(--color-brand-light); animation: eq 1s ease-in-out infinite; }
 .eq i:nth-child(2) { animation-delay: .2s; }
 .eq i:nth-child(3) { animation-delay: .4s; }
 

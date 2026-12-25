@@ -1,0 +1,13 @@
+.wrap { position: fixed; z-index: 25; inset-inline-end: max(16px, env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 10px; justify-items: center; pointer-events: none; transition: bottom .2s; }
+.wrap > * { pointer-events: auto; }
+/* فوق مشغل القرآن الثابت */
+:global(body.has-player) .wrap { bottom: calc(104px + env(safe-area-inset-bottom)); }
+.up, .whatsapp { display: grid; place-items: center; border-radius: 50%; cursor: pointer; transition: transform .18s, opacity .18s, background .18s, visibility .18s; }
+.up { width: 46px; height: 46px; padding: 0; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-teal); box-shadow: 0 12px 26px -12px rgba(12, 40, 48, .5); }
+.up:hover { background: var(--color-field-bg); transform: translateY(-2px); }
+.hidden { opacity: 0; visibility: hidden; transform: translateY(8px); }
+.whatsapp { width: 54px; height: 54px; background: #128c4b; color: #fff; box-shadow: 0 14px 28px -12px rgba(18, 140, 75, .8); }
+.whatsapp:hover { background: #0f7a41; transform: translateY(-2px); }
+.up:focus-visible, .whatsapp:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .wrap, .up, .whatsapp { transition: none; } }
+@media (max-width: 640px) { .up { width: 42px; height: 42px; } .whatsapp { width: 48px; height: 48px; } .whatsapp svg { width: 25px; height: 25px; } }

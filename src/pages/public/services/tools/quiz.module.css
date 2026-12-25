@@ -6,8 +6,8 @@
 .options button:not(:disabled):hover { border-color: var(--color-teal-light); background: var(--color-field-bg); }
 .options button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
 .options svg { flex: none; }
-.options .right { border-color: #12a765; background: #eaf8f1; color: #0b6b40; }
-.options .wrong { border-color: var(--color-error); background: #fdf1eb; color: #9a3412; }
+.options .right { border-color: #12a765; background: var(--tint-ok, #eaf8f1); color: var(--on-ok, #0b6b40); }
+.options .wrong { border-color: var(--color-error); background: var(--tint-bad, #fdf1eb); color: var(--on-bad, #9a3412); }
 .options .dim { opacity: .55; }
 .after { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .after p { margin: 0; color: var(--color-text-muted); }

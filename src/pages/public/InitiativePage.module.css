@@ -13,7 +13,7 @@
 .mine { justify-items: center; text-align: center; }
 .mine h2 { margin: 0; font-size: 22px; color: var(--color-teal); overflow-wrap: anywhere; }
 .mine p { margin: 0; line-height: 1.8; color: var(--color-text-muted); }
-.check { display: grid; place-content: center; justify-items: center; gap: 6px; width: 172px; height: 172px; border: 0; border-radius: 50%; background: var(--color-teal); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 10px rgba(15, 121, 134, .1), 0 22px 40px -18px rgba(12, 77, 97, .8); transition: transform .12s, background .2s; }
+.check { display: grid; place-content: center; justify-items: center; gap: 6px; width: 172px; height: 172px; border: 0; border-radius: 50%; background: var(--color-brand); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 10px rgba(15, 121, 134, .1), 0 22px 40px -18px rgba(12, 77, 97, .8); transition: transform .12s, background .2s; }
 .check:active { transform: scale(.97); }
 .check:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 12px; }
 .check:disabled { background: #8aa1a8; box-shadow: 0 0 0 10px rgba(23, 50, 58, .05); cursor: default; }

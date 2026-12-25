@@ -7,6 +7,10 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0c4d61" />
+    <script>
+      // الوضع الداكن قبل أول رسم (التفاصيل في src/utils/theme.js)
+      try { const t = localStorage.getItem('waed:guest:theme'); if ((t ? t === 'dark' : localStorage.getItem('waed:guest:quran-night') === 'true') && /^\/($|services(\/|$)|initiative\/)/.test(location.pathname)) document.documentElement.dataset.theme = 'dark'; } catch { /* فاتح */ }
+    </script>
     <meta name="application-name" content="واعد" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -58,6 +62,7 @@
     </div>
     <style>
       .app-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;background:#f8fafa;color:#0c4d61;font-family:'Segoe UI',Tahoma,sans-serif;transition:opacity .28s ease,visibility .28s ease}
+      [data-theme=dark] .app-splash{background:#0f1b20;color:#8ad0da}[data-theme=dark] .app-splash__logo{filter:brightness(0) invert(1)}
       .app-splash.is-ready{opacity:0;visibility:hidden;pointer-events:none}
       .app-splash__glow{position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(245,184,32,.18),rgba(15,121,134,.08) 48%,transparent 72%);animation:splash-breathe 2s ease-in-out infinite}
       .app-splash__logo{position:relative;width:min(220px,56vw);height:auto;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(12,77,97,.12));animation:splash-rise .55s cubic-bezier(.22,1,.36,1) both}
