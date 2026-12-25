@@ -27,6 +27,7 @@ import PdfReportButton from '../../../components/report/PdfReportButton.jsx';
 import { sessionPdfModel } from '../../../utils/export/educationReports.js';
 import { getUserRole } from '../../../services/api.js';
 import ReviewPanel, { RevisionNote, ScoreChip } from './ReviewPanel.jsx';
+import KnightPanel from './KnightPanel.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 
@@ -166,6 +167,14 @@ export default function SessionPage() {
       // وقت الوصول وتقييم اليوم يحسبهما الخادم مع الحضور
       reload();
     } catch (err) {
+      if (err.queued) {
+        // من غير نت: نعرض الحضور زي ما اتسجل، والإرسال بيحصل تلقائي بعدين
+        const map = Object.fromEntries(records.map((item) => [item.student, item.attendance]));
+        setData({ ...data, students: data.students.map((row) => (map[row.student._id] ? { ...row, record: { ...(row.record || {}), attendance: map[row.student._id] } } : row)) });
+        setAttendance({});
+        setAttState({ status: 'saved', message: `حضور ${records.length} طالب ${err.message}` });
+        return;
+      }
       setAttState({ status: 'error', message: err.message });
     }
   };
@@ -173,7 +182,16 @@ export default function SessionPage() {
   const saveStudent = async (row, body, next) => {
     setSavingStudent(true);
     try {
-      const result = await saveStudentRecord(session._id, row.student._id, body);
+      let result;
+      try {
+        result = await saveStudentRecord(session._id, row.student._id, body, `متابعة ${row.student.fullName}`);
+      } catch (err) {
+        if (!err.queued) throw err;
+        updateRow(row.student._id, { record: { ...(row.record || {}), ...body } });
+        setFlash(`متابعة ${row.student.fullName}: ${err.message}`);
+        setOpenId(null);
+        return;
+      }
       const checkedIds = new Set((body.homeworkChecks || []).map((item) => item.id));
       const statusOf = Object.fromEntries((body.homeworkChecks || []).map((item) => [item.id, item.status]));
       updateRow(row.student._id, {
@@ -266,6 +284,13 @@ export default function SessionPage() {
         )}
         {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
       </Card>
+
+      {data.knight && (
+        <KnightPanel
+          key={`${data.knight.status}|${data.knight.selected.join(',')}|${data.knight.suggested.join(',')}|${data.knight.minScore}`}
+          session={session} knight={data.knight} students={students} onChange={reload}
+        />
+      )}
 
       {done && <ReviewPanel sessionId={session._id} review={data.review} role={getUserRole()} canEdit={canEdit} onChange={(review) => setData({ ...data, review })} />}
 

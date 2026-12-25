@@ -56,3 +56,14 @@
 .done { background: #e3f4ea; color: #1f7a45; }
 .partial { background: #fff4dc; color: #9a6400; }
 .notDone { background: #fde8e8; color: #b42318; }
+.khatm { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: #fff8e6; border: 1px solid #f1d48a; }
+.khatm > strong { color: #8a5a14; }
+.khatmItem { display: grid; gap: 8px; }
+.khatmItem p { margin: 0; font-weight: 600; }
+.monthCards { display: grid; gap: 10px; }
+.monthFace { display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+
+.boardRow { display: flex; align-items: center; gap: 10px; }
+.boardRow > strong { display: inline; margin: 0; }
+.boardRow > small { margin-inline-start: auto; color: var(--color-text-muted); }
+.boardMedal { min-width: 26px; text-align: center; font-weight: 700; }

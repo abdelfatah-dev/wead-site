@@ -6,6 +6,8 @@ import logo from '../../../assets/logo.png';
 import fajrBoys from '../../../assets/fajr-boys.webp';
 import fajrGirls from '../../../assets/fajr-girls.webp';
 import StudentPhoto from '../../../components/edu/StudentPhoto.jsx';
+import AutoCard from '../../../components/awards/cards/AutoCard.jsx';
+import RoomCardButton from '../../../components/awards/cards/RoomCardButton.jsx';
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { formatPortion } from '../../../utils/quran.js';
 import s from './systemCards.module.css';
@@ -66,10 +68,24 @@ export function SessionReportCard({ report }) {
       </ul>
       {report.fajrHeroes?.length > 0 && (
         <section className={s.fajr}>
-          <strong><Sunrise size={16} aria-hidden="true" />أبطال الفجر النهارده</strong>
+          <strong><Sunrise size={16} aria-hidden="true" />{report.girls ? 'نجمات الفجر النهارده' : 'أبطال الفجر النهارده'}</strong>
           <p>{report.fajrHeroes.join('، ')}</p>
         </section>
       )}
+      {report.achievements?.length > 0 && (
+        <section className={s.khatm}>
+          <strong>🎉 مبارك الختم</strong>
+          {report.achievements.map((item) => (
+            <div key={`${item.student}-${item.title}`} className={s.khatmItem}>
+              <AutoCard mode="khatm" data={report} item={item}>
+                <p>{item.name} — {item.title}</p>
+              </AutoCard>
+              <RoomCardButton mode="khatm" data={report} item={item} label="أشكال تانية" />
+            </div>
+          ))}
+        </section>
+      )}
+      <RoomCardButton mode="report" data={report} label="صورة التقرير" />
     </article>
   );
 }
@@ -84,15 +100,18 @@ export function FirstAttendeesCard({ data }) {
           <small>حلقة {data.halaqa} · {formatDay(data.day)}</small>
         </div>
       </header>
-      <ul className={s.faces}>
-        {data.students.map((student) => (
-          <li key={student.id}>
-            <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={64} />
-            <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
-          </li>
-        ))}
-      </ul>
+      <AutoCard mode="first" data={data}>
+        <ul className={s.faces}>
+          {data.students.map((student) => (
+            <li key={student.id}>
+              <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={64} />
+              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+            </li>
+          ))}
+        </ul>
+      </AutoCard>
       <p className={s.cheer}>بارك الله فيكم، وصلتوا في الميعاد 👏</p>
+      <RoomCardButton mode="first" data={data} />
     </article>
   );
 }
@@ -111,7 +130,10 @@ export function FajrCallCard({ data }) {
       {data.heroes?.length > 0 && (
         <section className={s.fajr}>
           <strong><Sunrise size={16} aria-hidden="true" />بارك الله في{girls ? 'كن' : 'كم'} ({data.heroes.length})</strong>
-          <p>{data.heroes.join('، ')}</p>
+          <AutoCard mode="fajr" data={data}>
+            <p>{data.heroes.join('، ')}</p>
+          </AutoCard>
+          <RoomCardButton mode="fajr" data={data} label="أشكال تانية" />
         </section>
       )}
     </article>
@@ -130,15 +152,77 @@ export function MonthKnightsCard({ data }) {
           <small>حلقة {data.halaqa}</small>
         </div>
       </header>
-      <ul className={s.faces}>
+      <div className={s.monthCards}>
         {data.students.map((student) => (
-          <li key={student.id}>
-            <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
-            <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+          <AutoCard key={student.id} mode="month" data={data} student={student}>
+            <div className={s.monthFace}>
+              <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
+              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+            </div>
+          </AutoCard>
+        ))}
+      </div>
+      <p className={s.cheer}>{girls ? 'مبارك يا نجمات، أداء متميز طول الشهر 🌟' : 'مبارك يا فرسان، أداء متميز طول الشهر 🌟'}</p>
+      <RoomCardButton mode="month" data={data} />
+    </article>
+  );
+}
+
+// «فارس/فرسان الحلقة»: المعلم بيأكده بعد الجلسة، وبينزل مع تقرير الجلسة
+export function HalaqaKnightsCard({ data }) {
+  const girls = Boolean(data.girls);
+  const students = data.students || [];
+  return (
+    <article className={`${s.card} ${s.first}`} aria-label={`${data.title} في حلقة ${data.halaqa}`}>
+      <header className={s.head}>
+        <img src={logo} alt="" className={s.logo} />
+        <div>
+          <strong>🏆 {data.title}</strong>
+          <small>حلقة {data.halaqa} · {formatDay(data.day)}</small>
+        </div>
+      </header>
+      <div className={s.monthCards}>
+        {girls ? (
+          <AutoCard mode="knight" data={data}>
+            <p>{students.map((st) => st.name.split(' ').slice(0, 2).join(' ')).join('، ')}</p>
+          </AutoCard>
+        ) : students.map((student) => (
+          <AutoCard key={student.id} mode="knight" data={data} student={student}>
+            <div className={s.monthFace}>
+              <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
+              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+            </div>
+          </AutoCard>
+        ))}
+      </div>
+      <p className={s.cheer}>ما شاء الله، أداء متميز في حلقة النهارده 🌟</p>
+      <RoomCardButton mode="knight" data={data} />
+    </article>
+  );
+}
+
+// «لوحة الشرف»: أول 10 في الحلقة في مبادرة (أسماء مختصرة، من غير صور)
+export function InitiativeBoardCard({ data }) {
+  const medal = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`);
+  return (
+    <article className={`${s.card} ${s.first}`} aria-label={`لوحة شرف ${data.initiative} في حلقة ${data.halaqa}`}>
+      <header className={s.head}>
+        <img src={logo} alt="" className={s.logo} />
+        <div>
+          <strong>🏅 لوحة شرف {data.initiative}</strong>
+          <small>حلقة {data.halaqa} · {data.rangeLabel}</small>
+        </div>
+      </header>
+      <ol className={s.rows}>
+        {(data.top || []).map((row) => (
+          <li key={row.rank} className={`${s.row} ${s.boardRow}`}>
+            <span className={s.boardMedal}>{medal(row.rank)}</span>
+            <strong>{row.name}</strong>
+            <small>{new Intl.NumberFormat('ar-EG').format(row.points)} نقطة{row.streak > 1 ? ` · ${new Intl.NumberFormat('ar-EG').format(row.streak)} يوم ورا بعض` : ''}</small>
           </li>
         ))}
-      </ul>
-      <p className={s.cheer}>{girls ? 'مبارك يا نجمات، أداء متميز طول الشهر 🌟' : 'مبارك يا فرسان، أداء متميز طول الشهر 🌟'}</p>
+      </ol>
+      <p className={s.cheer}>{data.girls ? 'ما شاء الله يا بنات، كملوا كده 🌟' : 'ما شاء الله يا أبطال، كملوا كده 🌟'}</p>
     </article>
   );
 }
@@ -177,6 +261,8 @@ export function SystemCard({ message }) {
   if (message.kind === 'first_attendees' && message.payload) return <FirstAttendeesCard data={message.payload} />;
   if (message.kind === 'fajr_call' && message.payload) return <FajrCallCard data={message.payload} />;
   if (message.kind === 'month_knights' && message.payload) return <MonthKnightsCard data={message.payload} />;
+  if (message.kind === 'halaqa_knights' && message.payload) return <HalaqaKnightsCard data={message.payload} />;
   if (message.kind === 'hemma_day' && message.payload) return <HemmaDayCard data={message.payload} />;
+  if (message.kind === 'initiative_board' && message.payload) return <InitiativeBoardCard data={message.payload} />;
   return null;
 }

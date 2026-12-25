@@ -1,4 +1,5 @@
 import { clearAppBadge } from '../pwa/badge.js';
+import { enqueue, flush as flushQueue, isNetworkFailure } from '../utils/offlineQueue.js';
 
 // في الإنتاج لو VITE_API_URL مش متحدد بنستخدم دومين الـAPI الحقيقي بدل localhost
 export const API_URL = import.meta.env.VITE_API_URL
@@ -122,7 +123,7 @@ async function requestRaw(path, options = {}) {
     if (response.status === 403 && result.code === 'PASSWORD_CHANGE_REQUIRED') {
       window.dispatchEvent(new Event(PASSWORD_CHANGE_EVENT));
     }
-    if (response.status >= 500 && !result.message) throw new Error(NETWORK_ERROR);
+    if (response.status >= 500 && !result.message) { const serverError = new Error(NETWORK_ERROR); serverError.status = response.status; throw serverError; }
     const error = new Error(result.message || NETWORK_ERROR);
     error.status = response.status;
     error.code = result.code;
@@ -252,14 +253,30 @@ export const getTeacherOverview = () => request('/teacher/overview');
 export const listSessions = (params) => requestRaw(`/sessions${toQuery(params)}`);
 export const openSession = (halaqa, date) => requestRaw('/sessions', withBody('POST', { halaqa, ...(date ? { date } : {}) }));
 export const getSession = (id) => request(`/sessions/${id}`);
+export const decideKnight = (id, body) => request(`/sessions/${id}/knight`, withBody('PUT', body));
 export const updateSession = (id, body) => request(`/sessions/${id}`, withBody('PATCH', body));
-export const saveAttendance = (id, records) => request(`/sessions/${id}/attendance`, withBody('PUT', { records }));
+// الحضور ومتابعة الطالب: لو النت فاصل بيتحفظوا على الجهاز ويتبعتوا بعدين (utils/offlineQueue)
+const ownerId = () => String(getStoredUser()?.id || getStoredUser()?._id || '');
+const queueable = async (path, body, label) => {
+  try { return await request(path, withBody('PUT', body)); } catch (error) {
+    if (isNetworkFailure(error) && ownerId()) throw enqueue({ path, body, label, owner: ownerId() });
+    throw error;
+  }
+};
+export const offlineOwner = ownerId;
+export const flushOfflineQueue = () => flushQueue((path, options) => request(path, options), ownerId());
+export const saveAttendance = (id, records) => queueable(`/sessions/${id}/attendance`, { records }, 'حضور الجلسة');
 export const recordArrival = (id, student, attendance) => request(`/sessions/${id}/arrivals`, withBody('POST', { student, ...(attendance ? { attendance } : {}) }));
-export const saveStudentRecord = (id, studentId, body) => request(`/sessions/${id}/students/${studentId}`, withBody('PUT', body));
+export const saveStudentRecord = (id, studentId, body, label = 'متابعة طالب') => queueable(`/sessions/${id}/students/${studentId}`, body, label);
 export const assignBulkHomework = (id, body) => requestRaw(`/sessions/${id}/homework`, withBody('POST', body));
 export const checkHomework = (id, body) => request(`/homework/${id}`, withBody('PATCH', body));
 export const getStudentEducation = (id, params) => request(`/students/${id}/education${toQuery(params)}`);
 export const getStudentFollowUps = (id, params) => requestRaw(`/students/${id}/follow-ups${toQuery(params)}`);
+export const getMemorizationMap = (id) => request(`/students/${id}/memorization-map`);
+export const getStudentPlan = (id) => request(`/students/${id}/plan`);
+export const updateStudentPlan = (id, body) => request(`/students/${id}/plan`, withBody('PUT', body));
+export const addJuzTest = (id, body) => request(`/students/${id}/plan/tests`, withBody('POST', body));
+export const removeJuzTest = (id, testId) => request(`/students/${id}/plan/tests/${testId}`, { method: 'DELETE' });
 export const getHalaqaReport = (id, params) => request(`/analytics/halaqas/${id}${toQuery(params)}`);
 export const getStudentReport = (id, params) => request(`/analytics/students/${id}${toQuery(params)}`);
 
@@ -270,6 +287,8 @@ export const listStudentIds = (params) => request(`/students${toQuery({ ...param
 export const listUsersPage = (params) => requestRaw(`/users${toQuery({ page: 1, ...params })}`);
 export const updateStudentRaw = (id, body) => requestRaw(`/students/${id}`, withBody('PATCH', body));
 export const bulkStudents = (body) => requestRaw('/students/bulk', withBody('POST', body));
+// استيراد من ملف: preview true → معاينة بس. بيرجّع { summary, data, parentCredentials }
+export const importStudents = (body) => requestRaw('/students/import', withBody('POST', body));
 export const transferHalaqas = (teacherId, body) => requestRaw(`/users/${teacherId}/transfer-halaqas`, withBody('POST', body));
 export const setSupervisedHalaqas = (supervisorId, body) => requestRaw(`/users/${supervisorId}/halaqas`, withBody('PUT', body));
 export const getAdminReport = (params) => request(`/admin/reports${toQuery(params)}`);
@@ -499,6 +518,8 @@ export const getStudentReportExport = (id, params) => request(`/exports/students
 // ===== المهام التشغيلية (الإدارة) =====
 export const getReminderSettings = () => request('/admin/ops/reminders');
 export const updateReminderSettings = (body) => request('/admin/ops/reminders', withBody('PUT', body));
+export const getAutoReminders = () => request('/admin/ops/auto-reminders');
+export const updateAutoReminder = (kind, body) => request(`/admin/ops/auto-reminders/${kind}`, withBody('PUT', body));
 export const getJobsStatus = () => request('/admin/ops/jobs');
 
 // ===== إشعارات الجهاز (Web Push) =====
@@ -509,4 +530,13 @@ export const pushSubscribe = (subscription) => request('/push/subscribe', withBo
 export const pushUnsubscribe = (endpoint) => request('/push/unsubscribe', withBody('POST', { endpoint }));
 export const getNotificationPreferences = () => request('/notifications/preferences');
 export const updateNotificationPreferences = (body) => request('/notifications/preferences', withBody('PATCH', body));
-export const getBadgeCount = () => request('/notifications/badge-count');
+// عدّاد الإشعارات: طلب واحد بس لو اتطلب من أكتر من مكان في نفس اللحظة
+let badgeInflight = null; let badgeCache = null;
+export const getBadgeCount = () => {
+  if (badgeInflight) return badgeInflight;
+  if (badgeCache && Date.now() - badgeCache.at < 2000) return Promise.resolve(badgeCache.data);
+  badgeInflight = request('/notifications/badge-count')
+    .then((data) => { badgeCache = { at: Date.now(), data }; return data; })
+    .finally(() => { badgeInflight = null; });
+  return badgeInflight;
+};

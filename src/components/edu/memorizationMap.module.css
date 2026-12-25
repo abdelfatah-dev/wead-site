@@ -1,0 +1,28 @@
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.ring { --p: 0%; width: 112px; height: 112px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(closest-side, var(--color-surface, #fff) 78%, transparent 80% 100%), conic-gradient(var(--color-teal) var(--p), #e7efee 0); }
+.ring strong { font-size: 24px; color: var(--color-teal-deep, #0b5049); line-height: 1.1; }
+.ring small { font-size: 11px; color: var(--color-text-muted); }
+.stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.stats li { display: flex; align-items: center; gap: 6px; }
+.stats strong { color: var(--color-teal-deep, #0b5049); }
+.note { color: var(--color-text-muted); font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; font-size: 12px; color: var(--color-text-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; background: none !important; }
+.legend span::before { content: ''; width: 12px; height: 12px; border-radius: 4px; }
+.legend .full::before { background: #0f7a6e; } .legend .half::before { background: #5fb7a8; } .legend .some::before { background: #cfe9e4; } .legend .none::before { background: #f1f3f3; border: 1px solid #dde3e3; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 520px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.juz { width: 100%; min-height: 54px; border-radius: 10px; border: 1px solid transparent; display: grid; place-content: center; gap: 1px; font: inherit; cursor: pointer; }
+.juz.full { background: #0f7a6e; color: #fff; } .juz.half { background: #5fb7a8; color: #fff; } .juz.some { background: #cfe9e4; color: #0b5049; } .juz.none { background: #f1f3f3; color: #6b7a78; border-color: #dde3e3; }
+.juz.on { outline: 3px solid #d9a441; outline-offset: 1px; }
+.jn { font-weight: 800; font-size: 15px; } .jp { font-size: 11px; opacity: .9; }
+.detail { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f8fbfa; border: 1px solid #e2ecea; }
+.detail h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+.surahs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.surahs li { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 4px 10px; font-size: 13px; }
+.sname { font-weight: 700; } .sp { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.when { grid-column: 1 / -1; color: var(--color-text-muted); font-size: 11px; }
+.bar { height: 8px; border-radius: 99px; background: #eef2f2; overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 99px; }
+.bar .full { background: #0f7a6e; } .bar .half { background: #5fb7a8; } .bar .some { background: #8fcfc3; }
+.muted { margin: 10px 0 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.7; }
