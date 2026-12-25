@@ -271,6 +271,8 @@ export const listStudentIds = (params) => request(`/students${toQuery({ ...param
 export const listUsersPage = (params) => requestRaw(`/users${toQuery({ page: 1, ...params })}`);
 export const updateStudentRaw = (id, body) => requestRaw(`/students/${id}`, withBody('PATCH', body));
 export const bulkStudents = (body) => requestRaw('/students/bulk', withBody('POST', body));
+// استيراد من ملف: preview true → معاينة بس. بيرجّع { summary, data, parentCredentials }
+export const importStudents = (body) => requestRaw('/students/import', withBody('POST', body));
 export const transferHalaqas = (teacherId, body) => requestRaw(`/users/${teacherId}/transfer-halaqas`, withBody('POST', body));
 export const setSupervisedHalaqas = (supervisorId, body) => requestRaw(`/users/${supervisorId}/halaqas`, withBody('PUT', body));
 export const getAdminReport = (params) => request(`/admin/reports${toQuery(params)}`);
@@ -500,6 +502,8 @@ export const getStudentReportExport = (id, params) => request(`/exports/students
 // ===== المهام التشغيلية (الإدارة) =====
 export const getReminderSettings = () => request('/admin/ops/reminders');
 export const updateReminderSettings = (body) => request('/admin/ops/reminders', withBody('PUT', body));
+export const getAutoReminders = () => request('/admin/ops/auto-reminders');
+export const updateAutoReminder = (kind, body) => request(`/admin/ops/auto-reminders/${kind}`, withBody('PUT', body));
 export const getJobsStatus = () => request('/admin/ops/jobs');
 
 // ===== إشعارات الجهاز (Web Push) =====

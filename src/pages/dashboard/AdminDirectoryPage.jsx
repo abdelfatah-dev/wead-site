@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  BookOpenCheck, ChevronLeft, ChevronRight, Download, Eye, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, UserRound, Users, X,
+  BookOpenCheck, ChevronLeft, ChevronRight, Download, Eye, FileSpreadsheet, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, UserRound, Users, X,
 } from 'lucide-react';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
@@ -21,6 +21,7 @@ import ParentDetail from './admin/ParentDetail.jsx';
 import BulkDialog from './admin/BulkDialog.jsx';
 import { buildXlsx } from '../../utils/export/xlsxWriter.js';
 import { downloadBlob } from '../../utils/export/studentReport.js';
+import StudentImportModal from './admin/StudentImportModal.jsx';
 import styles from './AdminDirectoryPage.module.css';
 import Select from '../../components/ui/Select.jsx';
 import { selectableRow } from '../../utils/rowSelect.js';
@@ -316,6 +317,7 @@ function DirectoryList({ section }) {
   const [bulk, setBulk] = useState(null);
   const [message, setMessage] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const set = (patch) => {
     const next = new URLSearchParams(params);
@@ -363,11 +365,13 @@ function DirectoryList({ section }) {
         </div>
         <div className={styles.headActions}>
           {EXPORTS[section] && <button type="button" className={styles.secondaryButton} disabled={exporting} onClick={async () => { setExporting(true); try { const n = await exportSection(section, current, filterParams); setMessage(`اتصدّر ${n} في ملف Excel`); } catch (e) { setMessage(e.message); } finally { setExporting(false); } }}><Download size={18} />{exporting ? 'جاري التصدير...' : 'تصدير Excel'}</button>}
+          {section === 'students' && <button type="button" className={styles.secondaryButton} onClick={() => setImporting(true)}><FileSpreadsheet size={18} />استيراد من Excel</button>}
           <button type="button" className={styles.primaryButton} onClick={() => setShowForm((visible) => !visible)}>
             {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : `إضافة ${current.singular}`}
           </button>
         </div>
       </header>
+      {importing && <StudentImportModal onClose={() => setImporting(false)} onDone={(count) => { if (count) { setMessage(`اتضاف ${count} طالب من الملف`); reload(); } }} />}
 
       <CredentialsNotice credentials={credentials} onDismiss={() => setCredentials(null)} />
       {message && <p className={styles.bulkResult} role="status">{message}</p>}

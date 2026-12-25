@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Receipt, RotateCcw, Search, XCircle } from 'lucide-react';
+import { Copy, MessageSquareText, Plus, Receipt, RotateCcw, Search, XCircle } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import Modal from '../../../components/dashboard/Modal.jsx';
@@ -205,6 +205,22 @@ export function StatementModal({ studentId, methods, onClose, onChanged }) {
   );
 }
 
+// أدوات المتأخرين: نسخ القايمة (للمتابعة) ونص تذكير جاهز يبعته المسؤول بنفسه
+const reminderText = (row) => `السلام عليكم ورحمة الله، تذكير بسيط من مركز واعد: اشتراك ${row.student.name.split(' ')[0]} متأخر عليه ${money(row.overdue || row.due)}. لو تم الدفع برجاء تجاهل الرسالة، وجزاكم الله خيرًا.`;
+function OverdueTools({ rows }) {
+  const { toast } = useDialogs();
+  const copy = async (text, done) => {
+    try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('المتصفح منع النسخ، جرّب تاني', 'error'); }
+  };
+  const list = () => rows.map((r, i) => `${i + 1}. ${r.student.name} — ${r.student.halaqa || 'بدون حلقة'} — ${money(r.overdue || r.due)}`).join('\n');
+  return (
+    <div className={s.actions}>
+      <button type="button" className={admin.secondaryButton} onClick={() => copy(list(), `اتنسخت قايمة ${rows.length} متأخر`)}><Copy size={16} aria-hidden="true" />نسخ قايمة المتأخرين</button>
+      <button type="button" className={admin.secondaryButton} onClick={() => copy(rows.map(reminderText).join('\n\n'), 'اتنسخت رسايل التذكير، كل رسالة في فقرة')}><MessageSquareText size={16} aria-hidden="true" />نسخ رسايل التذكير</button>
+    </div>
+  );
+}
+
 export default function StudentsSection({ settings }) {
   const [filters, setFilters] = useState({ q: '', halaqa: '', status: '' });
   const [query, setQuery] = useState(filters);
@@ -243,6 +259,7 @@ export default function StudentsSection({ settings }) {
         )}
         <Status loading={loading && !data} error={error} onRetry={reload} />
         {data && !rows.length && <EmptyState>لا يوجد طلاب بهذه الفلاتر.</EmptyState>}
+        {query.status === 'overdue' && rows.length > 0 && <OverdueTools rows={rows} />}
         <div className={s.list}>
           {rows.map((row) => {
             const [label, tone] = BALANCE_STATUS[row.status];
