@@ -800,6 +800,28 @@ const report = {
   navy: (p, d) => reportCard(p, d, { bg: '#0c2238', top: `url(#${p}rt)`, head: '#c9963c', row: '#13304d', rowAlt: '#102a44', line: '#24476b', name: '#fff', text: '#dce8f2', muted: '#8fa6bb', sub: '#f3d48a', geo: '#d9a441', chipOp: .55, chipText: '#fff', fajrBg: '#1a3a5c', fajrLine: '#c9963c', fajrText: '#f3d48a' }) + `<linearGradient id="${p}rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17507a"/><stop offset="1" stop-color="#071d31"/></linearGradient>`,
 };
 
+// ====================== إيصال الدفع ======================
+// d: { no, student, date, amount, method, due, credit, period, voided }
+// نص بمحاذاة يمين/شمال (في RTL: start = يمين، end = شمال)
+const TA = (x, y, size, fill, text, weight, anchor, maxW) => `<text x="${x}" y="${y}" font-size="${fitSize(text, size, maxW, FONT_T.cairo)}" fill="${fill}" font-family="${FONT_T.cairo}" font-weight="${weight}" text-anchor="${anchor}" direction="rtl">${esc(text)}</text>`;
+function receiptCard(p, d) {
+  const rows = [['رقم الإيصال', d.no || '—'], ['الطالب', d.student], ['التاريخ', d.date], ['طريقة الدفع', d.method || '—'], ...(d.period ? [['عن', d.period]] : []), ['المتبقي بعد الدفعة', d.due], ...(d.credit ? [['رصيد مقدم', d.credit]] : [])];
+  const y0 = 600, gap = rows.length > 6 ? 64 : 76;
+  return `<rect width="1080" height="1080" fill="#f6f1e6"/>
+    <rect width="1080" height="1080" fill="url(#${p}geo)" style="color:#0e5f58" opacity=".07"/>
+    <rect width="1080" height="250" fill="url(#${p}rc)"/><rect y="242" width="1080" height="8" fill="url(#${p}gold)"/>
+    <linearGradient id="${p}rc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b8a7d"/><stop offset="1" stop-color="#0a4a44"/></linearGradient>
+    ${logo(60, 54, 112, true)}
+    ${T(620, 132, 78, '#fff', 'إيصال دفع', FONT_T.messiri, 700, '', 640)}
+    ${T(620, 192, 30, '#cdeee8', 'مركز واعد لتعليم القرآن الكريم', FONT_T.cairo, 700, '', 640)}
+    <rect x="190" y="300" width="700" height="210" rx="32" fill="#fff" stroke="#e5dcc8" stroke-width="2"/>
+    ${T(C, 368, 32, '#8a8a7c', 'المبلغ المدفوع', FONT_T.cairo, 800)}
+    ${T(C, 462, 96, '#0e5f58', d.amount, FONT_T.cairo, 900, '', 640)}
+    ${rows.map(([k, v], i) => { const y = y0 + i * gap; return `<path d="M120 ${y + 26}H960" stroke="#d9cdb3" stroke-width="2" stroke-dasharray="6 8"/>${TA(920, y, 33, '#8a8a7c', k, 700, 'start', 360)}${TA(160, y, 36, '#0e3f3b', v, 800, 'end', 520)}`; }).join('')}
+    ${d.voided ? `<g transform="rotate(-18 540 640)"><rect x="250" y="580" width="580" height="120" rx="20" fill="none" stroke="#c0392b" stroke-width="10"/>${T(C, 662, 80, '#c0392b', 'إيصال ملغى', FONT_T.cairo, 900)}</g>` : ''}
+    ${T(C, 1030, 26, '#8a8a7c', 'شكرًا لثقتكم • نبني جيلًا واعدًا', FONT_T.cairo, 700)}`;
+}
+
 // ====================== السجل ======================
 // model: { halaqa, date, month, people: [{ name, time, img }], stats: [[label, value]] }
 const one = (m) => m.people[0] || { name: '' };
@@ -815,6 +837,7 @@ export const CARD_KINDS = {
   khatm: { label: 'ختم جزء أو سورة', photos: true, max: 1 },
   khatm_girls: { label: 'ختم جزء أو سورة', photos: false, max: 1 },
   session_report: { label: 'تقرير الحلقة', photos: false, max: 40 },
+  receipt: { label: 'إيصال دفع', photos: false, max: 1, hidden: true },
 };
 const knightData = (m) => ({ name: one(m).name, halaqa: m.halaqa, img: one(m).img });
 const monthData = (m) => ({ name: one(m).name, halaqa: m.halaqa, month: m.month, img: one(m).img, stats: m.stats || [] });
@@ -851,6 +874,7 @@ export const DESIGNS = [
   { id: 'gkhatm-mihrab', kind: 'khatm_girls', label: 'محراب تركواز', fn: gKhatm.mihrab, data: khatmData },
   { id: 'gkhatm-blush', kind: 'khatm_girls', label: 'وردي ودهبي', fn: gKhatm.blush, data: khatmData },
   { id: 'report-teal', kind: 'session_report', label: 'تركواز فاتح', fn: report.teal, data: reportData, height: (m) => reportHeight(reportData(m)) },
+  { id: 'receipt-teal', kind: 'receipt', label: 'إيصال', fn: receiptCard, data: (m) => m.receipt || {} },
   { id: 'report-navy', kind: 'session_report', label: 'كحلي ودهبي', fn: report.navy, data: reportData, height: (m) => reportHeight(reportData(m)) },
 ];
 export const designsFor = (kind) => DESIGNS.filter((d) => d.kind === kind);

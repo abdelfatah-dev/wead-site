@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Printer } from 'lucide-react';
+import { Download, Image as ImageIcon, Printer } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import PrintReport from '../../../components/report/PrintReport.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
@@ -8,12 +8,13 @@ import { useLoader } from '../../../hooks/useLoader.js';
 import { getReceipt } from '../../../services/financeApi.js';
 import { downloadBlob, toPdf } from '../../../utils/export/studentReport.js';
 import { formatDate } from '../../../utils/format.js';
+import { cardBlob } from '../../../components/awards/cards/render.js';
 import admin from '../AdminDirectoryPage.module.css';
 import { Status } from './shared.jsx';
 import { money, receiptModel } from './financeUtils.js';
 import s from './finance.module.css';
 
-// إيصال دفعة: عرض + طباعة + PDF (نفس نظام التصدير الموجود)
+// إيصال دفعة: عرض + طباعة + PDF + صورة PNG بهوية واعد (لإرسالها لولي الأمر)
 export default function ReceiptModal({ paymentId, onClose }) {
   const { toast } = useDialogs();
   const { data, error, loading } = useLoader(() => getReceipt(paymentId), [paymentId]);
@@ -26,6 +27,14 @@ export default function ReceiptModal({ paymentId, onClose }) {
       downloadBlob(await toPdf(model), `${model.fileName}.pdf`);
       toast('تم تنزيل الإيصال');
     } catch (err) { toast(err.message || 'تعذر تجهيز الإيصال', 'error'); } finally { setBusy(false); }
+  };
+  const image = async () => {
+    setBusy(true);
+    try {
+      const receipt = { no: data.receiptNo ?? '', student: data.student, date: formatDate(data.day), amount: money(data.amount), method: data.method, due: money(data.balanceAfter.due), credit: data.balanceAfter.credit > 0 ? money(data.balanceAfter.credit) : '', voided: data.status === 'voided' };
+      downloadBlob(await cardBlob('receipt-teal', { people: [{ name: data.student }], receipt }), `إيصال-${data.receiptNo ?? paymentId}.png`);
+      toast('اتحفظت صورة الإيصال، تقدر تبعتها لولي الأمر');
+    } catch (err) { toast(err.message || 'تعذر تجهيز الصورة', 'error'); } finally { setBusy(false); }
   };
   return (
     <Modal title="إيصال الدفع" size="sm" onClose={onClose}>
@@ -45,6 +54,7 @@ export default function ReceiptModal({ paymentId, onClose }) {
             <div className={s.actions}>
               <button type="button" className={admin.secondaryButton} onClick={() => setPrinting(receiptModel(data))}><Printer size={16} aria-hidden="true" />طباعة</button>
               <button type="button" className={admin.primaryButton} onClick={pdf} disabled={busy}><Download size={16} aria-hidden="true" />{busy ? 'جاري التجهيز...' : 'تنزيل PDF'}</button>
+              <button type="button" className={admin.secondaryButton} onClick={image} disabled={busy}><ImageIcon size={16} aria-hidden="true" />صورة للواتساب</button>
             </div>
           </div>
         )}
