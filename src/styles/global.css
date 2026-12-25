@@ -42,6 +42,9 @@ a, button, input, select, textarea, label, summary, [role="button"] { touch-acti
 /* آيفون يكبّر الصفحة ويحركها عند الكتابة في خانة خطها أصغر من 16px */
 @media (pointer: coarse) {
   input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px !important; }
+  /* روابط جوه الجداول (أسماء الحلقات والطلاب) ومربعات الاختيار: مساحة لمس أكبر */
+  td a { display: inline-block; padding-block: 10px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 22px; min-height: 22px; }
 }
 [hidden] { display: none !important; }
 

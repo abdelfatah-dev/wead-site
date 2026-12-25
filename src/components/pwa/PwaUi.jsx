@@ -6,7 +6,8 @@ import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import { usePwa } from '../../pwa/usePwa.js';
 import { applyUpdate, promptInstall } from '../../pwa/pwa.js';
 import { currentSubscription, disablePush, enablePush, pushSupported } from '../../pwa/push.js';
-import { getNotificationPreferences, pushConfig, pushPreferences, updateNotificationPreferences } from '../../services/api.js';
+import { flushOfflineQueue, getNotificationPreferences, hasSession, offlineOwner, pushConfig, pushPreferences, updateNotificationPreferences } from '../../services/api.js';
+import { onQueueChange, pendingCount } from '../../utils/offlineQueue.js';
 import s from './pwa.module.css';
 
 // خطوات التثبيت على iPhone/iPad (Safari لا يدعم نافذة التثبيت التلقائية)
@@ -79,19 +80,37 @@ export function UpdateNotice() {
   );
 }
 
-// حالة الاتصال: لا ندّعي العمل دون إنترنت ولا نحفظ عمليات في طوابير محلية
+// حالة الاتصال. من غير نت: حضور الجلسة ومتابعة الطلاب بس بيتحفظوا على الجهاز (utils/offlineQueue)
+// ويتبعتوا تلقائي أول ما النت يرجع. أي تعديل تاني محتاج نت.
 export function ConnectionBanner() {
   const { online } = usePwa();
   const { toast } = useDialogs();
   const wasOffline = useRef(false);
+  const [pending, setPending] = useState(() => pendingCount(offlineOwner()));
+  useEffect(() => onQueueChange(() => setPending(pendingCount(offlineOwner()))), []);
+  // محاولة كل دقيقة لو فيه حاجة مستنية (النت ممكن يكون «متصل» من غير ما يوصل للسيرفر)
+  useEffect(() => {
+    if (!pending) return undefined;
+    const timer = setInterval(() => { if (navigator.onLine && hasSession()) flushOfflineQueue().catch(() => {}); }, 60000);
+    return () => clearInterval(timer);
+  }, [pending]);
   useEffect(() => {
     if (!online) { wasOffline.current = true; return; }
     if (wasOffline.current) { toast('عاد الاتصال بالإنترنت'); wasOffline.current = false; }
+    if (!hasSession() || !pendingCount(offlineOwner())) return;
+    flushOfflineQueue().then(({ sent, failed }) => {
+      if (sent) toast(`اتبعت ${sent} تعديل كان محفوظ على الجهاز`);
+      failed.forEach((f) => toast(`${f.label}: ${f.message}`, 'error'));
+      if (sent) window.dispatchEvent(new Event('waed:offline-synced'));
+    }).catch(() => {});
   }, [online, toast]);
-  if (online) return null;
+  if (online && !pending) return null;
   return (
-    <div className={s.offline} role="alert">
-      <WifiOff size={16} aria-hidden="true" />لا يوجد اتصال بالإنترنت. لن يُحفظ أي تعديل حتى يعود الاتصال، ثم أعد المحاولة.
+    <div className={s.offline} role={online ? 'status' : 'alert'}>
+      <WifiOff size={16} aria-hidden="true" />
+      {online
+        ? `جاري إرسال ${pending} تعديل محفوظ على الجهاز…`
+        : `مفيش نت. حضور الجلسة ومتابعة الطلاب بيتحفظوا على الجهاز ويتبعتوا لوحدهم لما النت يرجع${pending ? ` (محفوظ دلوقتي: ${pending})` : ''}. أي تعديل تاني مش هيتحفظ.`}
     </div>
   );
 }
