@@ -134,3 +134,5 @@
   .viewLink, .linkButton { min-height: 40px; padding: 0 8px; }
   .selectCell input, .checkbox { width: 24px; height: 24px; }
 }
+
+.headActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  BookOpenCheck, ChevronLeft, ChevronRight, Eye, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, UserRound, Users, X,
+  BookOpenCheck, ChevronLeft, ChevronRight, Download, Eye, GraduationCap, Plus, RefreshCw, Search, ShieldCheck, UserRound, Users, X,
 } from 'lucide-react';
 import Card from '../../components/dashboard/Card.jsx';
 import Badge from '../../components/dashboard/Badge.jsx';
@@ -19,6 +19,8 @@ import TeacherDetail from './admin/TeacherDetail.jsx';
 import CircleDetail from './admin/CircleDetail.jsx';
 import ParentDetail from './admin/ParentDetail.jsx';
 import BulkDialog from './admin/BulkDialog.jsx';
+import { buildXlsx } from '../../utils/export/xlsxWriter.js';
+import { downloadBlob } from '../../utils/export/studentReport.js';
 import styles from './AdminDirectoryPage.module.css';
 import Select from '../../components/ui/Select.jsx';
 import { selectableRow } from '../../utils/rowSelect.js';
@@ -278,6 +280,32 @@ function Filters({ section, params, set }) {
   );
 }
 
+// تصدير القايمة الحالية (بنفس الفلاتر) لملف Excel
+const yes = (v) => (v === false ? 'موقوف' : 'نشط');
+const EXPORTS = {
+  students: { name: 'الطلاب', columns: [['اسم الطالب', 32], ['السن', 8], ['النوع', 8], ['الحلقة', 22], ['المعلم', 20], ['المحفوظ (أجزاء)', 14], ['المستوى', 14], ['ولي الأمر', 24], ['رقم ولي الأمر', 16], ['الحالة', 10]],
+    row: (r) => [r.fullName, r.age ?? '', r.gender === 'female' ? 'أنثى' : r.gender === 'male' ? 'ذكر' : '', r.halaqa?.name || '', r.halaqa?.teacher?.name || '', r.memorizedJuz ?? '', r.level || '', r.parent?.name || '', r.parent?.phone || '', yes(r.active)] },
+  teachers: { name: 'المعلمين', columns: [['الاسم', 26], ['الموبايل', 16], ['الحالة', 10]], row: (r) => [r.name, r.phone || '', yes(r.active)] },
+  supervisors: { name: 'المشرفين', columns: [['الاسم', 26], ['الموبايل', 16], ['الحالة', 10]], row: (r) => [r.name, r.phone || '', yes(r.active)] },
+  parents: { name: 'أولياء الأمور', columns: [['الاسم', 26], ['الموبايل', 16], ['الحالة', 10]], row: (r) => [r.name, r.phone || '', yes(r.active)] },
+  circles: { name: 'الحلقات', columns: [['الحلقة', 24], ['المعلم', 22], ['المشرف', 22], ['المواعيد', 30], ['عدد الطلاب', 12], ['الحالة', 10]],
+    row: (r) => [r.name, r.teacher?.name || '', r.supervisor?.name || '', r.schedule || '', r.studentsCount ?? '', yes(r.active)] },
+};
+async function exportSection(section, current, filterParams) {
+  const def = EXPORTS[section];
+  let records = [];
+  if (current.paginated) {
+    for (let page = 1; page <= 50; page += 1) {
+      const res = await current.load({ ...filterParams, page: String(page), limit: '100' });
+      records = records.concat(res?.data || []);
+      if (page >= (res?.pages || 1)) break;
+    }
+  } else records = (await current.load(filterParams)) || [];
+  const blob = buildXlsx([{ name: def.name, columns: def.columns.map(([header, width]) => ({ header, width })), rows: records.map(def.row) }]);
+  downloadBlob(blob, `${def.name}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  return records.length;
+}
+
 function DirectoryList({ section }) {
   const current = SECTIONS[section];
   const [params, setParams] = useSearchParams();
@@ -287,6 +315,7 @@ function DirectoryList({ section }) {
   const [selected, setSelected] = useState([]);
   const [bulk, setBulk] = useState(null);
   const [message, setMessage] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const set = (patch) => {
     const next = new URLSearchParams(params);
@@ -332,9 +361,12 @@ function DirectoryList({ section }) {
           <span className={styles.icon}><Icon size={22} /></span>
           <div><p className={styles.eyebrow}>الإدارة</p><h2>{current.title}</h2><p>{current.description}</p></div>
         </div>
-        <button type="button" className={styles.primaryButton} onClick={() => setShowForm((visible) => !visible)}>
-          {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : `إضافة ${current.singular}`}
-        </button>
+        <div className={styles.headActions}>
+          {EXPORTS[section] && <button type="button" className={styles.secondaryButton} disabled={exporting} onClick={async () => { setExporting(true); try { const n = await exportSection(section, current, filterParams); setMessage(`اتصدّر ${n} في ملف Excel`); } catch (e) { setMessage(e.message); } finally { setExporting(false); } }}><Download size={18} />{exporting ? 'جاري التصدير...' : 'تصدير Excel'}</button>}
+          <button type="button" className={styles.primaryButton} onClick={() => setShowForm((visible) => !visible)}>
+            {showForm ? <X size={18} /> : <Plus size={18} />}{showForm ? 'إغلاق النموذج' : `إضافة ${current.singular}`}
+          </button>
+        </div>
       </header>
 
       <CredentialsNotice credentials={credentials} onDismiss={() => setCredentials(null)} />
