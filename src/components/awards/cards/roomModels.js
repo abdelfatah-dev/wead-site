@@ -9,6 +9,7 @@ export function roomKind(mode, data, item) {
   const girls = Boolean(data.girls);
   if (mode === 'first') return girls ? 'first_attendees_girls' : 'first_attendees';
   if (mode === 'month') return girls ? 'month_star' : 'month_knight';
+  if (mode === 'knight') return girls ? 'halaqa_star' : 'halaqa_knight';
   if (mode === 'fajr') return girls ? 'fajr_heroes_girls' : 'fajr_heroes';
   if (mode === 'report') return 'session_report';
   if (mode === 'khatm') return (item?.gender === 'female' || (!item?.gender && girls)) ? 'khatm_girls' : 'khatm';
@@ -18,6 +19,7 @@ export function roomKind(mode, data, item) {
 export const roomTitle = (mode, data, item) => ({
   first: data.girls ? 'أوائل الحاضرات' : 'أوائل الحاضرين',
   month: data.girls ? 'نجمة الشهر' : 'فارس الشهر',
+  knight: data.title || (data.girls ? 'نجمة الحلقة' : 'فارس الحلقة'),
   fajr: data.girls ? 'نجمات الفجر' : 'أبطال الفجر',
   report: `تقرير ${halaqaLabel(data.halaqa)}`,
   khatm: item?.title || 'مبارك الختم',
@@ -34,6 +36,11 @@ export function roomModel(mode, data, { photos = {}, student = null, item = null
   if (mode === 'month') {
     const st = student || data.students?.[0];
     return { halaqa, month: data.month || '', people: st ? [{ name: shortName(st.name, 3), img: img(st.id) }] : [], stats: avgStats(st?.average) };
+  }
+  if (mode === 'knight') {
+    // الولاد: كارت لكل فارس بصورته؛ البنات: كارت واحد بالأسماء (لحد 3) من غير صور
+    const list = girls ? (data.students || []).slice(0, 3) : [student || data.students?.[0]].filter(Boolean);
+    return { halaqa, date: dayLabel(data.day), people: list.map((st) => ({ name: shortName(st.name, girls ? 2 : 3), img: img(st.id) })) };
   }
   if (mode === 'fajr') {
     return { halaqa, date: dayLabel(data.day), people: (data.heroes || []).map((name) => ({ name: shortName(name, 2) })) };
@@ -57,7 +64,7 @@ export function roomModel(mode, data, { photos = {}, student = null, item = null
 
 // الطلاب اللي محتاجين صور (ولاد بس)
 export function roomPhotoTargets(mode, data, item) {
-  if (mode === 'first' || mode === 'month') return data.girls ? [] : (data.students || []).map((st) => [st.id, st.photoVersion]);
+  if (mode === 'first' || mode === 'month' || mode === 'knight') return data.girls ? [] : (data.students || []).map((st) => [st.id, st.photoVersion]);
   if (mode === 'khatm' && item && item.gender !== 'female' && !(item.gender == null && data.girls)) return [[item.student, item.photoVersion]];
   return [];
 }

@@ -168,6 +168,39 @@ export function MonthKnightsCard({ data }) {
   );
 }
 
+// «فارس/فرسان الحلقة»: المعلم بيأكده بعد الجلسة، وبينزل مع تقرير الجلسة
+export function HalaqaKnightsCard({ data }) {
+  const girls = Boolean(data.girls);
+  const students = data.students || [];
+  return (
+    <article className={`${s.card} ${s.first}`} aria-label={`${data.title} في حلقة ${data.halaqa}`}>
+      <header className={s.head}>
+        <img src={logo} alt="" className={s.logo} />
+        <div>
+          <strong>🏆 {data.title}</strong>
+          <small>حلقة {data.halaqa} · {formatDay(data.day)}</small>
+        </div>
+      </header>
+      <div className={s.monthCards}>
+        {girls ? (
+          <AutoCard mode="knight" data={data}>
+            <p>{students.map((st) => st.name.split(' ').slice(0, 2).join(' ')).join('، ')}</p>
+          </AutoCard>
+        ) : students.map((student) => (
+          <AutoCard key={student.id} mode="knight" data={data} student={student}>
+            <div className={s.monthFace}>
+              <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
+              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+            </div>
+          </AutoCard>
+        ))}
+      </div>
+      <p className={s.cheer}>ما شاء الله، أداء متميز في حلقة النهارده 🌟</p>
+      <RoomCardButton mode="knight" data={data} />
+    </article>
+  );
+}
+
 // «لوحة الشرف»: أول 10 في الحلقة في مبادرة (أسماء مختصرة، من غير صور)
 export function InitiativeBoardCard({ data }) {
   const medal = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`);
@@ -228,6 +261,7 @@ export function SystemCard({ message }) {
   if (message.kind === 'first_attendees' && message.payload) return <FirstAttendeesCard data={message.payload} />;
   if (message.kind === 'fajr_call' && message.payload) return <FajrCallCard data={message.payload} />;
   if (message.kind === 'month_knights' && message.payload) return <MonthKnightsCard data={message.payload} />;
+  if (message.kind === 'halaqa_knights' && message.payload) return <HalaqaKnightsCard data={message.payload} />;
   if (message.kind === 'hemma_day' && message.payload) return <HemmaDayCard data={message.payload} />;
   if (message.kind === 'initiative_board' && message.payload) return <InitiativeBoardCard data={message.payload} />;
   return null;

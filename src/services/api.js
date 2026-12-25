@@ -253,6 +253,7 @@ export const getTeacherOverview = () => request('/teacher/overview');
 export const listSessions = (params) => requestRaw(`/sessions${toQuery(params)}`);
 export const openSession = (halaqa, date) => requestRaw('/sessions', withBody('POST', { halaqa, ...(date ? { date } : {}) }));
 export const getSession = (id) => request(`/sessions/${id}`);
+export const decideKnight = (id, body) => request(`/sessions/${id}/knight`, withBody('PUT', body));
 export const updateSession = (id, body) => request(`/sessions/${id}`, withBody('PATCH', body));
 // الحضور ومتابعة الطالب: لو النت فاصل بيتحفظوا على الجهاز ويتبعتوا بعدين (utils/offlineQueue)
 const ownerId = () => String(getStoredUser()?.id || getStoredUser()?._id || '');
