@@ -297,7 +297,7 @@ export default function SystemStatusPage() {
           {data ? (
             <>
               <Meter label="ذاكرة السيرفر المستخدمة" used={Math.round(data.system.totalMemMb - data.system.freeMemMb)} total={Math.round(data.system.totalMemMb)} />
-              <Meter label="ذاكرة التطبيق (heap)" used={data.memory.heapUsedMb} total={data.memory.heapTotalMb} />
+              <Meter label="ذاكرة التطبيق (heap)" used={Math.round(data.memory.heapUsedMb)} total={Math.round(data.memory.heapLimitMb || data.memory.heapTotalMb)} />
               <Meter label={`الحمل (آخر دقيقة) على ${data.system.cpus} أنوية`} used={data.system.loadAverage[0]} total={data.system.cpus} unit="" />
               <Rows rows={[
                 ['ذاكرة العملية (RSS)', `${formatNumber(data.memory.rssMb)} MB`, { dir: 'ltr' }],
