@@ -20,6 +20,7 @@ import s from './teacher.module.css';
 import ReportExportPanel from '../../../components/report/ReportExportPanel.jsx';
 import StudentCardPanel from './StudentCardPanel.jsx';
 import MemorizationMap from '../../../components/edu/MemorizationMap.jsx';
+import StudentExtras from './StudentExtras.jsx';
 
 const ATT_LABEL = Object.fromEntries(ATTENDANCE_OPTIONS);
 const CHECK_OPTIONS = [['done', 'أنجزه'], ['partial', 'جزئيًا'], ['not_done', 'لم ينجزه']];
@@ -130,6 +131,8 @@ export default function StudentProfilePage() {
       <StudentCardPanel studentId={studentId} />
 
       <MemorizationMap studentId={studentId} />
+
+      <StudentExtras studentId={studentId} />
 
       <Card title="آخر 30 يومًا">
         {report.insufficient ? (

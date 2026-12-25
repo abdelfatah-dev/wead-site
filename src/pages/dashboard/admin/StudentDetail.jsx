@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Pencil, Users } from 'lucide-react';
+import { ArrowRight, FileText, Pencil, Users } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
@@ -95,6 +95,7 @@ export default function StudentDetail({ id }) {
             </dl>
             <div className={styles.rowActions}>
               <button type="button" className={styles.secondaryButton} onClick={() => setEditing(true)}><Pencil size={16} />تعديل البيانات</button>
+              <Link className={styles.secondaryButton} to={`/dashboard/students/${student._id}`}><FileText size={16} />الملف الشامل (الحفظ والحضور والتكريمات)</Link>
             </div>
           </>
         )}
