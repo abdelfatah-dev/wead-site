@@ -8,7 +8,7 @@
 .days button { position: relative; display: grid; place-items: center; block-size: 42px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--color-ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .days button:hover:not(:disabled) { background: var(--color-field-bg); }
 .days button[data-today] { border-color: var(--color-teal-light); color: var(--color-teal); }
-.days button[aria-pressed='true'] { background: var(--color-teal); color: #fff; }
+.days button[aria-pressed='true'], .days button[aria-pressed='true']:hover:not(:disabled) { background: var(--color-brand); color: #fff; }
 .days button:disabled { opacity: 0.35; cursor: default; }
 .days button i { position: absolute; bottom: 5px; inline-size: 5px; block-size: 5px; border-radius: 50%; background: var(--color-yellow); }
 .calendar button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }

@@ -6,12 +6,12 @@
   background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
 .books button:hover { border-color: var(--color-teal-light); }
-.books button[aria-checked='true'] { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+.books button[aria-checked='true'] { background: var(--color-brand); border-color: var(--color-teal); color: #fff; }
 .books button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
-.verse { margin: 0; padding: 18px; border-radius: 20px; background: #fffdf7; border: 1px solid #efe6cf; text-align: center; }
+.verse { margin: 0; padding: 18px; border-radius: 20px; background: var(--paper, #fffdf7); border: 1px solid var(--paper-edge, #efe6cf); text-align: center; }
 .verse blockquote { margin: 0; font-family: 'Amiri Quran', 'Amiri', 'Traditional Arabic', 'Geeza Pro', serif; font-size: clamp(21px, 5vw, 27px); line-height: 2.1; color: var(--color-ink); overflow-wrap: anywhere; }
-.verse figcaption { margin-top: 8px; font-size: 13px; font-weight: 700; color: #8a5a12; }
-.verseLoading { display: block; height: 1.6em; border-radius: 10px; background: #f3ecd9; }
+.verse figcaption { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--on-warn, #8a5a12); }
+.verseLoading { display: block; height: 1.6em; border-radius: 10px; background: var(--paper-edge, #f3ecd9); }
 .bookHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .bookHead strong { display: block; font-size: 16px; font-weight: 800; color: var(--color-ink); }
 .bookHead small { font-size: 12.5px; color: var(--color-text-muted); }

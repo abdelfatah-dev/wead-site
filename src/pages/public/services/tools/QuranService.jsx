@@ -13,6 +13,7 @@ import { useDialogs } from '../../../../components/dashboard/DialogProvider.jsx'
 import ServiceHead from '../ServiceHead.jsx';
 import KhatmaBar from './KhatmaBar.jsx';
 import { read, write } from '../serviceData.js';
+import { toggleTheme, useDark } from '../../../../utils/theme.js';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
 
@@ -35,7 +36,7 @@ export default function QuranService() {
   // التحديد يخص الرواية التي حُدد فيها (الترقيم يختلف)
   const [picked, setSelected] = useState(pos.surah ? { surah: pos.surah, ayah: pos.ayah, riwayah: riwayahIn(pos) } : null);
   const selected = picked && riwayahIn(picked) === riwayah ? picked : null;
-  const [night, setNight] = useState(() => read('quran-night', false));
+  const dark = useDark();
   const [marks, setMarks] = useState(() => read('quran-marks', []));
   const [showMarks, setShowMarks] = useState(false);
 
@@ -69,22 +70,20 @@ export default function QuranService() {
       <ServiceHead kind="quran" />
       <div className={`${h.container} ${t.stack}`}>
         <AyahPlayBar selected={selected} edition={edition} onEditionChange={(v) => { setEdition(v); write('reciter', v); }}>
-          <IconButton icon={night ? Sun : Moon} label={night ? 'الوضع العادي' : 'الوضع الليلي'} aria-pressed={night} onClick={() => { setNight(!night); write('quran-night', !night); }} />
+          <IconButton icon={dark ? Sun : Moon} label={dark ? 'الوضع الفاتح' : 'الوضع الداكن'} onClick={toggleTheme} />
           <IconButton icon={BookmarkPlus} label="حفظ علامة عند الآية المحددة" disabled={!selected} onClick={saveMark} />
           <IconButton icon={Bookmark} label={`العلامات المحفوظة (${marks.length})`} onClick={() => setShowMarks(true)} />
           {typeof navigator !== 'undefined' && navigator.share && <IconButton icon={Share2} label="مشاركة" onClick={share} />}
         </AyahPlayBar>
         <KhatmaBar page={pos.page} />
-        <div className={night ? t.night : undefined}>
-          <MushafViewer
-            page={pos.page}
-            riwayah={riwayah}
-            selectedAyah={selected}
-            playing={player.track}
-            onAyahSelect={select}
-            onPageChange={(page) => { setPos((x) => ({ ...x, page })); write('quran-position', { ...pos, page }); }}
-          />
-        </div>
+        <MushafViewer
+          page={pos.page}
+          riwayah={riwayah}
+          selectedAyah={selected}
+          playing={player.track}
+          onAyahSelect={select}
+          onPageChange={(page) => { setPos((x) => ({ ...x, page })); write('quran-position', { ...pos, page }); }}
+        />
         <p className={t.note}>صفحات مصحف المدينة النبوية برواية {riwayahInfo(riwayah).label} من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل على الرسم.</p>
       </div>
 

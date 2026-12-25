@@ -7,7 +7,7 @@
 .star rect:last-child { stroke: var(--color-teal, #0c4d61); opacity: .4; }
 .dot { fill: var(--color-yellow, #f5b820); transform-origin: 24px 24px; animation: beat 1.4s ease-in-out infinite; }
 .cards { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
-.cards i { border-radius: 22px; background: linear-gradient(90deg, #e9f0f1, #f7fafa, #e9f0f1); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.cards i { border-radius: 22px; background: linear-gradient(90deg, var(--color-border), var(--color-field-bg), var(--color-border)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes appear { from { opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes beat { 50% { transform: scale(.55); opacity: .65; } }

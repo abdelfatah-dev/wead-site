@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 
 import { loginWithNext, withNext } from './utils/safeNext.js';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
@@ -62,6 +62,7 @@ import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 import SetupGuide from './components/pwa/SetupGuide.jsx';
 import { listenForPushNavigation } from './pwa/pushNavigation.js';
 import Loader from './components/ui/Loader.jsx';
+import { applyTheme } from './utils/theme.js';
 
 function ProtectedRoute({ children }) {
   const location = useLocation();
@@ -132,6 +133,21 @@ function DocumentTitle() {
   return null;
 }
 
+// فتح صفحة جديدة يبدأ من أولها؛ الرجوع للخلف يترك للمتصفح استعادة مكانه، وتغيير الفلاتر (replace) لا يحرك الصفحة
+function PageStart() {
+  const { pathname, hash, key } = useLocation();
+  const type = useNavigationType();
+  const last = useRef(pathname);
+  useLayoutEffect(() => { applyTheme(pathname); }, [pathname]);
+  useLayoutEffect(() => {
+    const moved = last.current !== pathname;
+    last.current = pathname;
+    if (type === 'POP' || hash || (type === 'REPLACE' && !moved)) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, hash, key, type]);
+  return null;
+}
+
 // الضغط على إشعار الجهاز والتطبيق مفتوح: الـService Worker يطلب التنقل داخل التطبيق بلا إعادة تحميل
 function PushNavigation() {
   const navigate = useNavigate();
@@ -177,6 +193,7 @@ export default function App() {
       <SessionEvents />
       <PushNavigation />
       <DocumentTitle />
+      <PageStart />
       <Suspense fallback={<RouteLoading />}><Routes>
         <Route path="/" element={<PublicHome />} />
         <Route path="/initiative/:id" element={<InitiativePage />} />

@@ -6,6 +6,12 @@
   --color-ink: #17323a;
   --color-bg: #f8fafa;
 
+  /* نفس اللونين كخلفيات تحت نص أبيض، ثابتة في الوضعين الفاتح والداكن */
+  --color-brand: #0c4d61;
+  --color-brand-light: #0f7986;
+  --color-brand-deep: color-mix(in srgb, #0c4d61 70%, #17323a);
+  --color-ink-fixed: #17323a;
+
   /* ألوان مشتقة */
   --color-teal-deep: color-mix(in srgb, var(--color-teal) 70%, var(--color-ink));
   --color-text-muted: #6b8187;
@@ -25,4 +31,40 @@
   --shadow-card: 0 20px 50px -20px rgba(23, 50, 58, 0.18),
     0 2px 8px rgba(23, 50, 58, 0.04);
   --shadow-button: 0 10px 20px -8px rgba(12, 77, 97, 0.55);
+}
+
+/* الوضع الداكن للموقع العام (theme.js يضبط data-theme). للشاشة فقط: الطباعة تبقى فاتحة */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-teal: #8ad0da;
+    --color-teal-light: #58b7c4;
+    --color-teal-deep: #a5dde5;
+    --color-brand: #12617a;
+    --color-brand-light: #167c8f;
+    --color-brand-deep: #0d3d4c;
+    --color-ink: #e8f0f2;
+    --color-ink-fixed: #14292f;
+    --color-bg: #0f1b20;
+    --color-surface: #16262c;
+    --color-field-bg: #1c3037;
+    --color-border: #2c444c;
+    --color-text-muted: #a3b8bd;
+    --color-text-faint: #8299a0;
+    --color-error: #ff9d7a;
+    --color-info-bg: rgba(88, 183, 196, .14);
+    --color-warning: #f0c36a;
+    --color-danger: #ff9d7a;
+    --shadow-card: 0 20px 50px -20px rgba(0, 0, 0, .6);
+    --shadow-button: 0 10px 20px -10px rgba(0, 0, 0, .7);
+
+    --tint-ok: #17352b; --on-ok: #7fdcae; --line-ok: #2f6b51;
+    --tint-warn: #3a2f17; --on-warn: #f3ca78;
+    --tint-bad: #3d231b; --on-bad: #ffb79c;
+    --on-gold: #f3ca78; --on-green: #86d3bd; --on-brown: #e3b48f;
+    --tint-section: #132228;
+    --paper: #16211f; --paper-edge: #1d2a29;
+    --segment-on: #2b4a54;
+    --mushaf-filter: invert(.9) hue-rotate(180deg);
+  }
 }

@@ -7,7 +7,7 @@
 .steps i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--color-field-bg); border: 1px solid var(--color-border); font-style: normal; font-size: 12.5px; }
 .stepNow, .stepDone { border-color: var(--color-teal) !important; }
 .stepNow button { color: var(--color-teal); }
-.stepNow i, .stepDone i { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+.stepNow i, .stepDone i { background: var(--color-brand); border-color: var(--color-teal); color: #fff; }
 .group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; outline: none; }
 .group legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 700; color: var(--color-ink); }
 .two, .three, .grid { display: grid; gap: 12px; }
@@ -20,13 +20,13 @@
 .choice small { font-size: 12.5px; line-height: 1.6; color: var(--color-text-muted); }
 .choiceIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(15, 121, 134, .09); color: var(--color-teal); }
 .choiceOn { border-color: var(--color-teal); background: rgba(15, 121, 134, .06); }
-.choiceOn .choiceIcon { background: var(--color-teal); color: #fff; }
+.choiceOn .choiceIcon { background: var(--color-brand); color: #fff; }
 .fixed { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--color-field-bg); color: var(--color-text-muted); font-size: 14.5px; }
 .fixed strong { color: var(--color-teal); }
 .field { display: grid; gap: 6px; align-content: start; font-size: 14px; font-weight: 600; color: var(--color-ink); min-width: 0; }
 .field input, .field textarea { width: 100%; min-height: 50px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-field-bg); padding: 10px 14px; font: inherit; font-size: 16px; color: var(--color-ink); box-sizing: border-box; }
 .field textarea { resize: vertical; min-height: 88px; }
-.field input:focus, .field textarea:focus { outline: 2px solid color-mix(in srgb, var(--color-teal) 40%, transparent); border-color: var(--color-teal); background: #fff; }
+.field input:focus, .field textarea:focus { outline: 2px solid color-mix(in srgb, var(--color-teal) 40%, transparent); border-color: var(--color-teal); background: var(--color-surface); }
 .field input[aria-invalid='true'] { border-color: var(--color-error); }
 .error { margin: 0; color: var(--color-error); font-size: 13.5px; font-weight: 600; }
 .review { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--color-field-bg); display: grid; gap: 8px; }
@@ -35,8 +35,8 @@
 .review dd { margin: 0; font-weight: 700; color: var(--color-ink); text-align: end; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 10px; }
 .next, .back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 15px; font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
-.next { flex: 1; border: 0; background: var(--color-teal); color: #fff; box-shadow: var(--shadow-button); transition: background .2s; }
-.next:hover { background: var(--color-teal-light); }
+.next { flex: 1; border: 0; background: var(--color-brand); color: #fff; box-shadow: var(--shadow-button); transition: background .2s; }
+.next:hover { background: var(--color-brand-light); }
 .back { background: transparent; border: 1px solid var(--color-border); color: var(--color-teal); }
 .next:disabled, .back:disabled { opacity: .65; cursor: progress; }
 .next:focus-visible, .back:focus-visible, .foot button:focus-visible, .steps button:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
