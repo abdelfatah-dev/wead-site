@@ -8,6 +8,7 @@ import { DELIVERY, PROGRAM_STATUS } from './programLabels.js';
 import s from '../family/family.module.css';
 import p from './programs.module.css';
 import Select from '../../../components/ui/Select.jsx';
+import ImagePicker from '../site/ImagePicker.jsx';
 import { ChipToggle } from '../../../components/ui/Controls.jsx';
 
 const AUDIENCES = [
@@ -26,6 +27,7 @@ export function ProgramForm({ program, onSaved, onCancel }) {
     name: program?.name || '',
     type: idOf(program?.type) || '',
     description: program?.description || '',
+    imageId: program?.imageId || null,
     audience: program?.audience || '',
     goal: program?.goal || '',
     deliveryMode: program?.deliveryMode || 'in_person',
@@ -40,6 +42,7 @@ export function ProgramForm({ program, onSaved, onCancel }) {
     audiences: program?.audiences || [],
   }));
   const [state, setState] = useState({ busy: false, error: '' });
+  const [uploading, setUploading] = useState(false);
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const toggle = (key, id) => setForm((current) => ({
     ...current, [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id],
@@ -73,6 +76,9 @@ export function ProgramForm({ program, onSaved, onCancel }) {
         <label className={`${s.field} ${p.wide}`}>اسم البرنامج
           <input className={s.input} value={form.name} onChange={set('name')} required maxLength={120} />
         </label>
+        <div className={p.wide}>
+          <ImagePicker label="صورة البرنامج (اختيارية)" value={form.imageId} onChange={(imageId) => setForm((current) => ({ ...current, imageId }))} onBusy={setUploading} />
+        </div>
         <label className={s.field}>نوع البرنامج
           <Select className={s.select} value={form.type} onChange={set('type')} required>
             <option value="">اختر النوع</option>
@@ -123,7 +129,7 @@ export function ProgramForm({ program, onSaved, onCancel }) {
       </div>
       {state.error && <p className={s.error} role="alert">{state.error}</p>}
       <div className={s.actions}>
-        <button type="submit" className={s.btnPrimary} disabled={state.busy}>{state.busy ? 'جاري الحفظ...' : program ? 'حفظ التعديلات' : 'إنشاء البرنامج'}</button>
+        <button type="submit" className={s.btnPrimary} disabled={state.busy || uploading}>{uploading ? 'انتظر رفع الصورة...' : state.busy ? 'جاري الحفظ...' : program ? 'حفظ التعديلات' : 'إنشاء البرنامج'}</button>
         {onCancel && <button type="button" className={s.btn} onClick={onCancel}>إلغاء</button>}
       </div>
     </form>

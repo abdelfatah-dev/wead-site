@@ -117,7 +117,7 @@ function ProgramList() {
         <div className={p.cards}>
           {data.map((program) => (
             <Link key={program._id} to={`/dashboard/programs/${program._id}`} className={p.card}>
-              <CoverArt seed={program._id} icon={BookOpenText} label={program.type?.name} className={p.cover} height={96} />
+              <CoverArt image={program.image} seed={program._id} icon={BookOpenText} label={program.type?.name} className={p.cover} height={140} />
               <div className={p.row}>
                 <Badge tone={PROGRAM_STATUS[program.status]?.tone}>{PROGRAM_STATUS[program.status]?.label}</Badge>
                 <span>{program.type?.name}</span><span>· {DELIVERY[program.deliveryMode]}</span>
@@ -254,7 +254,7 @@ function ParentPrograms() {
           <div className={p.cards}>
             {data.open.map((program) => (
               <div key={program._id} className={p.card}>
-                <CoverArt seed={program._id} icon={BookOpenText} label={program.type} className={p.cover} height={96} />
+                <CoverArt image={program.image} seed={program._id} icon={BookOpenText} label={program.type} className={p.cover} height={140} />
                 <div className={p.row}><Badge tone="success">مفتوح للتسجيل</Badge><span>{program.type}</span><span>· {DELIVERY[program.deliveryMode]}</span></div>
                 <h3>{program.name}</h3>
                 {program.description && <p className={s.note}>{program.description}</p>}

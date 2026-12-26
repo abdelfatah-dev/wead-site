@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ExternalLink, Pencil, Plus, UserPlus } from 'lucide-react';
+import { ArrowRight, BookOpenText, ExternalLink, ImagePlus, Pencil, Plus, UserPlus } from 'lucide-react';
 import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import Modal from '../../../components/dashboard/Modal.jsx';
+import CoverArt from '../../../components/ui/CoverArt.jsx';
 import { useLoader } from '../../../hooks/useLoader.js';
 import {
   addEnrollments, bulkEnrollments, createProgramGroup, getProgram, listStudents, listUsers,
@@ -29,6 +30,7 @@ export default function ProgramDetailPage() {
   const tab = params.get('tab') || 'overview';
   const setTab = (value) => setParams(value === 'overview' ? {} : { tab: value }, { replace: true });
   const { data, error, reload } = useLoader(() => getProgram(programId), [programId]);
+  const [editing, setEditing] = useState(false);
 
   if (error) return <div className={s.page}><Link to="/dashboard/programs" className={s.back}><ArrowRight size={16} />البرامج</Link><Card><EmptyState>{error}</EmptyState></Card></div>;
   if (!data) return <div className={s.page}><Card><EmptyState>جاري التحميل...</EmptyState></Card></div>;
@@ -54,8 +56,14 @@ export default function ProgramDetailPage() {
           </p>
         </div>
       </div>
+      {!(editing && tab === 'overview') && (data.image || admin) && (
+        <div className={p.banner}>
+          <CoverArt image={data.image} seed={data._id} icon={BookOpenText} height="100%" />
+          {admin && <button type="button" className={p.bannerBtn} onClick={() => { setTab('overview'); setEditing(true); }}><ImagePlus size={16} aria-hidden="true" />{data.imageId ? 'تغيير الصورة' : 'إضافة صورة'}</button>}
+        </div>
+      )}
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="أقسام البرنامج" />
-      {tab === 'overview' && <Overview program={data} admin={admin} onSaved={reload} />}
+      {tab === 'overview' && <Overview program={data} admin={admin} editing={editing} setEditing={setEditing} onSaved={reload} />}
       {tab === 'groups' && <Groups program={data} admin={admin} onChanged={reload} />}
       {tab === 'enrollments' && <Enrollments program={data} admin={admin} onChanged={reload} />}
       {tab === 'plan' && <Plan program={data} onChanged={reload} />}
@@ -64,10 +72,9 @@ export default function ProgramDetailPage() {
   );
 }
 
-function Overview({ program, admin, onSaved }) {
-  const [editing, setEditing] = useState(false);
+function Overview({ program, admin, editing, setEditing, onSaved }) {
   if (editing) {
-    return <Card title="تعديل البرنامج"><ProgramForm program={program} onSaved={() => { setEditing(false); onSaved(); }} onCancel={() => setEditing(false)} /></Card>;
+    return <Card title="تعديل البرنامج"><ProgramForm program={program} onSaved={() => { setEditing(false); onSaved(); window.scrollTo(0, 0); }} onCancel={() => setEditing(false)} /></Card>;
   }
   const facts = [
     ['الفئة المستهدفة', program.audience], ['الهدف', program.goal], ['شروط الالتحاق', program.requirements],

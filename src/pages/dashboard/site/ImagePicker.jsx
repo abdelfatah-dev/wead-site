@@ -7,7 +7,7 @@ import s from './site.module.css';
 const MAX = 3 * 1024 * 1024;
 
 // اختيار صورة للموقع العام: رفع (يُفحص على الخادم) + معاينة. value = معرّف الصورة
-export default function ImagePicker({ value, onChange, label = 'الصورة' }) {
+export default function ImagePicker({ value, onChange, onBusy, label = 'الصورة' }) {
   const { toast } = useDialogs();
   const input = useRef(null);
   const [loaded, setLoaded] = useState({ id: null, url: null });
@@ -28,6 +28,7 @@ export default function ImagePicker({ value, onChange, label = 'الصورة' })
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast('المسموح صور JPG أو PNG أو WebP فقط', 'error'); return; }
     if (file.size > MAX) { toast('حجم الصورة أكبر من 3 ميجابايت', 'error'); return; }
     setBusy(true);
+    onBusy?.(true);
     try {
       const result = await uploadSiteImage(file);
       onChange(String(result.id));
@@ -36,6 +37,7 @@ export default function ImagePicker({ value, onChange, label = 'الصورة' })
       toast(err.message, 'error');
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   };
 

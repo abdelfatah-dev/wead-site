@@ -189,7 +189,7 @@ function ProgramCard({ program, footer }) {
   const st = PROGRAM_STATUS[program.status] || {};
   return (
     <div className={f.program}>
-      <CoverArt seed={program._id} icon={GraduationCap} label={program.type?.name} height={104} />
+      <CoverArt image={program.image} seed={program._id} icon={GraduationCap} label={program.type?.name} height={104} />
       <div className={f.programBody}>
         <div className={s.rowTitle}><Badge tone={st.tone}>{st.label}</Badge><span className={s.meta}>{DELIVERY[program.deliveryMode]}</span></div>
         <strong>{program.name}</strong>

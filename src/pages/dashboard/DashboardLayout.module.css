@@ -6,8 +6,6 @@
   flex-direction: column;
   gap: 22px;
   width: 100%;
-  max-width: 1240px;
-  margin-inline: auto;
   padding: 24px 28px 44px;
   min-width: 0;
   container: dashboard / inline-size;
