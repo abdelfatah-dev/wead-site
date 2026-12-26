@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCheck, Clock3, Copy, CornerUpLeft, MoreVertical, RotateCcw, Trash2, X } from 'lucide-react';
 import AttachmentView from './AttachmentView.jsx';
 import { SystemCard } from './SystemCards.jsx';
-import { formatTime, ROLE_LABELS } from './chatUtils.js';
+import { formatTime, REACTIONS, ROLE_LABELS } from './chatUtils.js';
 import s from './messages.module.css';
 
 const KIND_TEXT = { image: 'صورة', video: 'فيديو', audio: 'ملف صوتي', voice: 'رسالة صوتية', pdf: 'ملف PDF', document: 'مستند' };
@@ -14,7 +14,7 @@ function Status({ message, read }) {
   return <Check size={14} className={s.tick} aria-label="تم الإرسال" />;
 }
 
-export default function MessageBubble({ message, mine, showSender, read, canDelete, onReply, onDelete, onRetry, onCancel, highlighted, onJump }) {
+export default function MessageBubble({ message, mine, showSender, read, canDelete, onReply, onDelete, onRetry, onCancel, highlighted, onJump, me, onReact }) {
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef(null);
@@ -72,6 +72,19 @@ export default function MessageBubble({ message, mine, showSender, read, canDele
           <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
           {mine && !message.deleted && <Status message={message} read={read} />}
         </div>
+        {!message.deleted && message.reactions?.length > 0 && (
+          <div className={s.reactions}>
+            {message.reactions.map((r) => {
+              const own = r.users.some((id) => String(id) === me);
+              return (
+                <button key={r.emoji} type="button" className={own ? s.reactionOwn : ''} aria-pressed={own} disabled={!onReact} onClick={() => onReact(message, own ? null : r.emoji)}
+                  aria-label={`${REACTIONS.find(([e]) => e === r.emoji)?.[1] || r.emoji}: ${r.count}${own ? '، اضغط لإزالة تفاعلك' : ''}`}>
+                  <span aria-hidden="true">{r.emoji}</span>{r.count > 1 && <b aria-hidden="true">{r.count}</b>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {message.status === 'failed' && (
           <div className={s.failedRow} role="alert">
             <span>{message.error || 'لم تُرسل الرسالة'}</span>
@@ -86,6 +99,11 @@ export default function MessageBubble({ message, mine, showSender, read, canDele
         )}
         {menu && (
           <div className={s.menu} role="menu">
+            {onReact && (
+              <div className={s.reactPicker} role="group" aria-label="تفاعل مع الرسالة">
+                {REACTIONS.map(([emoji, label]) => <button key={emoji} type="button" role="menuitem" aria-label={label} title={label} onClick={() => { onReact(message, emoji); setMenu(false); }}>{emoji}</button>)}
+              </div>
+            )}
             <button type="button" role="menuitem" onClick={() => { onReply(message); setMenu(false); }}><CornerUpLeft size={15} aria-hidden="true" />رد</button>
             {message.text && <button type="button" role="menuitem" onClick={copy}><Copy size={15} aria-hidden="true" />نسخ النص</button>}
             {canDelete && <button type="button" role="menuitem" className={s.danger} onClick={() => { setMenu(false); onDelete(message); }}><Trash2 size={15} aria-hidden="true" />حذف الرسالة</button>}

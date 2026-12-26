@@ -373,6 +373,7 @@ export const sendChatMessage = (id, body) => request(`/chat/conversations/${id}/
 export const markConversationRead = (id) => request(`/chat/conversations/${id}/read`, { method: 'POST' });
 export const muteConversation = (id, duration) => request(`/chat/conversations/${id}/mute`, withBody('PATCH', { duration }));
 export const deleteChatMessage = (id) => request(`/chat/messages/${id}`, { method: 'DELETE' });
+export const reactToChatMessage = (id, emoji) => request(`/chat/messages/${id}/reaction`, withBody('PUT', { emoji }));
 export const listChatRooms = (params) => request(`/chat/admin/rooms${toQuery(params)}`);
 export const listCustomGroupCandidates = (q) => request(`/chat/admin/candidates${toQuery({ q })}`);
 export const createChatRoom = (body) => request('/chat/admin/rooms', withBody('POST', body));

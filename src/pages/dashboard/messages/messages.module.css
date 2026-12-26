@@ -99,6 +99,13 @@
 .quote span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--color-text-muted); }
 .moreBtn { position: absolute; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-faint); cursor: pointer; }
 .moreBtn:hover, .moreBtn:focus-visible, .moreBtn[aria-expanded='true'] { background: rgba(23, 50, 58, 0.08); color: var(--color-ink); }
+.reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.reactions button { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 9px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+.reactions button:disabled { cursor: default; }
+.reactions b { font-size: 11.5px; }
+.reactions .reactionOwn { border-color: var(--color-teal-light); background: var(--color-info-bg); }
+.menu .reactPicker { display: flex; gap: 2px; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--color-border); }
+.menu .reactPicker button { justify-content: center; width: 38px; padding: 0; font-size: 21px; }
 .menu { position: absolute; z-index: 20; top: 30px; inset-inline-end: 4px; display: grid; min-width: 160px; padding: 6px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); box-shadow: 0 14px 30px -12px rgba(23, 50, 58, 0.3); }
 .menu button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13.5px; color: var(--color-ink); cursor: pointer; text-align: start; }
 .menu button:hover, .menu button:focus-visible { background: var(--color-info-bg); outline: none; }
