@@ -1,9 +1,11 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { siteMediaUrl } from '../../services/siteApi.js';
 import c from './CoverArt.module.css';
 
 /*
  * غلاف زخرفي بهوية واعد للبرامج والمبادرات: نجمة ثمانية متكررة على تدرج هادئ.
- * لا يمثل صورة حقيقية؛ اللون يُشتق ثابتًا من seed (معرّف أو نوع) حتى يبقى نفس الغلاف لنفس العنصر.
+ * image: صورة حقيقية رفعتها الإدارة (مسار من الخادم) تظهر بدل الزخرفة.
+ * الزخرفة لا تمثل صورة حقيقية؛ اللون يُشتق ثابتًا من seed (معرّف أو نوع) حتى يبقى نفس الغلاف لنفس العنصر.
  */
 const PALETTES = [
   ['#0c4d61', '#0f7986'],
@@ -15,9 +17,18 @@ const PALETTES = [
 
 const hash = (s = '') => [...String(s)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-export default function CoverArt({ seed, icon: Icon, label, tone, height = 112, className = '' }) {
+export default function CoverArt({ seed, icon: Icon, label, tone, image, height = 112, className = '' }) {
   const id = useId().replace(/:/g, '');
   const [a, b] = PALETTES[(tone ?? hash(seed)) % PALETTES.length];
+  const [broken, setBroken] = useState('');
+  if (image && broken !== image) {
+    return (
+      <div className={`${c.cover} ${c.photo} ${className}`} style={{ height }}>
+        <img src={siteMediaUrl(image)} alt="" loading="lazy" onError={() => setBroken(image)} />
+        {label && <span className={c.label}>{label}</span>}
+      </div>
+    );
+  }
   return (
     <div className={`${c.cover} ${className}`} style={{ height, background: `linear-gradient(135deg, ${a}, ${b})` }} aria-hidden="true">
       <svg className={c.pattern} width="100%" height="100%">

@@ -46,6 +46,15 @@ export default function Sidebar({
     }
   };
 
+  // اسم العنصر عند المرور أو التركيز والقائمة مطوية
+  const [tip, setTip] = useState(null);
+  const showTip = (event) => {
+    const target = collapsed ? event.target.closest('[data-tooltip]') : null;
+    const rect = target?.getBoundingClientRect();
+    setTip(rect ? { label: target.dataset.tooltip, top: rect.top + rect.height / 2 } : null);
+  };
+  const hideTip = () => setTip(null);
+
   const CollapseIcon = collapsed ? ChevronsLeft : ChevronsRight;
 
   const classes = [
@@ -57,7 +66,8 @@ export default function Sidebar({
     .join(" ");
 
   return (
-    <aside className={classes} aria-label="القائمة الرئيسية">
+    <aside className={classes} aria-label="القائمة الرئيسية" onMouseOver={showTip} onMouseLeave={hideTip} onFocus={showTip} onBlur={hideTip} onScrollCapture={hideTip} onClick={hideTip}>
+      {collapsed && tip && <span className={styles.tip} style={{ top: tip.top }} aria-hidden="true">{tip.label}</span>}
       <div className={styles.brand}>
         <Link to="/" className={styles.home} aria-label="مركز واعد — الصفحة الرئيسية للموقع" title="الصفحة الرئيسية للموقع">
           <span className={styles.logo}><img src={logo} alt="" /></span>
@@ -99,7 +109,6 @@ export default function Sidebar({
                   onClick={onCloseMobile}
                   data-tooltip={label}
                   aria-label={collapsed ? label : undefined}
-                  title={collapsed ? label : undefined}
                   className={({ isActive }) =>
                     `${styles.link} ${isActive ? styles.active : ""}`
                   }
@@ -129,7 +138,6 @@ export default function Sidebar({
           className={styles.link}
           data-tooltip="تعديل الترتيب"
           aria-label={collapsed ? "تعديل الترتيب" : undefined}
-          title={collapsed ? "تعديل الترتيب" : undefined}
           onClick={() => setDraft(items.map((item) => item.key))}
         >
           <ListOrdered size={20} className={styles.icon} aria-hidden="true" />

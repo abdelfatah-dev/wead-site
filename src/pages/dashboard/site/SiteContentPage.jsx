@@ -239,7 +239,8 @@ export default function SiteContentPage() {
                             {program && <small className={s.hint}>{MODE[program.deliveryMode] || ''} · الحالة الإدارية: {STATUS[program.status] || program.status}</small>}
                           </label>
                           <Field label="ملخص للزوار (اختياري — الافتراضي وصف البرنامج)" multiline rows={2} value={item.summary} max={400} onChange={(v) => update({ summary: v })} />
-                          <ImagePicker label="صورة البرنامج (اختيارية)" value={item.imageId} onChange={(v) => update({ imageId: v })} />
+                          <ImagePicker label="صورة مختلفة للموقع (اختيارية)" value={item.imageId} onChange={(v) => update({ imageId: v })} />
+                          {!item.imageId && program && <small className={s.hint}>{program.imageId ? 'هتظهر صورة البرنامج نفسه.' : 'البرنامج من غير صورة. تقدر تضيفها من صفحة البرنامج، أو ترفع صورة هنا.'}</small>}
                           {item.imageId && <Field label="وصف الصورة لقارئ الشاشة (اختياري)" value={item.imageAlt} max={120} onChange={(v) => update({ imageAlt: v })} />}
                           <Toggle checked={item.published} onChange={(v) => update({ published: v })} label="منشور للعامة" />
                         </div>
