@@ -138,7 +138,7 @@ function PageStart() {
   const { pathname, hash, key } = useLocation();
   const type = useNavigationType();
   const last = useRef(pathname);
-  useLayoutEffect(() => { applyTheme(pathname); }, [pathname]);
+  useLayoutEffect(() => { applyTheme(); }, []);
   useLayoutEffect(() => {
     const moved = last.current !== pathname;
     last.current = pathname;

@@ -23,6 +23,9 @@
   cursor: pointer;
 }
 .actions { display: flex; flex: none; align-items: center; gap: 10px; }
+.themeBtn { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-teal); cursor: pointer; }
+.themeBtn:hover { background: var(--color-field-bg); }
+.themeBtn:focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 2px; }
 .account {
   display: flex; align-items: center; gap: 10px;
   padding: 5px 10px;
