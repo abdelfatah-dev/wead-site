@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, CheckCheck, Clock3, Copy, CornerUpLeft, MoreVertical, RotateCcw, Trash2, X } from 'lucide-react';
+import { AlertCircle, Check, CheckCheck, Clock3, Copy, CornerUpLeft, Eye, MoreVertical, RotateCcw, Trash2, X } from 'lucide-react';
 import AttachmentView from './AttachmentView.jsx';
 import { SystemCard } from './SystemCards.jsx';
 import { formatTime, REACTIONS, ROLE_LABELS } from './chatUtils.js';
@@ -7,14 +7,15 @@ import s from './messages.module.css';
 
 const KIND_TEXT = { image: 'صورة', video: 'فيديو', audio: 'ملف صوتي', voice: 'رسالة صوتية', pdf: 'ملف PDF', document: 'مستند' };
 
-function Status({ message, read }) {
+function Status({ message, read, delivered }) {
   if (message.status === 'sending' || message.status === 'uploading') return <Clock3 size={13} className={s.tick} aria-label="جاري الإرسال" />;
   if (message.status === 'failed') return <AlertCircle size={13} className={s.tickFailed} aria-label="لم تُرسل" />;
   if (read) return <CheckCheck size={14} className={s.tickRead} aria-label="تمت القراءة" />;
+  if (delivered) return <CheckCheck size={14} className={s.tick} aria-label="وصلت" />;
   return <Check size={14} className={s.tick} aria-label="تم الإرسال" />;
 }
 
-export default function MessageBubble({ message, mine, showSender, read, canDelete, onReply, onDelete, onRetry, onCancel, highlighted, onJump, me, onReact }) {
+export default function MessageBubble({ message, mine, showSender, read, delivered, onInfo, canDelete, onReply, onDelete, onRetry, onCancel, highlighted, onJump, me, onReact }) {
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef(null);
@@ -70,7 +71,7 @@ export default function MessageBubble({ message, mine, showSender, read, canDele
         <div className={s.meta}>
           {copied && <span className={s.copied}>تم النسخ</span>}
           <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
-          {mine && !message.deleted && <Status message={message} read={read} />}
+          {mine && !message.deleted && <Status message={message} read={read} delivered={delivered} />}
         </div>
         {!message.deleted && message.reactions?.length > 0 && (
           <div className={s.reactions}>
@@ -106,6 +107,7 @@ export default function MessageBubble({ message, mine, showSender, read, canDele
             )}
             <button type="button" role="menuitem" onClick={() => { onReply(message); setMenu(false); }}><CornerUpLeft size={15} aria-hidden="true" />رد</button>
             {message.text && <button type="button" role="menuitem" onClick={copy}><Copy size={15} aria-hidden="true" />نسخ النص</button>}
+            {onInfo && <button type="button" role="menuitem" onClick={() => { onInfo(message); setMenu(false); }}><Eye size={15} aria-hidden="true" />مين شاف الرسالة</button>}
             {canDelete && <button type="button" role="menuitem" className={s.danger} onClick={() => { setMenu(false); onDelete(message); }}><Trash2 size={15} aria-hidden="true" />حذف الرسالة</button>}
           </div>
         )}

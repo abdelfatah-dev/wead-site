@@ -92,6 +92,9 @@
 .meta { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 2px; font-size: 11px; color: var(--color-text-faint); }
 .tick { color: var(--color-text-faint); }
 .tickRead { color: #1e88e5; }
+:is([data-theme='dark']) .tickRead { color: #53bdeb; }
+.receipts h3 { display: flex; align-items: center; gap: 6px; margin: 14px 0 4px; font-size: 14px; }
+.receipts h3:first-child { margin-top: 0; }
 .tickFailed { color: var(--color-danger); }
 .copied { color: var(--color-teal-light); font-weight: 600; }
 .quote { display: grid; gap: 1px; width: 100%; margin: 2px 0 4px; padding: 5px 10px; border: 0; border-inline-start: 3px solid var(--color-teal-light); border-radius: 8px; background: rgba(15, 121, 134, 0.08); text-align: start; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--color-ink); }

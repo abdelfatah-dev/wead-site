@@ -5,9 +5,10 @@ import Modal from '../../../components/dashboard/Modal.jsx';
 import ConfirmDialog from '../../../components/dashboard/ConfirmDialog.jsx';
 import Toast from '../../../components/ui/Toast.jsx';
 import {
-  deleteChatMessage, getConversation, getStoredUser, listMessages, markConversationRead, muteConversation, reactToChatMessage, searchMessages, sendChatMessage, uploadChatAttachment,
+  deleteChatMessage, getChatReceipts, getConversation, getStoredUser, listMessages, markConversationRead, muteConversation, reactToChatMessage, searchMessages, sendChatMessage, uploadChatAttachment,
 } from '../../../services/api.js';
 import { useChat } from '../../../context/ChatContext.jsx';
+import ReceiptsDialog from './ReceiptsDialog.jsx';
 import MessageBubble from './MessageBubble.jsx';
 import Composer from './Composer.jsx';
 import { dayLabel, formatListTime, mediaDuration, newClientKey, REACTIONS, ROLE_LABELS, sameDay } from './chatUtils.js';
@@ -30,6 +31,7 @@ export default function Thread({ conversationId, onChanged }) {
   const [search, setSearch] = useState(null); // null = مغلق
   const [highlight, setHighlight] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null); // { message, busy, error }
+  const [info, setInfo] = useState(null); // رسالة نعرض من شافها
   const [toast, setToast] = useState(null);
   const clearToast = useCallback(() => setToast(null), []);
   const setMute = async (duration) => {
@@ -139,6 +141,31 @@ export default function Thread({ conversationId, onChanged }) {
     return () => observer.disconnect();
   }, [hasMore, loadOlder]);
 
+  // بعد انقطاع: يضيف ما فات في مكانه، ولا يغيّر موضع القراءة ولا الرسائل التي لم تُرسل بعد
+  const resync = useCallback(async () => {
+    try {
+      const [detail, page] = await Promise.all([getConversation(conversationId), listMessages(conversationId)]);
+      stickBottom.current = isNearBottom();
+      setConversation(detail);
+      setMessages((list) => {
+        const fresh = page.data.map((m) => ({ ...m, status: 'sent' }));
+        const same = (a, b) => String(a.id) === String(b.id) || (a.clientKey && a.clientKey === b.clientKey);
+        const waiting = list.filter((m) => m.status !== 'sent' && !fresh.some((x) => same(x, m)));
+        const start = list.findIndex((m) => same(m, fresh[0] || {}));
+        return [...(start > 0 ? list.slice(0, start).filter((m) => m.status === 'sent') : []), ...fresh, ...waiting];
+      });
+      if (stickBottom.current) markRead();
+    } catch { /* المحاولة التالية مع عودة الاتصال */ }
+  }, [conversationId, markRead]);
+
+  // علامات القراءة والوصول تتحدث مع أحداث الأعضاء، بطلب واحد للأحداث المتقاربة
+  const receiptsTimer = useRef(null);
+  const refreshReceipts = useCallback(() => {
+    clearTimeout(receiptsTimer.current);
+    receiptsTimer.current = setTimeout(() => getChatReceipts(conversationId).then((receipts) => setConversation((c) => (c ? { ...c, receipts } : c))).catch(() => {}), 250);
+  }, [conversationId]);
+  useEffect(() => () => clearTimeout(receiptsTimer.current), []);
+
   const setReactions = useCallback((id, reactions) => {
     // تفاعل على آخر رسالة لا يخفيها أسفل الشاشة
     stickBottom.current = isNearBottom();
@@ -147,7 +174,7 @@ export default function Thread({ conversationId, onChanged }) {
 
   // الأحداث الفورية
   useEffect(() => subscribe((event, data) => {
-    if (event === 'resync') { load(); return; }
+    if (event === 'resync') { if (state.error) load(); else resync(); return; }
     if (String(data?.conversationId) !== String(conversationId)) return;
     if (event === 'message') {
       const mine = String(data.message.sender?.id) === me;
@@ -164,12 +191,12 @@ export default function Thread({ conversationId, onChanged }) {
     } else if (event === 'attachment') {
       // نتيجة فحص الفيروسات وصلت: تحديث حالة المرفق في الرسائل المعروضة
       setMessages((list) => list.map((m) => (m.attachment && String(m.attachment.id) === String(data.attachmentId) ? { ...m, attachment: { ...m.attachment, scanStatus: data.scanStatus } } : m)));
-    } else if (event === 'read') {
-      setConversation((c) => (c ? { ...c, otherReadAt: data.at } : c));
+    } else if (event === 'read' || event === 'delivered') {
+      refreshReceipts();
     } else if (event === 'conversations') {
       getConversation(conversationId).then(setConversation).catch(() => setState({ loading: false, error: 'لم تعد عضوًا في هذه المحادثة.', older: false }));
     }
-  }), [subscribe, conversationId, me, merge, markRead, load, setReactions]);
+  }), [subscribe, conversationId, me, merge, markRead, load, resync, refreshReceipts, state.error, setReactions]);
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && isNearBottom() && markRead();
@@ -316,7 +343,8 @@ export default function Thread({ conversationId, onChanged }) {
 
   const group = conversation.type !== 'direct';
   const windowMs = (conversation.deleteWindowMinutes || 15) * 60000;
-  const readAt = conversation.otherReadAt ? new Date(conversation.otherReadAt).getTime() : 0;
+  const readAt = Date.parse(conversation.receipts?.readAt) || 0;
+  const deliveredAt = Date.parse(conversation.receipts?.deliveredAt) || 0;
   const placeholder = conversation.type === 'halaqa' ? 'اكتب رسالة لمجموعة الحلقة...' : 'اكتب رسالتك...';
 
   return (
@@ -366,7 +394,8 @@ export default function Thread({ conversationId, onChanged }) {
               {showDay && <div className={s.dayDivider}><span>{dayLabel(m.createdAt)}</span></div>}
               <MessageBubble
                 message={m} mine={mine} showSender={showSender}
-                read={!group && mine && readAt >= new Date(m.createdAt).getTime()}
+                read={mine && readAt >= Date.parse(m.createdAt)} delivered={mine && deliveredAt >= Date.parse(m.createdAt)}
+                onInfo={group && mine ? setInfo : undefined}
                 canDelete={canDelete} highlighted={highlight === String(m.id)}
                 onReply={setReplyTo} onDelete={remove} onRetry={retry} onCancel={cancel} onJump={jumpTo} me={me} onReact={conversation.canSend ? react : undefined}
               />
@@ -394,6 +423,7 @@ export default function Thread({ conversationId, onChanged }) {
           onCancel={() => setPendingDelete(null)}
         />
       )}
+      {info && <ReceiptsDialog message={info} live={conversation.receipts} onClose={() => setInfo(null)} />}
       <Toast toast={toast} onDone={clearToast} />
       {muteOpen && (
         <Modal title="كتم إشعارات المحادثة" size="sm" onClose={() => setMuteOpen(false)}>

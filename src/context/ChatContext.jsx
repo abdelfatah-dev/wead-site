@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getBadgeCount, getChatUnread, getNotificationPreferences, getUserRole, listConversations, openChatStream } from '../services/api.js';
+import { getBadgeCount, getChatUnread, getNotificationPreferences, getStoredUser, getUserRole, listConversations, markChatDelivered, openChatStream } from '../services/api.js';
 import { setAppBadge } from '../pwa/badge.js';
 
 // اتصال واحد للتحديث الفوري لكل التطبيق + عدد الرسائل غير المقروءة.
@@ -67,14 +67,19 @@ export function ChatProvider({ children }) {
   useEffect(() => {
     if (!enabled) return undefined;
     refreshUnread();
+    const me = String(getStoredUser()?.id || getStoredUser()?._id || '');
+    let ack = null;
+    const delivered = () => { clearTimeout(ack); ack = setTimeout(() => markChatDelivered().catch(() => {}), 400); };
     const close = openChatStream({
       onEvent: (event, data) => {
+        if (event === 'message' && String(data.message?.sender?.id) !== me) delivered();
         listeners.current.forEach((fn) => fn(event, data));
         if (['message', 'unread', 'deleted', 'conversations'].includes(event)) refreshUnread();
         if (event === 'message') window.dispatchEvent(new Event('waed:notifications-refresh'));
       },
       onStatus: (next) => {
         setStatus(next);
+        if (next === 'connected' || next === 'reconnected') delivered();
         // بعد عودة الاتصال: الصفحات تعيد تحميل ما فاتها
         if (next === 'reconnected') {
           refreshUnread();
@@ -84,7 +89,7 @@ export function ChatProvider({ children }) {
     });
     // احتياط عند فشل الاتصال الفوري: تحديث دوري للعدد
     const poll = setInterval(() => document.visibilityState === 'visible' && refreshUnread(), 60000);
-    return () => { close(); clearInterval(poll); clearTimeout(timer.current); };
+    return () => { close(); clearInterval(poll); clearTimeout(timer.current); clearTimeout(ack); };
   }, [enabled, refreshUnread]);
 
   const subscribe = useCallback((fn) => {
