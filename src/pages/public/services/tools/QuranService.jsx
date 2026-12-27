@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bookmark, BookmarkPlus, Moon, Share2, Sun, Trash2 } from 'lucide-react';
 import MushafViewer from '../../../../components/quran/MushafViewer.jsx';
@@ -13,6 +13,8 @@ import { useDialogs } from '../../../../components/dashboard/DialogProvider.jsx'
 import ServiceHead from '../ServiceHead.jsx';
 import KhatmaBar from './KhatmaBar.jsx';
 import { read, write } from '../serviceData.js';
+import { hasSession } from '../../../../services/api.js';
+import { APPLIED } from '../../../../services/prefs.js';
 import { toggleTheme, useDark } from '../../../../utils/theme.js';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
@@ -21,7 +23,10 @@ const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).replace(/\d/g, (d) => DIGITS[d]);
 // المواضع والعلامات المحفوظة قبل إضافة الروايات بترقيم حفص
 const riwayahIn = (x) => x?.riwayah || 'hafs';
-const sameAyah = (x, y) => x.surah === y.surah && x.ayah === y.ayah && riwayahIn(x) === riwayahIn(y);
+// علامة على آية، أو على صفحة كاملة (بلا سورة) من تطبيق الهاتف
+const sameMark = (x, y) => riwayahIn(x) === riwayahIn(y) && (x.surah && y.surah ? x.surah === y.surah && x.ayah === y.ayah : !x.surah && !y.surah && x.page === y.page);
+const markPage = (m) => m.page || pageOf(m.surah, m.ayah, riwayahIn(m));
+const readMarks = () => read('quran-marks', []).filter((m) => m?.surah || m?.page);
 
 export default function QuranService() {
   const player = useAudioPlayer();
@@ -37,10 +42,26 @@ export default function QuranService() {
   const [picked, setSelected] = useState(pos.surah ? { surah: pos.surah, ayah: pos.ayah, riwayah: riwayahIn(pos) } : null);
   const selected = picked && riwayahIn(picked) === riwayah ? picked : null;
   const dark = useDark();
-  const [marks, setMarks] = useState(() => read('quran-marks', []));
+  const [marks, setMarks] = useState(readMarks);
   const [showMarks, setShowMarks] = useState(false);
+  const [applied, setApplied] = useState(0);
+  // علامات وموضع قراءة من جهاز آخر على نفس الحساب. الصفحة لا تتغير بعد أن يبدأ القراءة، ولا إن فُتحت من رابط صفحة
+  const moved = useRef(params.has('page'));
+  useEffect(() => {
+    const load = ({ detail = [] }) => {
+      setMarks(readMarks());
+      setApplied((v) => v + 1);
+      if (moved.current || !detail.includes('quran-position')) return;
+      const p = read('quran-position', { page: 1 });
+      setPos(p);
+      setSelected(p.surah ? { surah: p.surah, ayah: p.ayah, riwayah: riwayahIn(p) } : null);
+    };
+    window.addEventListener(APPLIED, load);
+    return () => window.removeEventListener(APPLIED, load);
+  }, []);
 
   const select = (x) => {
+    moved.current = true;
     setSelected({ surah: x.surah, ayah: x.ayah, riwayah });
     const p = { page: x.page, surah: x.surah, ayah: x.ayah, riwayah };
     setPos(p);
@@ -49,15 +70,23 @@ export default function QuranService() {
   const saveMark = () => {
     if (!selected) return;
     const n = { ...selected, page: pageOf(selected.surah, selected.ayah, riwayah) };
-    const v = [...marks.filter((x) => !sameAyah(x, n)), n];
+    const v = [{ ...marks.find((x) => sameMark(x, n)), ...n, at: Date.now() }, ...marks.filter((x) => !sameMark(x, n))];
     setMarks(v);
     write('quran-marks', v);
     toast(`حُفظت علامة عند سورة ${surahName(n.surah)} · الآية ${ar(n.ayah)}`);
   };
   const removeMark = (m) => {
-    const v = marks.filter((x) => !sameAyah(x, m));
+    const v = marks.filter((x) => !sameMark(x, m));
     setMarks(v);
     write('quran-marks', v);
+  };
+  const markPlace = (m) => (m.surah ? `سورة ${surahName(m.surah)} · الآية ${ar(m.ayah)}` : `علامة على صفحة ${ar(m.page)}`);
+  const openMark = (m) => {
+    moved.current = true;
+    const at = m.surah ? { surah: m.surah, ayah: m.ayah, riwayah: riwayahIn(m) } : null;
+    setPos({ page: markPage(m), ...at });
+    setSelected(at);
+    setShowMarks(false);
   };
   const share = () => {
     const url = new URL(window.location.href);
@@ -75,27 +104,27 @@ export default function QuranService() {
           <IconButton icon={Bookmark} label={`العلامات المحفوظة (${marks.length})`} onClick={() => setShowMarks(true)} />
           {typeof navigator !== 'undefined' && navigator.share && <IconButton icon={Share2} label="مشاركة" onClick={share} />}
         </AyahPlayBar>
-        <KhatmaBar page={pos.page} />
+        <KhatmaBar key={applied} page={pos.page} />
         <MushafViewer
           page={pos.page}
           riwayah={riwayah}
           selectedAyah={selected}
           playing={player.track}
           onAyahSelect={select}
-          onPageChange={(page) => { setPos((x) => ({ ...x, page })); write('quran-position', { ...pos, page }); }}
+          onPageChange={(page) => { moved.current = true; setPos((x) => ({ ...x, page })); write('quran-position', { ...pos, page }); }}
         />
         <p className={t.note}>صفحات مصحف المدينة النبوية برواية {riwayahInfo(riwayah).label} من مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل على الرسم.</p>
       </div>
 
       {showMarks && (
-        <Sheet title="العلامات المحفوظة" subtitle="محفوظة على هذا الجهاز فقط" onClose={() => setShowMarks(false)}>
+        <Sheet title="العلامات المحفوظة" subtitle={hasSession() ? 'محفوظة على حسابك' : 'محفوظة على هذا الجهاز فقط'} onClose={() => setShowMarks(false)}>
           {marks.length ? (
             <ul className={t.markList}>
               {marks.map((m) => (
-                <li key={`${riwayahIn(m)}:${m.surah}:${m.ayah}`}>
-                  <button type="button" className={t.markOpen} onClick={() => { setPos({ page: m.page || pageOf(m.surah, m.ayah), surah: m.surah, ayah: m.ayah, riwayah: riwayahIn(m) }); setSelected({ surah: m.surah, ayah: m.ayah, riwayah: riwayahIn(m) }); setShowMarks(false); }}>
+                <li key={`${riwayahIn(m)}:${m.surah || 'page'}:${m.ayah || m.page}`}>
+                  <button type="button" className={t.markOpen} onClick={() => openMark(m)}>
                     <Bookmark size={18} aria-hidden="true" />
-                    <span><strong>سورة {surahName(m.surah)} · الآية {ar(m.ayah)}</strong><small>صفحة {ar(m.page || pageOf(m.surah, m.ayah))}{riwayahIn(m) !== 'hafs' && ` · رواية ${riwayahInfo(m.riwayah).short}`}</small></span>
+                    <span><strong>{m.name || markPlace(m)}</strong><small>{m.name && m.surah ? `${markPlace(m)} · ` : ''}صفحة {ar(markPage(m))}{riwayahIn(m) !== 'hafs' && ` · رواية ${riwayahInfo(m.riwayah).short}`}</small></span>
                   </button>
                   <IconButton icon={Trash2} label="حذف العلامة" variant="ghost" onClick={() => removeMark(m)} />
                 </li>

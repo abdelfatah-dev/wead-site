@@ -94,7 +94,7 @@ export default function KhatmaService() {
     toast(`أحسنت! سُجل ورد اليوم ${ar(plan.done + 1)}`);
   };
   const restart = async () => {
-    if (await confirm({ title: 'بدء ختمة جديدة؟', description: 'سيُمسح تقدم الخطة الحالية من هذا الجهاز.', confirmLabel: 'بدء من جديد' })) { write('khatma', null); setPlan(null); setEditing(true); setStart(1); }
+    if (await confirm({ title: 'بدء ختمة جديدة؟', description: 'سيُمسح تقدم الخطة الحالية.', confirmLabel: 'بدء من جديد' })) { write('khatma', null); setPlan(null); setEditing(true); setStart(1); }
   };
 
   return (

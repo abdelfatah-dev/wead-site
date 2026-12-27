@@ -8,6 +8,7 @@ import SiteHeader from '../../../components/layout/SiteHeader.jsx';
 import Loader from '../../../components/ui/Loader.jsx';
 import { usePublicSite } from '../../../services/publicSite.js';
 import { hasSession } from '../../../services/api.js';
+import { APPLIED } from '../../../services/prefs.js';
 import { SERVICES, hijriText, khatmaPlan, read } from './serviceData.js';
 import { placeOf } from './places.js';
 import { ICON, META, TOP } from './serviceMeta.js';
@@ -57,7 +58,7 @@ export function ServicesLayout() {
           <Outlet context={{ shown, loading }} />
         </main>
 
-        <SiteFooter services={shown} contact={data?.contact} loggedIn={hasSession()} note="أدوات قرآنية مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط." />
+        <SiteFooter services={shown} contact={data?.contact} loggedIn={hasSession()} note={hasSession() ? 'أدوات قرآنية مجانية، وعلاماتك وتفضيلاتك محفوظة على حسابك.' : 'أدوات قرآنية مجانية تعمل في متصفحك، وتُحفظ تفضيلاتك على هذا الجهاز فقط.'} />
       </div>
     </AudioPlayerProvider>
   );
@@ -148,7 +149,7 @@ export function ServicesHub() {
         <div className={`${h.container} ${s.hubHeroGrid}`}>
           <div className={s.hubIntro}>
             <h1>رفيقك اليومي مع القرآن والعبادة</h1>
-            <p>{ar(shown.length)} خدمة مجانية بدون تسجيل. ما تحفظه يبقى على جهازك.</p>
+            <p>{ar(shown.length)} خدمة مجانية بدون تسجيل. {hasSession() ? 'ما تحفظه تجده في كل أجهزتك.' : 'ما تحفظه يبقى على جهازك.'}</p>
             <div className={s.heroActions}>
               <Link to={`/services/${shown.includes('quran') ? 'quran' : shown[0]}`} className={h.btnAccent}>{META[shown.includes('quran') ? 'quran' : shown[0]][1]}<ArrowLeft size={18} aria-hidden="true" /></Link>
               {shown.includes('adhkar') && <Link to="/services/adhkar" className={h.btnGhost}>أذكار اليوم</Link>}
@@ -174,14 +175,27 @@ export function ServicesHub() {
   );
 }
 
+// إعدادات وصلت من جهاز آخر: الأداة المفتوحة تُقرأ من جديد. المصحف يتابعها بنفسه حتى لا تنقطع القراءة
+function useApplied(service) {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (service === 'quran') return undefined;
+    const bump = ({ detail }) => { if (!detail || detail.some((k) => !['theme', 'quran-marks', 'quran-position'].includes(k))) setVersion((v) => v + 1); };
+    window.addEventListener(APPLIED, bump);
+    return () => window.removeEventListener(APPLIED, bump);
+  }, [service]);
+  return version;
+}
+
 export function PublicServicePage() {
   const { service } = useParams();
+  const version = useApplied(service);
   useTitle(META[service]?.[1] || 'الخدمات');
   const Tool = TOOLS[service];
   if (!Tool) return <ServicesHub />;
   return (
     <Suspense fallback={<Loader page text="جاري فتح الخدمة" />}>
-      <Tool />
+      <Tool key={version} />
     </Suspense>
   );
 }

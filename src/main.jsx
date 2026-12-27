@@ -5,9 +5,11 @@ import './styles/global.css';
 import App from './App.jsx';
 import { initPwa } from './pwa/pwa.js';
 import { API_URL } from './services/api.js';
+import { startPrefs } from './services/prefs.js';
 
 // PWA: التثبيت والتحديث والاتصال (Service Worker في نسخة الإنتاج فقط)
 initPwa({ apiUrl: API_URL });
+startPrefs();
 
 // بعد نشر نسخة جديدة، الصفحة المفتوحة ممكن تطلب ملف قديم اتشال فتظهر بيضا: نعمل تحديث مرة واحدة بس
 window.addEventListener('vite:preloadError', (event) => {

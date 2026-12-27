@@ -10,6 +10,7 @@ import Footer from '../components/layout/Footer.jsx';
 import BrandPanel from '../components/layout/BrandPanel.jsx';
 import styles from './LoginPage.module.css';
 import { clearSession, login, saveSession } from '../services/api.js';
+import { syncPrefs } from '../services/prefs.js';
 import { nextFromSearch, withNext } from '../utils/safeNext.js';
 
 function validate({ username, password }) {
@@ -56,6 +57,7 @@ export default function LoginPage() {
         setNotice('هذا الحساب لا يملك بوابة في المنصة. تواصل مع إدارة المركز.');
         return;
       }
+      syncPrefs();
       // العودة للوجهة الأصلية (إشعار/رابط) بعد التحقق أنها مسار داخلي آمن؛ الصلاحية تتحقق منها الصفحة نفسها عبر الـAPI
       // ولو كلمة المرور مؤقتة: الوجهة تنتقل مع صفحة التغيير وتُستعاد بعد نجاحه
       const next = nextFromSearch(location.search);

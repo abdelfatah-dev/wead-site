@@ -119,7 +119,7 @@ export default function HijriService() {
 
       {settings && (
         <Sheet title="تصحيح التاريخ الهجري" subtitle="لمطابقة الإعلان المحلي لبداية الشهر" onClose={() => setSettings(false)} footer={<Btn block large onClick={() => setSettings(false)}>تم</Btn>}>
-          <Field label="عدد الأيام" help="من −٢ إلى +٢، ويُحفظ على هذا الجهاز.">
+          <Field label="عدد الأيام" help="من −٢ إلى +٢، ويُحفظ لك.">
             <Stepper label="تصحيح الأيام" min={-2} max={2} value={offset} onChange={(v) => { const n = Number(v) || 0; setOffset(n); write('hijri-offset', n); }} />
           </Field>
           <p className={t.hint}>النتيجة الآن: {hijriText(today, offset)}</p>
