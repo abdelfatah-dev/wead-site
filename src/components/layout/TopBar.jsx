@@ -1,14 +1,11 @@
+import ThemeButton from '../ui/ThemeButton.jsx';
+import s from './TopBar.module.css';
+
 export default function TopBar() {
   return (
-    <p
-      style={{
-        textAlign: 'center',
-        fontSize: 12,
-        color: 'var(--color-text-faint)',
-        padding: '24px 16px 0',
-      }}
-    >
-      بوابة مركز واعد للتعليم القرآني والتربوي
-    </p>
+    <div className={s.bar}>
+      <p>بوابة مركز واعد للتعليم القرآني والتربوي</p>
+      <ThemeButton className={s.theme} />
+    </div>
   );
 }

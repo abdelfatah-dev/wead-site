@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { darkCss, readTokens } from './scripts/dark-css.mjs'
 
 // معلومات النسخة اللي اتبنت (بتظهر في صفحة حالة النظام)
 function readBuildInfo() {
@@ -45,9 +47,24 @@ function serviceWorker() {
   }
 }
 
+// الوضع الداكن للوحة المتابعة والدخول: ألوانها الثابتة تتحول وقت البناء (الصفحات العامة لها تصميمها الداكن)
+function darkStyles() {
+  const src = fileURLToPath(new URL('./src/', import.meta.url))
+  const tokens = readTokens(...['tokens', 'dashboard-tokens'].map((name) => readFileSync(`${src}styles/${name}.css`, 'utf8')))
+  return {
+    name: 'waed-dark-styles',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = id.split('?')[0]
+      if (!file.startsWith(src) || !file.endsWith('.css') || !/^(pages\/(?!public\/)|components\/(?!layout\/)|context\/)/.test(file.slice(src.length))) return null
+      return { code: darkCss(code, tokens), map: null }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), serviceWorker()],
+  plugins: [darkStyles(), react(), serviceWorker()],
   define: {
     __BUILD_INFO__: JSON.stringify(buildInfo),
     __CLIENT_VERSION__: JSON.stringify(CLIENT_VERSION),

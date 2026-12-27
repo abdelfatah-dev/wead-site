@@ -6,6 +6,7 @@ import { getStoredUser } from '../../services/api.js';
 import { useSelectedChild } from '../../context/ChildContext.jsx';
 import { useLiveEnabled } from '../../services/liveStatus.js';
 import Avatar from './Avatar.jsx';
+import ThemeButton from '../ui/ThemeButton.jsx';
 import NotificationsMenu from './NotificationsMenu.jsx';
 import styles from './Header.module.css';
 
@@ -38,6 +39,7 @@ export default function Header({ onOpenMenu }) {
       <h1 className={styles.title}>{current?.label ?? 'الرئيسية'}</h1>
 
       <div className={styles.actions}>
+        <ThemeButton className={styles.themeBtn} />
         <NotificationsMenu />
         <Link
           to="/dashboard/account"
