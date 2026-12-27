@@ -379,6 +379,10 @@ export const listMessages = (id, params) => requestRaw(`/chat/conversations/${id
 export const searchMessages = (id, q) => request(`/chat/conversations/${id}/search${toQuery({ q })}`);
 export const sendChatMessage = (id, body) => request(`/chat/conversations/${id}/messages`, withBody('POST', body));
 export const markConversationRead = (id) => request(`/chat/conversations/${id}/read`, { method: 'POST' });
+// علامات ✓✓: وصول الرسائل لهذا الجهاز، وحدود القراءة، ومن شاف رسالة أرسلتها
+export const markChatDelivered = () => request('/chat/delivered', { method: 'POST' });
+export const getChatReceipts = (id) => request(`/chat/conversations/${id}/receipts`);
+export const getMessageReceipts = (id) => request(`/chat/messages/${id}/receipts`);
 export const muteConversation = (id, duration) => request(`/chat/conversations/${id}/mute`, withBody('PATCH', { duration }));
 export const deleteChatMessage = (id) => request(`/chat/messages/${id}`, { method: 'DELETE' });
 export const reactToChatMessage = (id, emoji) => request(`/chat/messages/${id}/reaction`, withBody('PUT', { emoji }));
@@ -465,25 +469,34 @@ export function uploadChatAttachment(conversationId, file, { voice = false, dura
   });
 }
 
+// في تطبيق الآيفون يمر fetch عبر وسيط ينتظر اكتمال الرد، والبث لا يكتمل: نستخدم fetch الأصلي للشاشة
+const streamFetch = (...args) => (window.CapacitorWebFetch || window.fetch).apply(window, args);
+const STREAM_SILENCE = 45000; // الخادم يرسل نبضة كل 25 ثانية: الصمت أطول من هذا يعني اتصالًا ميتًا
+
 // اتصال التحديث الفوري (SSE عبر fetch علشان نرسل التوكن في الهيدر). يرجع دالة إغلاق.
-// يعيد الاتصال تلقائيًا بتأخير متزايد، ويستدعي onReconnect لمزامنة ما فات أثناء الانقطاع.
+// يعيد الاتصال بتأخير متزايد، وفورًا عند رجوع الشبكة أو فتح التطبيق بعد نوم. reconnected = راجع ما فاتك.
 export function openChatStream({ onEvent, onStatus }) {
   let stopped = false;
   let controller = null;
+  let timer = null;
   let attempt = 0;
+  let opened = false;
+  let heardAt = 0;
+  const open = (signal) => streamFetch(`${API_URL}/chat/stream`, { headers: { Authorization: `Bearer ${localStorage.getItem('waed_token')}`, Accept: 'text/event-stream' }, signal, cache: 'no-store' });
   const connect = async () => {
-    if (stopped) return;
-    controller = new AbortController();
+    clearTimeout(timer);
+    controller?.abort();
+    const current = new AbortController();
+    controller = current;
+    heardAt = Date.now();
     try {
-      let token = localStorage.getItem('waed_token');
-      let response = await fetch(`${API_URL}/chat/stream`, { headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' }, signal: controller.signal, cache: 'no-store' });
-      if (response.status === 401 && (await refreshSession())) {
-        token = localStorage.getItem('waed_token');
-        response = await fetch(`${API_URL}/chat/stream`, { headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' }, signal: controller.signal, cache: 'no-store' });
-      }
+      let response = await open(current.signal);
+      if (response.status === 401 && (await refreshSession())) response = await open(current.signal);
+      if (current !== controller) return;
       if (response.status === 401 || response.status === 403) { onStatus?.('unavailable'); return; }
       if (!response.ok || !response.body) throw new Error('stream failed');
-      onStatus?.(attempt > 0 ? 'reconnected' : 'connected');
+      onStatus?.(opened ? 'reconnected' : 'connected');
+      opened = true;
       attempt = 0;
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -491,6 +504,8 @@ export function openChatStream({ onEvent, onStatus }) {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        if (current !== controller) return;
+        heardAt = Date.now();
         buffer += decoder.decode(value, { stream: true });
         let index;
         while ((index = buffer.indexOf('\n\n')) >= 0) {
@@ -505,19 +520,27 @@ export function openChatStream({ onEvent, onStatus }) {
       }
       throw new Error('stream closed');
     } catch {
-      if (stopped) return;
+      if (stopped || current !== controller) return;
       onStatus?.('offline');
+      opened = true; // ما فات أثناء الانقطاع يُراجع عند أول اتصال ناجح
       attempt += 1;
-      setTimeout(connect, Math.min(30000, 1500 * 2 ** Math.min(attempt, 5)));
+      timer = setTimeout(connect, Math.min(30000, 1500 * 2 ** Math.min(attempt, 5)));
     }
   };
   connect();
-  const onOnline = () => { if (!stopped) { controller?.abort(); } };
-  window.addEventListener('online', onOnline);
+  const wake = () => { if (document.visibilityState === 'visible' && Date.now() - heardAt > 30000) connect(); };
+  const watch = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - heardAt > STREAM_SILENCE) connect(); }, 10000);
+  window.addEventListener('online', connect);
+  document.addEventListener('visibilitychange', wake);
   return () => {
     stopped = true;
-    window.removeEventListener('online', onOnline);
-    controller?.abort();
+    clearTimeout(timer);
+    clearInterval(watch);
+    window.removeEventListener('online', connect);
+    document.removeEventListener('visibilitychange', wake);
+    const last = controller;
+    controller = null;
+    last?.abort();
   };
 }
 
