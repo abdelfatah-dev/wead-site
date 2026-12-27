@@ -1,42 +1,90 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Btn, Field, Input, Sheet, Switch } from '../ui/Controls.jsx';
-import { resetPassword } from '../../services/api.js';
+import { checkResetCode, resetPassword } from '../../services/api.js';
+import CodeInput from './CodeInput.jsx';
+import s from './reset.module.css';
 
 const MIN_LENGTH = 8;
+const CODE_LENGTH = 4;
+const STEPS = {
+  phone: ['نسيت كلمة المرور', 'اكتب الرقم الذي تدخل به.'],
+  code: ['أدخل الكود', `الكود ${CODE_LENGTH} أرقام.`],
+  password: ['كلمة مرور جديدة', 'كل الأجهزة المفتوحة بالكلمة القديمة ستخرج.'],
+};
+const ORDER = Object.keys(STEPS);
 
-// استعادة كلمة المرور من شاشة الدخول (الموقع والتطبيق): الرقم + كود الاستعادة + كلمة جديدة
-export default function ResetPasswordSheet({ phone = '', onClose, onDone, children }) {
+// استعادة كلمة المرور من شاشة الدخول (الموقع والتطبيق): الرقم، ثم الكود، ثم كلمة جديدة. children: مساعدة من ليس معه كود
+export default function ResetPasswordSheet({ phone: initial = '', onClose, onDone, children }) {
   const id = useId();
-  const [v, setV] = useState({ phone, code: '', password: '' });
+  const [step, setStep] = useState('phone');
+  const [phone, setPhone] = useState(initial);
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
-  const [state, setState] = useState({ busy: false, field: '', error: '' });
-  const set = (key) => (e) => { setV((x) => ({ ...x, [key]: e.target.value })); setState({ busy: false, field: '', error: '' }); };
-  const fail = (field, error) => { setState({ busy: false, field, error }); if (field) document.getElementById(id + field)?.focus(); };
+  const [status, setStatus] = useState(''); // '' | busy | wrong | right
+  const [error, setError] = useState('');
+  const open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
+  useEffect(() => { document.getElementById(id + step)?.focus({ preventScroll: true }); }, [id, step]);
+
+  const clear = () => { setStatus(''); setError(''); };
+  const go = (next) => { clear(); setStep(next); };
+  const fail = (message) => { setStatus('wrong'); setError(message); document.getElementById(id + step)?.focus({ preventScroll: true }); };
+  // الكود اكتمل: نتحقق منه مباشرة بلا زر
+  const check = async (value) => {
+    setStatus('busy');
+    try {
+      await checkResetCode(phone.trim(), value);
+      setStatus('right');
+      setTimeout(() => open.current && go('password'), 450);
+    } catch (x) { fail(x.message); }
+  };
+  const typeCode = (value) => {
+    clear();
+    setCode(value);
+    if (value.length === CODE_LENGTH && value !== code) check(value);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!v.phone.trim()) return fail('phone', 'اكتب رقم الهاتف أو كود الطالب.');
-    if (!v.code.trim()) return fail('code', 'اكتب كود الاستعادة.');
-    if (v.password.length < MIN_LENGTH) return fail('password', `كلمة المرور الجديدة ${MIN_LENGTH} أحرف أو أرقام على الأقل.`);
-    setState({ busy: true, field: '', error: '' });
-    try {
-      await resetPassword(v.phone.trim(), v.code.trim(), v.password);
-      return onDone(v.phone.trim());
-    } catch (x) { return fail(x.code === 'RESET_CODE_INVALID' ? 'code' : '', x.message); }
+    if (status === 'busy' || status === 'right') return;
+    if (step === 'phone') {
+      if (!phone.trim()) fail('اكتب رقم الهاتف أو كود الطالب.');
+      else { setCode(''); go('code'); }
+    } else if (step === 'code') {
+      if (code.length < CODE_LENGTH) fail(`اكتب الأرقام الـ${CODE_LENGTH} كاملة.`);
+      else check(code);
+    } else if (password.length < MIN_LENGTH) fail(`كلمة المرور ${MIN_LENGTH} أحرف أو أرقام على الأقل.`);
+    else {
+      setStatus('busy');
+      try { await resetPassword(phone.trim(), code, password); onDone(phone.trim()); } catch (x) {
+        if (x.code === 'RESET_CODE_INVALID') { setCode(''); setStep('code'); }
+        setStatus('wrong'); setError(x.message);
+      }
+    }
   };
-  const input = (key, props) => <Input id={id + key} value={v[key]} onChange={set(key)} invalid={state.field === key} aria-describedby={state.field === key ? `${id}error` : undefined} {...props} />;
+  const busy = status === 'busy';
+  const field = { 'aria-describedby': error ? `${id}error` : undefined, invalid: status === 'wrong' };
+  const label = { phone: 'التالي', code: busy ? 'جاري التحقق' : 'تأكيد الكود', password: busy ? 'جاري الحفظ' : 'حفظ كلمة المرور' }[step];
 
   return (
-    <Sheet title="نسيت كلمة المرور" subtitle="كود الاستعادة تأخذه من إدارة المركز." onClose={onClose}
-      footer={<Btn block large type="submit" form={`${id}form`} disabled={state.busy}>{state.busy ? 'جاري الحفظ' : 'حفظ كلمة المرور الجديدة'}</Btn>}>
-      <form id={`${id}form`} onSubmit={submit} noValidate style={{ display: 'grid', gap: 14 }}>
-        <Field label="رقم الهاتف أو كود الطالب" htmlFor={`${id}phone`}>{input('phone', { inputMode: 'numeric', autoComplete: 'username' })}</Field>
-        <Field label="كود الاستعادة" htmlFor={`${id}code`}>{input('code', { inputMode: 'text', dir: 'ltr', autoComplete: 'one-time-code', autoCapitalize: 'none' })}</Field>
-        <Field label="كلمة المرور الجديدة" htmlFor={`${id}password`} help={`${MIN_LENGTH} أحرف أو أرقام على الأقل. كل الأجهزة المفتوحة بالكلمة القديمة ستخرج.`}>{input('password', { type: shown ? 'text' : 'password', autoComplete: 'new-password' })}</Field>
-        <Switch checked={shown} onChange={() => setShown(!shown)}>إظهار كلمة المرور</Switch>
-        <p id={`${id}error`} role="alert" style={{ margin: 0, minHeight: 22, color: 'var(--color-error)', fontSize: 14 }}>{state.error}</p>
+    <Sheet title={STEPS[step][0]} subtitle={STEPS[step][1]} onClose={onClose}
+      footer={<Btn block large type="submit" form={`${id}form`} disabled={busy || status === 'right'}>{label}</Btn>}>
+      <form id={`${id}form`} className={s.form} onSubmit={submit} noValidate>
+        <div className={s.steps} role="img" aria-label={`الخطوة ${ORDER.indexOf(step) + 1} من ${ORDER.length}`}>{ORDER.map((x, i) => <i key={x} className={i <= ORDER.indexOf(step) ? s.on : undefined} />)}</div>
+        {step === 'phone' && <Field label="رقم الهاتف أو كود الطالب" htmlFor={`${id}phone`}><Input id={`${id}phone`} value={phone} onChange={(e) => { setPhone(e.target.value); clear(); }} inputMode="numeric" autoComplete="username" {...field} /></Field>}
+        {step === 'code' && <>
+          <p className={s.who}>للحساب <bdi dir="ltr">{phone.trim()}</bdi> <button type="button" onClick={() => go('phone')}>تغيير</button></p>
+          <CodeInput id={`${id}code`} length={CODE_LENGTH} value={code} onChange={typeCode} state={status} describedBy={error ? `${id}error` : undefined} />
+        </>}
+        {step === 'password' && <>
+          <input type="text" name="username" autoComplete="username" value={phone.trim()} readOnly hidden />
+          <Field label="كلمة المرور الجديدة" htmlFor={`${id}password`} help={`${MIN_LENGTH} أحرف أو أرقام على الأقل.`}><Input id={`${id}password`} value={password} onChange={(e) => { setPassword(e.target.value); clear(); }} type={shown ? 'text' : 'password'} autoComplete="new-password" {...field} /></Field>
+          <Switch checked={shown} onChange={() => setShown(!shown)}>إظهار كلمة المرور</Switch>
+        </>}
+        <p id={`${id}error`} role="alert" className={s.error}>{error}</p>
       </form>
-      {children}
+      {step === 'code' && children}
     </Sheet>
   );
 }
