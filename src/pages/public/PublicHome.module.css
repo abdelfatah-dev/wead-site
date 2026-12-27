@@ -182,11 +182,8 @@
   .twoCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .contactList { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
   .heroActions > * { flex: 0 0 auto; }
-  /* عنصر واحد: بطاقة عريضة بدل بطاقة وحيدة في طرف الصف */
-  .solo > .mediaCard { flex: 0 1 860px; flex-direction: row; align-items: stretch; }
-  .solo .cover { flex: 0 0 44%; aspect-ratio: auto; min-height: 250px; }
-  .solo .mediaBody { justify-content: center; padding: 28px; }
-  .solo .cardAction { margin-top: 8px; width: auto; align-self: flex-start; padding: 0 22px; }
+  /* عنصر واحد: نفس البطاقة، أعرض قليلًا وفي الوسط */
+  .solo > .mediaCard { flex: 0 1 420px; }
 }
 @media (min-width: 900px) {
   .heroGrid { grid-template-columns: 1.2fr .8fr; }
