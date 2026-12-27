@@ -1,0 +1,9 @@
+.form { display: grid; gap: 14px; }
+.quick { display: flex; gap: 10px; margin-bottom: 14px; }
+.quick a { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1px solid var(--color-border); border-radius: 14px; color: var(--color-teal); font-weight: 600; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.error { min-height: 22px; margin: 0; color: var(--color-error); font-size: 14px; }
+.sent { display: grid; justify-items: center; gap: 8px; padding: 18px 0; text-align: center; color: var(--color-ink); }
+.sent svg { color: var(--color-teal-light); }
+.sent strong { font-size: 19px; }
+.sent p { margin: 0; color: var(--color-text-muted); }

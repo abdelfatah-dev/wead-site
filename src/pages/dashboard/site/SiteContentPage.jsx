@@ -14,6 +14,7 @@ import { SERVICES } from '../../public/services/serviceData.js';
 import { META } from '../../public/services/serviceMeta.js';
 import ImagePicker from './ImagePicker.jsx';
 import JoinRequestsPanel from './JoinRequestsPanel.jsx';
+import ContactMessagesPanel from './ContactMessagesPanel.jsx';
 import s from './site.module.css';
 
 const SECTIONS = [
@@ -25,6 +26,7 @@ const SECTIONS = [
   ['contact', 'بيانات التواصل'],
   ['services', 'الخدمات العامة'],
   ['requests', 'طلبات الانضمام'],
+  ['messages', 'رسائل الزوار'],
 ];
 const MODE = { in_person: 'حضوري', online: 'أونلاين', hybrid: 'حضوري وأونلاين' };
 const STATUS = { draft: 'مسودة', open: 'مفتوح للتسجيل', closed: 'مغلق', running: 'جارٍ', completed: 'مكتمل', paused: 'متوقف' };
@@ -184,7 +186,7 @@ export default function SiteContentPage() {
         ))}
       </nav>
 
-      {section === 'requests' ? <JoinRequestsPanel /> : (
+      {section === 'requests' ? <JoinRequestsPanel /> : section === 'messages' ? <ContactMessagesPanel /> : (
         <>
           {section === 'content' && (
             <>

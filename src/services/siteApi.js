@@ -4,6 +4,7 @@ import { API_URL, request, requestRaw, toQuery, withBody } from './api.js';
 export const getPublicSite = () => request('/site/public');
 export const submitJoinRequest = (body) => requestRaw('/site/join-requests', withBody('POST', body));
 export const trackJoinRequest = (body) => request('/site/join-requests/track', withBody('POST', body));
+export const sendContactMessage = (body) => requestRaw('/site/contact-messages', withBody('POST', body));
 // المبادرات المفتوحة للجميع: رمز المشاركة محفوظ على جهاز الزائر فقط
 const guestKey = (id) => `waed:initiative:${id}`;
 export const guestToken = (id) => { try { return localStorage.getItem(guestKey(id)) || ''; } catch { return ''; } };
@@ -23,6 +24,8 @@ export const listJoinRequests = (params) => requestRaw(`/site/join-requests${toQ
 export const updateJoinRequest = (id, body) => requestRaw(`/site/join-requests/${id}`, withBody('PATCH', body));
 export const getJoinPlacement = (id) => request(`/site/join-requests/${id}/placement`);
 export const enrollJoinRequest = (id, body) => requestRaw(`/site/join-requests/${id}/enroll`, withBody('POST', body));
+export const listContactMessages = (params) => requestRaw(`/site/contact-messages${toQuery(params)}`);
+export const updateContactMessage = (id, status) => requestRaw(`/site/contact-messages/${id}`, withBody('PATCH', { status }));
 
 // معاينة صورة مرفوعة (قبل النشر) — تحتاج توكن، فتُحمَّل كـblob
 export async function fetchSiteImagePreview(id) {

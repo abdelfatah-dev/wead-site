@@ -195,6 +195,12 @@ export async function logout() {
   }
 }
 
+// استعادة كلمة المرور من شاشة الدخول: بلا جلسة، والدخول بعدها بالكلمة الجديدة
+export const resetPassword = (phone, code, newPassword) => request('/auth/reset-password', {
+  method: 'POST',
+  body: JSON.stringify({ phone, code, newPassword }),
+});
+
 export async function changePassword(currentPassword, newPassword) {
   const data = await request('/auth/change-password', {
     method: 'PATCH',

@@ -43,6 +43,8 @@ export function reconcile({ remote, mine, seen, dirty, first }, list = keys) {
   const apply = {}, send = {};
   for (const key of list) {
     const theirs = remote[key], own = mine[key];
+    // هذا الجهاز على «موقعي الحالي»: مدينة محفوظة من جهاز آخر لا تستبدله
+    if (key === 'prayer-city' && own === -1) continue;
     const edited = dirty.includes(key) && !first;
     const changed = Boolean(theirs) && (first || theirs.at !== seen[key]);
     // علامات أُضيفت هنا وهناك: لا تضيع واحدة منها
