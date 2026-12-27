@@ -40,6 +40,9 @@ export function formatDuration(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// نفس قائمة الخادم (utils/reactions.js) وبنفس الترتيب
+export const REACTIONS = [['👍', 'أعجبني'], ['❤️', 'أحببته'], ['🤲', 'دعاء'], ['🌟', 'ممتاز'], ['😊', 'أسعدني'], ['👏', 'أحسنت']];
+
 export const ROLE_LABELS = { admin: 'الإدارة', teacher: 'معلم', supervisor: 'مشرف', parent: 'ولي أمر' };
 
 const MB = 1024 * 1024;

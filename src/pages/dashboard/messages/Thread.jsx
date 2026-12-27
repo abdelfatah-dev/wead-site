@@ -5,12 +5,12 @@ import Modal from '../../../components/dashboard/Modal.jsx';
 import ConfirmDialog from '../../../components/dashboard/ConfirmDialog.jsx';
 import Toast from '../../../components/ui/Toast.jsx';
 import {
-  deleteChatMessage, getConversation, getStoredUser, listMessages, markConversationRead, muteConversation, searchMessages, sendChatMessage, uploadChatAttachment,
+  deleteChatMessage, getConversation, getStoredUser, listMessages, markConversationRead, muteConversation, reactToChatMessage, searchMessages, sendChatMessage, uploadChatAttachment,
 } from '../../../services/api.js';
 import { useChat } from '../../../context/ChatContext.jsx';
 import MessageBubble from './MessageBubble.jsx';
 import Composer from './Composer.jsx';
-import { dayLabel, formatListTime, mediaDuration, newClientKey, ROLE_LABELS, sameDay } from './chatUtils.js';
+import { dayLabel, formatListTime, mediaDuration, newClientKey, REACTIONS, ROLE_LABELS, sameDay } from './chatUtils.js';
 import s from './messages.module.css';
 import Loader from '../../../components/ui/Loader.jsx';
 
@@ -139,6 +139,12 @@ export default function Thread({ conversationId, onChanged }) {
     return () => observer.disconnect();
   }, [hasMore, loadOlder]);
 
+  const setReactions = useCallback((id, reactions) => {
+    // تفاعل على آخر رسالة لا يخفيها أسفل الشاشة
+    stickBottom.current = isNearBottom();
+    setMessages((list) => list.map((m) => (String(m.id) === String(id) ? { ...m, reactions } : m)));
+  }, []);
+
   // الأحداث الفورية
   useEffect(() => subscribe((event, data) => {
     if (event === 'resync') { load(); return; }
@@ -153,6 +159,8 @@ export default function Thread({ conversationId, onChanged }) {
       }
     } else if (event === 'deleted') {
       setMessages((list) => list.map((m) => (String(m.id) === String(data.messageId) ? { ...m, deleted: true, text: null, attachment: null } : m)));
+    } else if (event === 'reaction') {
+      setReactions(data.messageId, data.reactions);
     } else if (event === 'attachment') {
       // نتيجة فحص الفيروسات وصلت: تحديث حالة المرفق في الرسائل المعروضة
       setMessages((list) => list.map((m) => (m.attachment && String(m.attachment.id) === String(data.attachmentId) ? { ...m, attachment: { ...m.attachment, scanStatus: data.scanStatus } } : m)));
@@ -161,7 +169,7 @@ export default function Thread({ conversationId, onChanged }) {
     } else if (event === 'conversations') {
       getConversation(conversationId).then(setConversation).catch(() => setState({ loading: false, error: 'لم تعد عضوًا في هذه المحادثة.', older: false }));
     }
-  }), [subscribe, conversationId, me, merge, markRead, load]);
+  }), [subscribe, conversationId, me, merge, markRead, load, setReactions]);
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && isNearBottom() && markRead();
@@ -239,6 +247,23 @@ export default function Thread({ conversationId, onChanged }) {
   const cancel = (message) => {
     files.current.delete(message.clientKey);
     setMessages((list) => list.filter((m) => m.clientKey !== message.clientKey || m.status === 'sent'));
+  };
+
+  const react = async (message, emoji) => {
+    const before = message.reactions || [];
+    // يظهر فورًا، والخادم يرسل النتيجة النهائية للجميع
+    const others = before.map((r) => ({ ...r, users: r.users.filter((id) => String(id) !== me) }));
+    const next = REACTIONS.map(([key]) => {
+      const users = [...(others.find((r) => r.emoji === key)?.users || []), ...(key === emoji ? [me] : [])];
+      return { emoji: key, count: users.length, users };
+    }).filter((r) => r.count);
+    setReactions(message.id, next);
+    try {
+      setReactions(message.id, (await reactToChatMessage(message.id, emoji)).reactions);
+    } catch (error) {
+      setReactions(message.id, before);
+      setToast({ type: 'error', text: error.message });
+    }
   };
 
   // الحذف بعد تأكيد داخل المنصة فقط (نفس الـAPI ونفس قواعد الصلاحية في الخادم)
@@ -343,7 +368,7 @@ export default function Thread({ conversationId, onChanged }) {
                 message={m} mine={mine} showSender={showSender}
                 read={!group && mine && readAt >= new Date(m.createdAt).getTime()}
                 canDelete={canDelete} highlighted={highlight === String(m.id)}
-                onReply={setReplyTo} onDelete={remove} onRetry={retry} onCancel={cancel} onJump={jumpTo}
+                onReply={setReplyTo} onDelete={remove} onRetry={retry} onCancel={cancel} onJump={jumpTo} me={me} onReact={conversation.canSend ? react : undefined}
               />
             </Fragment>
           );
