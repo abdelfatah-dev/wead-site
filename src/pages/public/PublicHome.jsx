@@ -14,6 +14,7 @@ import { SkeletonCards } from '../../components/ui/Loader.jsx';
 import { InstallAppButton } from '../../components/pwa/PwaUi.jsx';
 import { SERVICES } from './services/serviceData.js';
 import { ICON, META, TOP } from './services/serviceMeta.js';
+import ContactSheet from '../../components/contact/ContactSheet.jsx';
 import JoinForm from './JoinForm.jsx';
 import { Reveal, SectionHead } from './publicBits.jsx';
 import { SOCIALS, dayText, digits, waLink } from './publicFormat.js';
@@ -114,6 +115,7 @@ export default function PublicHome() {
   const next = new URLSearchParams(location.search).get('next');
 
   // الوصول من صفحة أخرى إلى قسم بعينه (/#join): بعد اكتمال المحتوى حتى لا تتغير الأماكن
+  const [writing, setWriting] = useState(false);
   useEffect(() => { if (!loading && window.location.hash.length > 1) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [loading]);
 
   // روابط الدخول القديمة (/?next=...) تبقى صالحة
@@ -297,6 +299,7 @@ export default function PublicHome() {
               <div className={s.contactPanel}>
                 <SectionHead start eyebrow="نسعد بتواصلكم" title="تواصل معنا" text="للاستفسار عن الحلقات والمواعيد والبرامج." />
                 <div className={s.contactSide}>
+                  <button type="button" className={s.contactWrite} onClick={() => setWriting(true)}><MessageCircle size={20} aria-hidden="true" />اكتب رسالة للمركز</button>
                   {loading && <SkeletonCards count={2} height={76} />}
                   <ul className={s.contactList}>
                     {contactCards.map(([Icon, label, value, href, ltr]) => {
@@ -314,6 +317,7 @@ export default function PublicHome() {
       </main>
 
       <SiteFooter services={services} sections={sections} contact={contact} loggedIn={hasSession()} />
+      {writing && <ContactSheet contact={contact} onClose={() => setWriting(false)} />}
     </div>
   );
 }

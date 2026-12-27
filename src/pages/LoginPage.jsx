@@ -8,6 +8,7 @@ import Notice from '../components/ui/Notice.jsx';
 import TopBar from '../components/layout/TopBar.jsx';
 import Footer from '../components/layout/Footer.jsx';
 import BrandPanel from '../components/layout/BrandPanel.jsx';
+import ResetPasswordSheet from '../components/auth/ResetPasswordSheet.jsx';
 import styles from './LoginPage.module.css';
 import { clearSession, login, saveSession } from '../services/api.js';
 import { syncPrefs } from '../services/prefs.js';
@@ -108,9 +109,8 @@ export default function LoginPage() {
                   <button
                     type="button"
                     className={styles.forgot}
-                    onClick={() => setShowRecovery((open) => !open)}
-                    aria-expanded={showRecovery}
-                    aria-controls="password-recovery"
+                    onClick={() => setShowRecovery(true)}
+                    aria-haspopup="dialog"
                   >
                     نسيت كلمة المرور؟
                   </button>
@@ -120,16 +120,6 @@ export default function LoginPage() {
               <Button type="submit" icon={ArrowLeft} disabled={loading}>
                 {loading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
               </Button>
-
-              {showRecovery && (
-                <div id="password-recovery" className={styles.recovery} role="note">
-                  <strong>استعادة الدخول</strong>
-                  <p>
-                    تواصل مع إدارة المركز وأخبرهم برقم هاتفك المسجل. ستصدر لك الإدارة كلمة مرور مؤقتة جديدة،
-                    وبعد الدخول بها ستختار كلمة مرور خاصة بك.
-                  </p>
-                </div>
-              )}
 
               {notice && (
                 <p className={styles.status} role="status">
@@ -153,6 +143,18 @@ export default function LoginPage() {
       </main>
 
       <Footer />
+      {showRecovery && (
+        <ResetPasswordSheet
+          phone={values.username}
+          onClose={() => setShowRecovery(false)}
+          onDone={(username) => {
+            setShowRecovery(false);
+            setErrors({});
+            setValues({ username, password: '' });
+            setNotice('تم تغيير كلمة المرور. ادخل بالكلمة الجديدة.');
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -24,6 +24,8 @@ test('marks from both devices are kept, page marks and ayah marks are distinct',
 test('unsent local edits win, account settings win on a new device, location never leaves it', () => {
   assert.deepEqual(prefs.reconcile({ ...base, remote: { reciter: { value: 'x', at: 3 }, theme: { value: 'dark', at: 2 }, khatma: { value: 1, at: 9 } }, mine: { reciter: 'y', theme: 'light', khatma: 0 }, seen: { reciter: 1, theme: 2, khatma: 4 }, dirty: ['reciter'] }), { apply: { khatma: 1 }, send: { reciter: 'y' } });
   assert.deepEqual(prefs.reconcile({ ...base, first: true, remote: { reciter: { value: 'x', at: 1 } }, mine: { reciter: 'y', theme: 'dark', 'prayer-city': -1 } }), { apply: { reciter: 'x' }, send: { theme: 'dark' } });
+  // الجهاز على موقعه الحالي: مدينة الحساب لا تستبدله
+  assert.deepEqual(prefs.reconcile({ ...base, first: true, remote: { 'prayer-city': { value: 3, at: 5 } }, mine: { 'prayer-city': -1 } }), { apply: {}, send: {} });
   // مفتاح يخص التطبيق وحده لا يلمسه الموقع
   assert.deepEqual(prefs.reconcile({ ...base, remote: { 'mushaf-paper': { value: 'night', at: 1 } } }), { apply: {}, send: {} });
 });
