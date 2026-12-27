@@ -112,7 +112,7 @@ export default function PrayerService() {
       </div>
 
       {settings && (
-        <Sheet title="إعدادات المواقيت" subtitle="تُحفظ على هذا الجهاز" onClose={() => setSettings(false)} footer={<Btn block large onClick={() => setSettings(false)}>تم</Btn>}>
+        <Sheet title="إعدادات المواقيت" onClose={() => setSettings(false)} footer={<Btn block large onClick={() => setSettings(false)}>تم</Btn>}>
           <PlaceField value={city} onChange={chooseCity} />
           <Field label="طريقة الحساب">
             <Select aria-label="طريقة الحساب" value={method} onChange={(e) => { setMethod(e.target.value); write('prayer-method', e.target.value); }}>

@@ -94,14 +94,15 @@ function refreshSession() {
   return refreshing;
 }
 
-function expireSession() {
+// quiet: طلب في الخلفية من صفحة عامة؛ الزائر يكمل كزائر ولا يُنقل لصفحة الدخول
+function expireSession(quiet) {
   clearSession();
-  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  if (!quiet) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
 const AUTH_ENTRY = ['/auth/login', '/auth/refresh-token'];
 
-async function requestRaw(path, options = {}) {
+async function requestRaw(path, { quietExpiry = false, ...options } = {}) {
   const tokenAtStart = localStorage.getItem('waed_token');
   let response = await send(path, options);
 
@@ -113,7 +114,7 @@ async function requestRaw(path, options = {}) {
       response = await send(path, options);
     }
     if (response.status === 401) {
-      expireSession();
+      expireSession(quietExpiry);
       throw new Error(SESSION_EXPIRED);
     }
   }

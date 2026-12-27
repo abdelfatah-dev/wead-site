@@ -20,9 +20,18 @@ export function applyTheme(pathname = window.location.pathname) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', on ? '#0f1b20' : '#0c4d61');
 }
 
+// الوضع المحفوظ على الحساب وصل من جهاز آخر
+if (typeof window !== 'undefined') window.addEventListener('waed:prefs-applied', () => {
+  if (saved() === dark) return;
+  dark = !dark;
+  applyTheme();
+  listeners.forEach((fn) => fn());
+});
+
 export function toggleTheme() {
   dark = !dark;
   try { localStorage.setItem(KEY, dark ? 'dark' : 'light'); } catch { /* التخزين مغلق: يعمل حتى إغلاق الصفحة */ }
+  window.dispatchEvent(new CustomEvent('waed:guest-write', { detail: 'theme' }));
   applyTheme();
   listeners.forEach((fn) => fn());
 }
