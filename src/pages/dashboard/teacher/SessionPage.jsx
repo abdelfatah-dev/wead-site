@@ -95,6 +95,8 @@ export default function SessionPage() {
       reload();
     } catch (err) {
       setAttState({ status: 'error', message: err.message });
+      // الوصول متسجل بالفعل (مع «الباقي حاضر» مثلًا): نحدّث الصفحة علشان الوقت يظهر
+      if (err.status === 409) reload();
     }
     setArriving('');
   };
@@ -179,6 +181,11 @@ export default function SessionPage() {
     }
   };
 
+  // اقتراح الفارس بيتحسب على الخادم، فنجيبه بعد كل حفظ تقييم من غير ما نعيد تحميل الصفحة
+  const refreshKnight = () => getSession(sessionId)
+    .then((fresh) => setData((d) => ({ ...d, knight: fresh.knight })))
+    .catch(() => {});
+
   const saveStudent = async (row, body, next) => {
     setSavingStudent(true);
     try {
@@ -208,6 +215,7 @@ export default function SessionPage() {
       setFlash(`تم حفظ متابعة ${row.student.fullName}`);
       // الدرجة وسجل التعديلات يحسبهما الخادم: تحديث هادئ دون إغلاق المحرر
       if (session.status === 'completed' || result.record?.overallGrade) reload();
+      else refreshKnight();
       if (next) {
         // الطالب التالي الذي لم يُسجّل له تسميع بعد (بعد الحالي ثم من أول القائمة)
         const index = attendedRows.findIndex((item) => item.student._id === row.student._id);
@@ -334,7 +342,7 @@ export default function SessionPage() {
                         ) : new Date(row.record.arrivedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
                       </span>
                     ) : liveArrival && (
-                      <button type="button" className={s.arriveBtn} disabled={arriving === row.student._id} onClick={() => markArrival(row.student._id)}>
+                      <button type="button" className={s.arriveBtn} disabled={loading || arriving === row.student._id} onClick={() => markArrival(row.student._id)}>
                         <Clock size={15} aria-hidden="true" />{arriving === row.student._id ? '…' : 'وصل الآن'}
                       </button>
                     )}
@@ -456,7 +464,7 @@ export default function SessionPage() {
           unrecorded={unrecorded.length}
           withoutRecitation={attendedRows.filter((row) => !row.record?.memorization && !row.record?.review).length}
           incomplete={attendedRows.filter((row) => row.daily && !row.daily.complete).length}
-          withoutHomework={current.filter((row) => effective[row.student._id] && !row.assignedHomework.length).length}
+          withoutHomework={current.filter((row) => effective[row.student._id] && effective[row.student._id] !== 'excused' && !row.assignedHomework.length).length}
           onClose={() => setFinishOpen(false)}
           onDone={(updated) => { setData({ ...data, session: { ...session, ...updated } }); setFinishOpen(false); }}
         />
