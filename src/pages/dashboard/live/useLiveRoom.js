@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ConnectionQuality, DisconnectReason, Room, RoomEvent, Track } from 'livekit-client';
+import { ConnectionQuality, DisconnectReason, Room, RoomEvent } from 'livekit-client';
 import { admission, getLiveState, joinMeeting } from '../../../services/liveApi.js';
+import { roomIdOf, roomsOf, syncRooms } from './rooms.js';
 
 /*
  * اتصال غرفة WAED Live (livekit-client مباشرة، بلا مكونات جاهزة):
@@ -27,37 +28,42 @@ export function useLiveRoom(meetingId, { onRemoved, onEnded, onNotice } = {}) {
   const versionRef = useRef(-1);
   const stopWait = useRef(false);
   const dataSaverRef = useRef(false);
+  const stateRef = useRef(null);
 
-  const bump = useCallback(() => setTick((x) => x + 1), []);
+  // كل تغيير في الغرفة: من يصلني صوته وصورته، ومن يصله صوتي (الغرف وتوفير البيانات)
+  const bump = useCallback(() => { syncRooms(roomRef.current, stateRef.current, dataSaverRef.current); setTick((x) => x + 1); }, []);
 
   const refresh = useCallback(async () => {
     try {
       const s = await getLiveState(meetingId);
+      if (s.version < versionRef.current) return s; // رد أقدم وصل متأخرًا
       versionRef.current = s.version;
-      setState((prev) => {
-        // تنبيه لطيف عند منح إذن التحدث (لا نفتح الميكروفون تلقائيًا)
-        if (prev && !prev.me.sources.includes('microphone') && s.me.sources.includes('microphone')) cbs.current.onNotice?.('يمكنك التحدث الآن — اضغط زر الميكروفون عندما تكون مستعدًا');
-        return s;
-      });
+      const prev = stateRef.current;
+      const me = roomRef.current?.localParticipant.identity;
+      const [was, now] = me ? [roomIdOf(prev, me), roomIdOf(s, me)] : [null, null];
+      stateRef.current = s;
+      bump();
+      if (prev && was !== now) cbs.current.onNotice?.(now ? `أنت الآن في ${roomsOf(s).find((r) => r.id === now).name}` : 'رجعت إلى الغرفة الرئيسية');
+      // تنبيه لطيف عند منح إذن التحدث (لا نفتح الميكروفون تلقائيًا)
+      else if (prev && !prev.me.sources.includes('microphone') && s.me.sources.includes('microphone')) cbs.current.onNotice?.('يمكنك التحدث الآن — اضغط زر الميكروفون عندما تكون مستعدًا');
+      setState(s);
       if (Array.isArray(s.chat)) setChat(s.chat);
       if (s.status === 'ended') cbs.current.onEnded?.();
       return s;
     } catch (e) { if (e.status === 404 || e.status === 403) setPhase('error'); return null; }
-  }, [meetingId]);
+  }, [meetingId, bump]);
 
   const applyDataSaver = useCallback((on) => {
     dataSaverRef.current = on;
-    const room = roomRef.current;
-    if (!room) return;
-    room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => {
-      if (pub.kind === Track.Kind.Video && pub.source === Track.Source.Camera) pub.setSubscribed(!on);
-    }));
-  }, []);
+    bump();
+  }, [bump]);
 
   const connect = useCallback(async ({ mic, camera, micId, camId, dataSaver }) => {
     setError('');
     setPhase('joining');
     stopWait.current = false;
+    stateRef.current = null;
+    versionRef.current = -1;
     let res;
     try {
       res = await joinMeeting(meetingId);
@@ -89,10 +95,7 @@ export function useLiveRoom(meetingId, { onRemoved, onEnded, onNotice } = {}) {
       .on(RoomEvent.TrackUnmuted, bump)
       .on(RoomEvent.LocalTrackPublished, bump)
       .on(RoomEvent.LocalTrackUnpublished, bump)
-      .on(RoomEvent.TrackPublished, (pub) => {
-        if (dataSaverRef.current && pub.kind === Track.Kind.Video && pub.source === Track.Source.Camera) pub.setSubscribed(false);
-        bump();
-      })
+      .on(RoomEvent.TrackPublished, bump)
       .on(RoomEvent.ActiveSpeakersChanged, (list) => setSpeakers(list.map((p) => p.identity)))
       .on(RoomEvent.ParticipantPermissionsChanged, () => { refresh(); bump(); })
       .on(RoomEvent.AudioPlaybackStatusChanged, () => setAudioBlocked(!room.canPlaybackAudio))
@@ -100,7 +103,7 @@ export function useLiveRoom(meetingId, { onRemoved, onEnded, onNotice } = {}) {
         if (p?.isLocal) setQuality(q === ConnectionQuality.Poor || q === ConnectionQuality.Lost ? 'poor' : 'good');
       })
       .on(RoomEvent.Reconnecting, () => setPhase('reconnecting'))
-      .on(RoomEvent.Reconnected, () => { setPhase('connected'); refresh(); })
+      .on(RoomEvent.Reconnected, () => { room.waedAllowed = undefined; setPhase('connected'); refresh(); })
       .on(RoomEvent.Disconnected, (reason) => {
         roomRef.current = null;
         setRoom(null);
