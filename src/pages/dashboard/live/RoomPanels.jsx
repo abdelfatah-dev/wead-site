@@ -5,6 +5,7 @@ import MushafViewer from '../../../components/quran/MushafViewer.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { sendChat } from '../../../services/liveApi.js';
 import { metaOf } from './useLiveRoom.js';
+import { roomIdOf, roomsOf } from './rooms.js';
 import { ar, timeOnly } from './liveUtils.js';
 import l from './live.module.css';
 
@@ -47,6 +48,7 @@ function PersonMenu({ p, state, mod, isHost }) {
 
 export function ParticipantsPanel({ participants, state, moderator, isHost, mod }) {
   const hands = new Set((state.hands || []).map((h) => idStr(h.user)));
+  const roomName = (id) => roomsOf(state).find((r) => r.id === roomIdOf(state, id))?.name;
   const sorted = [...participants].sort((a, b) => (hands.has(b.identity) - hands.has(a.identity)) || (metaOf(b).moderator - metaOf(a).moderator));
   return (
     <div className={l.panelBody}>
@@ -79,7 +81,7 @@ export function ParticipantsPanel({ participants, state, moderator, isHost, mod 
             <li key={p.identity}>
               <span className={l.personName}>
                 <strong>{p.name}{p.isLocal ? ' (أنت)' : ''}</strong>
-                <small>{meta.label || ''}{meta.moderator ? ' · مدير' : ''}</small>
+                <small>{meta.label || ''}{meta.moderator ? ' · مدير' : ''}{roomName(p.identity) ? ` · ${roomName(p.identity)}` : ''}</small>
               </span>
               {hands.has(p.identity) && <Hand size={16} className={l.handIcon} aria-label="رفع يده" />}
               {(!mic || mic.isMuted) ? <MicOff size={15} aria-label="الميكروفون مغلق" className={l.faint} /> : <Mic size={15} aria-label="الميكروفون يعمل" />}
@@ -100,6 +102,9 @@ export function ChatPanel({ meetingId, chat, state, moderator, mod, me }) {
   const end = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat.length]);
   const off = state.settings?.chat === false;
+  const inRooms = roomsOf(state).length > 0;
+  const mine = roomsOf(state).find((r) => r.id === roomIdOf(state, me));
+  const toAll = !inRooms || (moderator && !mine);
   const send = async (e) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -109,12 +114,12 @@ export function ChatPanel({ meetingId, chat, state, moderator, mod, me }) {
   };
   return (
     <div className={`${l.panelBody} ${l.chatBody}`}>
-      <p className={l.muted}>رسائل عامة لكل المشاركين، لا تُحفظ بعد انتهاء الاجتماع. لا توجد رسائل خاصة.</p>
+      <p className={l.muted}>{toAll ? 'رسائل عامة لكل المشاركين' : `رسائلك هنا لمن في ${mine?.name || 'الغرفة الرئيسية'} والمديرين`}، لا تُحفظ بعد انتهاء الاجتماع. لا توجد رسائل خاصة.</p>
       {moderator && <Btn variant="outline" icon={MessageSquareOff} onClick={() => mod({ action: off ? 'chat_on' : 'chat_off' })}>{off ? 'تشغيل الدردشة' : 'إيقاف الدردشة للطلاب'}</Btn>}
       <ul className={l.chat} aria-live="polite">
         {chat.map((m) => (
           <li key={m.id} data-mine={m.from === me || undefined}>
-            <span className={l.chatHead}><strong>{m.name}</strong>{m.moderator && <small>مدير</small>}<time>{timeOnly(m.at)}</time>
+            <span className={l.chatHead}><strong>{m.name}</strong>{m.moderator && <small>مدير</small>}{m.room && <small>{m.room}</small>}<time>{timeOnly(m.at)}</time>
               {moderator && <IconButton icon={Trash2} small label="حذف الرسالة" onClick={() => mod({ action: 'chat_delete', messageId: m.id })} />}
             </span>
             <p>{m.text}</p>
@@ -124,7 +129,7 @@ export function ChatPanel({ meetingId, chat, state, moderator, mod, me }) {
       </ul>
       {off && !moderator ? <p className={l.muted}>أوقف المعلم الدردشة حاليًا.</p> : (
         <form className={l.chatForm} onSubmit={send}>
-          <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="اكتب رسالة للجميع" aria-label="رسالة" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder={toAll ? 'اكتب رسالة للجميع' : 'اكتب رسالة للغرفة'} aria-label="رسالة" />
           <IconButton icon={Send} label="إرسال" type="submit" disabled={busy || !text.trim()} />
         </form>
       )}

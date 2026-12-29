@@ -204,6 +204,21 @@
 .current > strong { font-size: 17px; }
 .queue { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .queue li { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 10px; background: var(--color-field-bg); }
+/* الغرف داخل الاجتماع */
+.roomPill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--color-yellow); color: #3b2b00; font-size: 13px; font-weight: 700; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roomPill svg { flex: none; }
+.breakout { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--color-border); border-radius: 14px; }
+.breakout[data-mine] { border-color: var(--color-teal); background: var(--color-info-bg); }
+.breakout header { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+.breakout header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.breakout header small { display: inline-flex; align-items: center; gap: 4px; margin-inline-end: auto; padding-inline-start: 6px; white-space: nowrap; }
+.breakout small { flex: none; color: var(--color-text-muted); font-size: 12px; }
+.breakout ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.breakout li > * { inline-size: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: start; }
+.breakout li > * > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.breakout li > button { cursor: pointer; }
+.breakout li > button:hover, .breakout li > button:focus-visible { background: var(--color-field-bg); }
+.breakout li[data-off] { opacity: 0.6; }
 .attTable { inline-size: 100%; border-collapse: collapse; font-size: 13.5px; }
 .attTable th, .attTable td { padding: 8px 6px; border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: middle; }
 .attTable th { font-size: 12.5px; color: var(--color-text-muted); }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, Hand, ListOrdered, LogOut, Maximize2,
+  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, DoorOpen, Hand, ListOrdered, LogOut, Maximize2,
   MessageSquare, Minimize2, MoreHorizontal, Mic, MicOff, MonitorUp, PhoneOff, Radio, Users, Volume2, WifiOff, X,
 } from 'lucide-react';
 import { useLoader } from '../../../hooks/useLoader.js';
@@ -14,6 +14,8 @@ import { getStoredUser } from '../../../services/api.js';
 import PreJoin from './PreJoin.jsx';
 import RoomStage, { RemoteAudio } from './RoomStage.jsx';
 import { ChatPanel, ParticipantsPanel, QuranPanel, QueuePanel } from './RoomPanels.jsx';
+import BreakoutPanel from './BreakoutPanel.jsx';
+import { reaches, roomIdOf, roomsOf } from './rooms.js';
 import { useModerate } from './useModerate.js';
 import { useRoomScreen } from './useRoomScreen.js';
 import { loadPage } from '../../../components/quran/mushafStore.js';
@@ -63,7 +65,7 @@ export default function LiveRoomPage() {
   const { phase, state, tick, room } = live;
   const refreshState = live.refresh;
   const mod = useModerate(meetingId, refreshState);
-  const [panel, setPanel] = useState(null);
+  const [panelPick, setPanel] = useState(null);
   const [layoutPick, setLayout] = useState(null);
   const [dataSaver, setDataSaver] = useState(false);
   const [sheet, setSheet] = useState(null);
@@ -88,9 +90,14 @@ export default function LiveRoomPage() {
   // وضع التسميع افتراضيًا عند وجود قارئ (ما لم يختر المستخدم عرضًا آخر)
   const layout = layoutPick || (state?.currentReciter && meeting?.type !== 'staff' ? 'recitation' : 'grid');
 
-  const participants = participantsOf(room);
+  const everyone = participantsOf(room);
   void tick;
   const local = room?.localParticipant;
+  const rooms = roomsOf(state);
+  const panel = panelPick === 'rooms' && !state?.me?.moderator && !rooms.length ? null : panelPick; // أُغلقت الغرف ولوحتها مفتوحة عند الطالب
+  // المسرح والعدد: من معي في نفس الغرفة، ومن يكلم كل الغرف
+  const participants = rooms.length ? everyone.filter((p) => p.isLocal || reaches(state, p.identity, local.identity)) : everyone;
+  const myRoom = rooms.find((r) => r.id === roomIdOf(state, local?.identity));
   const sources = state?.me?.sources || [];
   const moderator = Boolean(state?.me?.moderator);
   const micOn = local?.isMicrophoneEnabled;
@@ -203,6 +210,7 @@ export default function LiveRoomPage() {
   const panels = [
     ['people', Users, 'المشاركون', moderator ? hands + waiting : 0],
     ['chat', MessageSquare, 'الدردشة', 0],
+    ...(moderator || rooms.length ? [['rooms', DoorOpen, 'الغرف', 0]] : []),
     ...(recitation ? [['quran', BookOpen, 'المصحف', 0], ['queue', ListOrdered, 'دور التسميع', state?.queue?.length || 0]] : []),
   ];
   const ref = state?.reference;
@@ -238,6 +246,7 @@ export default function LiveRoomPage() {
         <strong className={l.roomTitle}>{meeting.title}</strong>
         {meeting.startedAt && <Elapsed since={meeting.startedAt} />}
         <span className={l.count}><Users size={14} aria-hidden="true" />{ar(participants.length)}<span className={l.srOnly}> مشارك</span></span>
+        {rooms.length > 0 && <span className={l.roomPill}><DoorOpen size={14} aria-hidden="true" />{myRoom?.name || 'الرئيسية'}</span>}
         {state?.locked && <Badge tone="warning">مقفل</Badge>}
         {phase === 'reconnecting' && <Badge tone="warning"><WifiOff size={13} aria-hidden="true" /> إعادة الاتصال…</Badge>}
         {live.quality === 'poor' && phase === 'connected' && <Badge tone="warning">{screen.mobile ? 'اتصال ضعيف' : 'اتصالك ضعيف — جرّب توفير البيانات'}</Badge>}
@@ -260,7 +269,8 @@ export default function LiveRoomPage() {
             {panel === 'quran' && ref?.surah && !moderator && <button type="button" className={l.follow} onClick={() => setFollowKey((n) => n + 1)}>موضع المعلم</button>}
             <IconButton icon={X} label="إغلاق اللوحة" onClick={() => setPanel(null)} />
           </header>
-          {panel === 'people' && <ParticipantsPanel participants={participants} state={state} moderator={moderator} isHost={state.me.host} mod={mod} />}
+          {panel === 'people' && <ParticipantsPanel participants={everyone} state={state} moderator={moderator} isHost={state.me.host} mod={mod} />}
+          {panel === 'rooms' && <BreakoutPanel participants={everyone} state={state} moderator={moderator} mod={mod} me={local?.identity || me} />}
           {panel === 'chat' && <ChatPanel meetingId={meetingId} chat={live.chat} state={state} moderator={moderator} mod={mod} me={local?.identity || me} />}
           {panel === 'quran' && <QuranPanel key={followKey} state={state} moderator={moderator} mod={mod} />}
           {panel === 'queue' && <QueuePanel state={state} moderator={moderator} mod={mod} canRecord={canRecord} onRecord={() => setSheet('record')} />}
