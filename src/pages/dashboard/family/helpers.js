@@ -1,5 +1,5 @@
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
-import { surahName } from '../../../utils/quran.js';
+import { spansSurahs, surahName } from '../../../utils/quran.js';
 
 export const INSUFFICIENT = 'لا توجد بيانات كافية لهذه الفترة.';
 
@@ -9,6 +9,7 @@ export function portionWords(portion) {
   if (!portion?.surah) return null;
   const name = surahName(portion.surah);
   if (!portion.fromAyah) return `سورة ${name}`;
+  if (spansSurahs(portion)) return `من سورة ${name} إلى سورة ${surahName(portion.toSurah)}`;
   if (portion.fromAyah === portion.toAyah) return `الآية ${portion.fromAyah} من سورة ${name}`;
   return `سورة ${name} من الآية ${portion.fromAyah} إلى الآية ${portion.toAyah}`;
 }

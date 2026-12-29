@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BookOpen, Check, Plus, X } from 'lucide-react';
 import MushafViewer from '../../../components/quran/MushafViewer.jsx';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
 import PortionInput from '../../../components/edu/PortionInput.jsx';
 import MistakesStepper from '../../../components/edu/MistakesStepper.jsx';
-import { continuationOf, formatPortion, portionError, surahName } from '../../../utils/quran.js';
+import { cleanPortion as stripPortion, formatPortion, nextPortion, portionError, surahName } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, formatDay, addDays,
+  ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, formatDay, addDays,
   BAG_OPTIONS, BAG_TONES, DAILY_GRADE_POINTS, DAILY_MAX, FAJR_PLACE_LABELS, RATING_OPTIONS, RATING_TONES,
   centerTime, lateText, minutesLate, punctualityPoints,
 } from '../../../utils/education.js';
@@ -19,9 +19,8 @@ const GRADE_OPTIONS = GRADES.map((key) => [key, GRADE_LABELS[key]]);
 const CHECK_OPTIONS = [['done', 'أنجزه'], ['partial', 'جزئيًا'], ['not_done', 'لم ينجزه']];
 const CHECK_TONES = { done: 'success', partial: 'warning', not_done: 'danger' };
 
-const stripPortion = (p) => (p?.surah ? { surah: Number(p.surah), fromAyah: Number(p.fromAyah), toAyah: Number(p.toAyah || p.fromAyah) } : null);
-
-// الحالة الابتدائية للمحرر من السجل الحالي، مع الاقتراحات كقيمة جاهزة (لا تُحفظ إلا بتفعيل القسم)
+// الحالة الابتدائية للمحرر من السجل الحالي. المطلوب من المرة اللي فاتت بيظهر جاهز في تسميع النهارده،
+// ومش بيتحفظ غير لما المعلم يختار له تقييم.
 function initialDraft(row, attendance, defaultDueDay) {
   const record = row.record || {};
   const assigned = (type) => row.assignedHomework.find((item) => item.type === type);
@@ -29,13 +28,18 @@ function initialDraft(row, attendance, defaultDueDay) {
   const hwRev = assigned('review');
   const hwFar = assigned('far_review');
   const hwOther = assigned('other');
+  // أول مرة نسجل للطالب في الجلسة: نجهز له التسميع والمطلوب
+  const fresh = !record.memorization?.surah && !record.review?.surah && !record.farReview?.surah && !record.evaluation;
+  const ready = (key) => Boolean(fresh && row.suggestions[key]);
   return {
+    auto: { memorization: ready('memorization'), review: ready('review'), farReview: ready('farReview') },
+    hwAuto: { memorization: fresh && !hwMem, review: fresh && !hwRev },
     attendance: attendance || record.attendance || null,
-    memOn: Boolean(record.memorization?.surah),
+    memOn: Boolean(record.memorization?.surah) || ready('memorization'),
     memorization: record.memorization?.surah ? { ...record.memorization } : (row.suggestions.memorization ? { ...row.suggestions.memorization } : null),
-    revOn: Boolean(record.review?.surah),
+    revOn: Boolean(record.review?.surah) || ready('review'),
     review: record.review?.surah ? { ...record.review } : (row.suggestions.review ? { ...row.suggestions.review } : null),
-    farOn: Boolean(record.farReview?.surah),
+    farOn: Boolean(record.farReview?.surah) || ready('farReview'),
     farReview: record.farReview?.surah ? { ...record.farReview } : (row.suggestions.farReview ? { ...row.suggestions.farReview } : null),
     mistakeLog: (record.mistakeLog || []).map((item) => ({ ...item })),
     overallGrade: record.overallGrade || null,
@@ -100,23 +104,45 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const attended = ATTENDED.includes(draft.attendance);
   const maxDue = addDays(sessionDay, 60);
 
-  // اقتراح واجب الحفظ: ما بعد حفظ اليوم (أو ما بعد الاقتراح)
-  const suggestedNext = useMemo(
-    () => continuationOf(stripPortion(draft.memOn ? draft.memorization : null) || row.suggestions.memorization || row.lastMemorization),
-    [draft.memOn, draft.memorization, row.suggestions.memorization, row.lastMemorization],
-  );
-
-  const toggleHwMem = () => {
-    if (draft.hwMemOn) return set({ hwMemOn: false });
-    return set({ hwMemOn: true, hwMem: draft.hwMem || { portion: suggestedNext, description: '', dueDay: defaultDueDay } });
+  // المطلوب القادم: الجديد يكمل بعد تسميع النهارده، والصغرى هي جديد النهارده
+  const todayMem = attended && draft.memOn && draft.memorization?.grade ? stripPortion(draft.memorization) : null;
+  const suggestedNext = todayMem
+    ? (draft.memorization.grade === 'repeat' ? todayMem : nextPortion(todayMem, row.lastMemorization))
+    : row.suggestions.memorization;
+  const suggestedRev = todayMem || row.suggestions.review;
+  const autoHw = (auto, portion) => (auto && attended && portion ? { portion, description: '', dueDay: defaultDueDay } : null);
+  const autoMem = autoHw(draft.hwAuto?.memorization, suggestedNext);
+  const autoRev = autoHw(draft.hwAuto?.review, suggestedRev);
+  const plan = {
+    hwMemOn: draft.hwAuto?.memorization ? Boolean(autoMem) : draft.hwMemOn,
+    hwMem: draft.hwAuto?.memorization ? autoMem : draft.hwMem,
+    hwRevOn: draft.hwAuto?.review ? Boolean(autoRev) : draft.hwRevOn,
+    hwRev: draft.hwAuto?.review ? autoRev : draft.hwRev,
+    hwFarOn: draft.hwFarOn, hwFar: draft.hwFar, hwOtherOn: draft.hwOtherOn, hwOther: draft.hwOther,
+  };
+  const HW_KINDS = { hwMemOn: 'memorization', hwMem: 'memorization', hwRevOn: 'review', hwRev: 'review' };
+  // أي تعديل في المطلوب يوقف الحساب التلقائي له
+  const setHw = (key, value) => {
+    const kind = HW_KINDS[key];
+    if (!kind) return set({ [key]: value });
+    const [onKey, valueKey] = kind === 'memorization' ? ['hwMemOn', 'hwMem'] : ['hwRevOn', 'hwRev'];
+    return set({ [onKey]: plan[onKey], [valueKey]: plan[valueKey], [key]: value, hwAuto: { ...draft.hwAuto, [kind]: false } });
+  };
+  const toggleHw = (type, onKey, valueKey) => {
+    if (plan[onKey]) return setHw(onKey, false);
+    const portion = type === 'memorization' ? suggestedNext : type === 'review' ? suggestedRev : null;
+    const value = plan[valueKey] || { portion: portion || null, description: '', dueDay: defaultDueDay };
+    const kind = HW_KINDS[onKey];
+    return set({ [onKey]: true, [valueKey]: value, ...(kind ? { hwAuto: { ...draft.hwAuto, [kind]: false } } : {}) });
   };
 
   const buildBody = () => {
     if (!draft.attendance) throw new Error('اختر حالة حضور الطالب أولًا.');
     const record = row.record || {};
     const body = { attendance: draft.attendance };
-    const portion = (on, value, existing, label) => {
-      if (on && attended) {
+    const portion = (key, on, value, existing, label) => {
+      // قسم اتجهز تلقائي ومحدش قيّمه = الطالب ما سمّعوش
+      if (on && attended && !(draft.auto?.[key] && !value?.grade)) {
         if (!value?.surah) throw new Error(`اختر سورة ${label}.`);
         const message = portionError(value, label);
         if (message) throw new Error(message);
@@ -124,9 +150,9 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       }
       return existing?.surah ? null : undefined;
     };
-    body.memorization = portion(draft.memOn, draft.memorization, record.memorization, 'الحفظ الجديد');
-    body.review = portion(draft.revOn, draft.review, record.review, 'المراجعة القريبة');
-    body.farReview = portion(draft.farOn, draft.farReview, record.farReview, 'المراجعة البعيدة');
+    body.memorization = portion('memorization', draft.memOn, draft.memorization, record.memorization, 'الحفظ الجديد');
+    body.review = portion('review', draft.revOn, draft.review, record.review, 'المراجعة القريبة');
+    body.farReview = portion('farReview', draft.farOn, draft.farReview, record.farReview, 'المراجعة البعيدة');
     const mistakes = attended ? draft.mistakeLog : [];
     body.mistakeLog = mistakes.length ? mistakes : (record.mistakeLog?.length ? null : undefined);
     body.overallGrade = draft.overallGrade ?? (record.overallGrade ? null : undefined);
@@ -149,33 +175,42 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     }
 
     const homework = [];
-    if (draft.hwMemOn) {
-      const message = draft.hwMem?.portion?.surah ? portionError(draft.hwMem.portion, 'واجب الحفظ') : null;
+    if (plan.hwMemOn) {
+      const message = plan.hwMem?.portion?.surah ? portionError(plan.hwMem.portion, 'واجب الحفظ') : null;
       if (message) throw new Error(message);
-      if (!draft.hwMem?.portion?.surah && !draft.hwMem?.description?.trim()) throw new Error('حدد مقطع واجب الحفظ.');
-      homework.push({ type: 'memorization', portion: stripPortion(draft.hwMem.portion), description: draft.hwMem.description?.trim() || undefined, dueDay: draft.hwMem.dueDay });
+      if (!plan.hwMem?.portion?.surah && !plan.hwMem?.description?.trim()) throw new Error('حدد مقطع واجب الحفظ.');
+      homework.push({ type: 'memorization', portion: stripPortion(plan.hwMem.portion), description: plan.hwMem.description?.trim() || undefined, dueDay: plan.hwMem.dueDay });
     }
-    if (draft.hwRevOn) {
-      const message = draft.hwRev?.portion?.surah ? portionError(draft.hwRev.portion, 'واجب المراجعة') : null;
+    if (plan.hwRevOn) {
+      const message = plan.hwRev?.portion?.surah ? portionError(plan.hwRev.portion, 'واجب المراجعة') : null;
       if (message) throw new Error(message);
-      if (!draft.hwRev?.portion?.surah && !draft.hwRev?.description?.trim()) throw new Error('حدد مقطع واجب المراجعة أو اكتب وصفه.');
-      homework.push({ type: 'review', portion: stripPortion(draft.hwRev.portion), description: draft.hwRev.description?.trim() || undefined, dueDay: draft.hwRev.dueDay });
+      if (!plan.hwRev?.portion?.surah && !plan.hwRev?.description?.trim()) throw new Error('حدد مقطع واجب المراجعة أو اكتب وصفه.');
+      homework.push({ type: 'review', portion: stripPortion(plan.hwRev.portion), description: plan.hwRev.description?.trim() || undefined, dueDay: plan.hwRev.dueDay });
     }
-    if (draft.hwFarOn) {
-      const message = draft.hwFar?.portion?.surah ? portionError(draft.hwFar.portion, 'واجب المراجعة الكبرى') : null;
+    if (plan.hwFarOn) {
+      const message = plan.hwFar?.portion?.surah ? portionError(plan.hwFar.portion, 'واجب المراجعة الكبرى') : null;
       if (message) throw new Error(message);
-      if (!draft.hwFar?.portion?.surah && !draft.hwFar?.description?.trim()) throw new Error('حدد مقطع المراجعة الكبرى أو اكتب وصفه.');
-      homework.push({ type: 'far_review', portion: stripPortion(draft.hwFar.portion), description: draft.hwFar.description?.trim() || undefined, dueDay: draft.hwFar.dueDay });
+      if (!plan.hwFar?.portion?.surah && !plan.hwFar?.description?.trim()) throw new Error('حدد مقطع المراجعة الكبرى أو اكتب وصفه.');
+      homework.push({ type: 'far_review', portion: stripPortion(plan.hwFar.portion), description: plan.hwFar.description?.trim() || undefined, dueDay: plan.hwFar.dueDay });
     }
-    if (draft.hwOtherOn) {
-      if (!draft.hwOther.description.trim()) throw new Error('اكتب وصف الواجب.');
-      homework.push({ type: 'other', description: draft.hwOther.description.trim(), dueDay: draft.hwOther.dueDay });
+    if (plan.hwOtherOn) {
+      if (!plan.hwOther.description.trim()) throw new Error('اكتب وصف الواجب.');
+      homework.push({ type: 'other', description: plan.hwOther.description.trim(), dueDay: plan.hwOther.dueDay });
     }
     body.homework = homework;
 
+    // تقييم المقطع المطلوب = متابعة الواجب (لو المعلم ما حددهاش بنفسه)
+    const statusFromGrade = { excellent: 'done', very_good: 'done', good: 'done', weak: 'partial', repeat: 'not_done' };
+    const graded = { memorization: body.memorization, review: body.review, far_review: body.farReview };
+    const newest = {};
+    row.homeworkToCheck.filter((item) => item.status === 'pending' && item.portion?.surah).forEach((item) => { newest[item.type] = item._id; });
     const checks = row.homeworkToCheck
-      .filter((item) => draft.checks[item._id] !== item.status)
-      .map((item) => ({ id: item._id, status: draft.checks[item._id] || 'pending' }));
+      .map((item) => {
+        const auto = newest[item.type] === item._id && draft.checks[item._id] === 'pending' ? statusFromGrade[graded[item.type]?.grade] : null;
+        return { id: item._id, before: item.status, status: auto || draft.checks[item._id] || 'pending' };
+      })
+      .filter((item) => item.status !== item.before)
+      .map(({ id, status }) => ({ id, status }));
     if (checks.length) body.homeworkChecks = checks;
     return body;
   };
@@ -232,17 +267,22 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     </div>
   );
 
+  const openQuran = (key) => { setFocusPart(key); setQuranOpen(true); };
   const portionSection = (key, label, onKey, hint) => (
     <section className={edu.section}>
       <div className={edu.sectionHead}>
-        <span>{label}</span>
+        <span>
+          {label}{' '}
+          <button type="button" className={s.toggleLink} aria-label={`افتح المصحف على ${label}`} onClick={() => openQuran(key)}><BookOpen size={17} aria-hidden="true" />المصحف</button>
+        </span>
         <button type="button" className={s.toggleLink} aria-pressed={draft[onKey]} onClick={() => set({ [onKey]: !draft[onKey] })}>
           {draft[onKey] ? <><X size={15} aria-hidden="true" />إلغاء</> : <><Plus size={15} aria-hidden="true" />سمّع {label}</>}
         </button>
       </div>
       {draft[onKey] ? (
         <>
-          <PortionInput label={label} value={draft[key]} onChange={(value) => set({ [key]: value ? { ...draft[key], ...value } : null })} />
+          <PortionInput label={label} value={draft[key]} allowSpan={key === 'farReview'}
+            onChange={(value) => set({ [key]: value ? { ...draft[key], ...value } : null, auto: { ...draft.auto, [key]: false } })} />
           <div className={edu.fieldLabel}>
             التقييم
             <ChoiceGroup label={`تقييم ${label}`} options={GRADE_OPTIONS} tones={GRADE_TONES} value={draft[key]?.grade ?? null}
@@ -321,26 +361,26 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     <div className={edu.section}>
       <div className={edu.sectionHead}>
         <span>المطلوب: {HOMEWORK_TYPES[type]}</span>
-        <button type="button" className={s.toggleLink} aria-pressed={draft[onKey]}
-          onClick={type === 'memorization' ? toggleHwMem : () => set({ [onKey]: !draft[onKey] })}>
-          {draft[onKey] ? <><X size={15} aria-hidden="true" />إلغاء</> : <><Plus size={15} aria-hidden="true" />إضافة</>}
+        <button type="button" className={s.toggleLink} aria-pressed={plan[onKey]} onClick={() => toggleHw(type, onKey, valueKey)}>
+          {plan[onKey] ? <><X size={15} aria-hidden="true" />إلغاء</> : <><Plus size={15} aria-hidden="true" />إضافة</>}
         </button>
       </div>
-      {draft[onKey] && (
+      {plan[onKey] && (
         <>
-          {withPortion && (
-            <PortionInput label={`المطلوب: ${HOMEWORK_TYPES[type]}`} value={draft[valueKey]?.portion}
-              onChange={(portion) => set({ [valueKey]: { ...draft[valueKey], portion } })} />
+          {withPortion ? (
+            <PortionInput label={`المطلوب: ${HOMEWORK_TYPES[type]}`} value={plan[valueKey]?.portion} allowSpan={type === 'far_review'}
+              onChange={(portion) => setHw(valueKey, { ...plan[valueKey], portion })} />
+          ) : (
+            <label className={edu.fieldLabel}>
+              وصف الواجب
+              <input className={edu.input} value={plan[valueKey]?.description ?? ''} maxLength={300}
+                onChange={(event) => setHw(valueKey, { ...plan[valueKey], description: event.target.value })} />
+            </label>
           )}
           <label className={edu.fieldLabel}>
-            {withPortion ? 'توضيح (اختياري)' : 'وصف الواجب'}
-            <input className={edu.input} value={draft[valueKey]?.description ?? ''} maxLength={300}
-              onChange={(event) => set({ [valueKey]: { ...draft[valueKey], description: event.target.value } })} />
-          </label>
-          <label className={edu.fieldLabel}>
             موعد التسميع
-            <input className={edu.input} type="date" min={sessionDay} max={maxDue} value={draft[valueKey]?.dueDay ?? defaultDueDay}
-              onChange={(event) => set({ [valueKey]: { ...draft[valueKey], dueDay: event.target.value } })} />
+            <input className={edu.input} type="date" min={sessionDay} max={maxDue} value={plan[valueKey]?.dueDay ?? defaultDueDay}
+              onChange={(event) => setHw(valueKey, { ...plan[valueKey], dueDay: event.target.value })} />
           </label>
         </>
       )}
@@ -352,7 +392,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       {restored && dirty && <p className={edu.inlineHint} role="status">تم استرجاع مسودة غير محفوظة لهذا الطالب.</p>}
       <div className={edu.fieldLabel}>
         الحضور
-        <ChoiceGroup label={`حضور ${row.student.fullName}`} options={ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES} value={draft.attendance}
+        <ChoiceGroup label={`حضور ${row.student.fullName}`} options={TEACHER_ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES} value={teacherAttendance(draft.attendance)}
           onChange={(value) => set({ attendance: value })} compact />
       </div>
 

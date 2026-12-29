@@ -14,9 +14,9 @@ import {
   assignBulkHomework, getSession, recordArrival, saveAttendance, saveStudentRecord, updateSession,
 } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
-import { portionError } from '../../../utils/quran.js';
+import { cleanPortion, portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
@@ -317,7 +317,7 @@ export default function SessionPage() {
             <Users size={16} aria-hidden="true" />الباقي حاضر
           </button>
         )}>
-          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />وقت الوصول يتسجل لحظة تسجيل الطالب حاضر. لو سجّلت متأخر، اضغط على الوقت جنب اسمه وعدّله. اللي يوصل لحد 5 دقايق بعد الميعاد يدخل «أول الحاضرين».</p>}
+          {liveArrival && <p className={s.arrivalHint}><Clock size={15} aria-hidden="true" />وقت الوصول يتسجل لحظة تسجيل الطالب حاضر. لو سجّلت متأخر، اضغط على الوقت جنب اسمه وعدّله. اللي يوصل لحد 5 دقايق بعد الميعاد يدخل «أول الحاضرين»، ومن نصف ساعة يتحسب متأخر. ولي الأمر بيوصله إشعار أول ما تسجل ابنه.</p>}
           {current.length ? (
             <div>
               {current.map((row) => (
@@ -325,6 +325,8 @@ export default function SessionPage() {
                   <span className={s.attName}>
                     <strong>{row.student.fullName}</strong>
                     {!row.student.inHalaqa && <small>انتقل من الحلقة</small>}
+                    {effective[row.student._id] === 'late' && <Badge tone="warning">متأخر</Badge>}
+                    {row.parentNotified && <small>✓ وصل إشعار لولي الأمر</small>}
                     {arrivalEdit?.id === row.student._id ? (
                       <span className={s.arrivedEdit}>
                         <input type="time" aria-label={`وقت وصول ${row.student.fullName}`} value={arrivalEdit.value}
@@ -347,8 +349,8 @@ export default function SessionPage() {
                       </button>
                     )}
                   </span>
-                  <ChoiceGroup label={`حضور ${row.student.fullName}`} options={ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES}
-                    value={effective[row.student._id] ?? null} disabled={!canEdit} compact
+                  <ChoiceGroup label={`حضور ${row.student.fullName}`} options={TEACHER_ATTENDANCE_OPTIONS} tones={ATTENDANCE_TONES}
+                    value={teacherAttendance(effective[row.student._id])} disabled={!canEdit} compact
                     onChange={(value) => { pinAttendance(); setAttendance({ ...attendance, [row.student._id]: value }); setAttState({ status: 'idle', message: '' }); }} />
                 </div>
               ))}
@@ -381,7 +383,7 @@ export default function SessionPage() {
           title="التسميع والتقييم"
           action={canEdit && attendedRows.length > 0 && (
             <button type="button" className={admin.secondaryButton} onClick={() => setBulkOpen(true)}>
-              <ClipboardList size={16} aria-hidden="true" />واجب موحد
+              <ClipboardList size={16} aria-hidden="true" />واجب للحلقة كلها
             </button>
           )}
         >
@@ -473,7 +475,7 @@ export default function SessionPage() {
         <BulkHomeworkDialog
           session={session}
           defaultDueDay={defaultDueDay}
-          count={attendedRows.length}
+          studentIds={current.filter((row) => row.student.inHalaqa).map((row) => row.student._id)}
           onClose={() => setBulkOpen(false)}
           onDone={(message) => { setBulkOpen(false); setFlash(message); reload(); }}
         />
@@ -540,8 +542,8 @@ function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, with
 }
 
 // واجب واحد لكل الحاضرين (يقلل التكرار في الحلقات الجماعية)
-function BulkHomeworkDialog({ session, defaultDueDay, count, onClose, onDone }) {
-  const [type, setType] = useState('memorization');
+function BulkHomeworkDialog({ session, defaultDueDay, studentIds, onClose, onDone }) {
+  const [type, setType] = useState('other');
   const [portion, setPortion] = useState(null);
   const [description, setDescription] = useState('');
   const [dueDay, setDueDay] = useState(defaultDueDay);
@@ -554,10 +556,11 @@ function BulkHomeworkDialog({ session, defaultDueDay, count, onClose, onDone }) 
     try {
       setState({ saving: true, error: '' });
       const result = await assignBulkHomework(session._id, {
+        students: studentIds,
         homework: {
           type,
-          portion: portion?.surah ? { surah: Number(portion.surah), fromAyah: Number(portion.fromAyah), toAyah: Number(portion.toAyah || portion.fromAyah) } : undefined,
-          description: description.trim() || undefined,
+          portion: cleanPortion(portion) || undefined,
+          description: type === 'other' ? description.trim() || undefined : undefined,
           dueDay,
         },
       });
@@ -568,15 +571,17 @@ function BulkHomeworkDialog({ session, defaultDueDay, count, onClose, onDone }) 
   };
 
   return (
-    <Modal title="واجب موحد للحاضرين" onClose={onClose}>
+    <Modal title="واجب للحلقة كلها" onClose={onClose}>
       <div className={s.page}>
-        <p className={s.muted}>سيُسند نفس الواجب لـ {count} طالب حاضر. لو للطالب واجب من نفس النوع في هذه الجلسة سيُستبدل.</p>
+        <p className={s.muted}>سيُسند نفس الواجب لكل طلاب الحلقة ({studentIds.length}). لو للطالب واجب من نفس النوع في هذه الجلسة سيُستبدل.</p>
         <ChoiceGroup label="نوع الواجب" options={Object.entries(HOMEWORK_TYPES)} value={type} onChange={setType} />
-        {type !== 'other' && <PortionInput label="مقطع الواجب" value={portion} onChange={setPortion} />}
-        <label className={edu.fieldLabel}>
-          {type === 'other' ? 'وصف الواجب' : 'توضيح (اختياري)'}
-          <input className={edu.input} value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} />
-        </label>
+        {type !== 'other' && <PortionInput label="مقطع الواجب" value={portion} onChange={setPortion} allowSpan={type === 'far_review'} />}
+        {type === 'other' && (
+          <label className={edu.fieldLabel}>
+            وصف الواجب
+            <input className={edu.input} value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} />
+          </label>
+        )}
         <label className={edu.fieldLabel}>
           موعد التسميع
           <input className={edu.input} type="date" min={session.day} max={addDays(session.day, 60)} value={dueDay} onChange={(event) => setDueDay(event.target.value)} />
