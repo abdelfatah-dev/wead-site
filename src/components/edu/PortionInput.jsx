@@ -7,7 +7,30 @@ const toNumber = (value) => (value === '' ? '' : Number(value));
 const surahOptions = SURAHS.map(([name], index) => <option key={name} value={index + 1}>{index + 1}. {name}</option>);
 
 // اختيار مقطع: السورة كاملة تلقائيًا، وتحديد الآيات اختياري. allowSpan: من سورة لسورة (المراجعة البعيدة)
-export default function PortionInput({ value, onChange, disabled = false, label = 'المقطع', allowSpan = false }) {
+export default function PortionInput({ value, onChange, disabled = false, label = 'المقطع', allowSpan = false, allowMore = false }) {
+  const extra = value?.extra || [];
+  if (!allowMore) return <RangeInput value={value} onChange={onChange} disabled={disabled} label={label} allowSpan={allowSpan} />;
+  // المقاطع المتفرقة: كل مقطع إضافي زي اللي فوقه
+  const setExtra = (list) => onChange({ ...value, extra: list });
+  return (
+    <>
+      <RangeInput value={value} disabled={disabled} label={label} allowSpan={allowSpan}
+        onChange={(next) => onChange(next ? { ...next, extra } : null)} />
+      {extra.map((item, index) => (
+        <div key={index} className={styles.extraRange}>
+          <RangeInput value={item} disabled={disabled} label={`${label} (مقطع ${index + 2})`} allowSpan={allowSpan}
+            onChange={(next) => setExtra(extra.map((old, i) => (i === index ? next || { surah: '' } : old)))} />
+          <button type="button" className={styles.rangeToggle} onClick={() => setExtra(extra.filter((_, i) => i !== index))}>حذف المقطع</button>
+        </div>
+      ))}
+      {value?.surah && !disabled && extra.length < 10 && (
+        <button type="button" className={styles.rangeToggle} onClick={() => setExtra([...extra, { surah: '' }])}>+ إضافة سورة أو نطاق</button>
+      )}
+    </>
+  );
+}
+
+function RangeInput({ value, onChange, disabled, label, allowSpan }) {
   const id = useId();
   const portion = value || { surah: '', fromAyah: '', toAyah: '' };
   const max = ayahCount(Number(portion.surah)) || 286;

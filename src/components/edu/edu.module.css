@@ -120,3 +120,4 @@ button.item { width: 100%; font: inherit; cursor: pointer; }
 @container dashboard (max-width: 340px) { .stats { grid-template-columns: 1fr; } }
 
 .rangeToggle { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: var(--color-teal); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.extraRange { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(127, 127, 127, 0.35); }
