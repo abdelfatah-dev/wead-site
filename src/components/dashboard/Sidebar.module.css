@@ -28,7 +28,13 @@
 .home:focus-visible { outline: 2px solid var(--color-yellow); outline-offset: 3px; }
 /* خلفية بيضاء: الشعار بألوانه الأصلية داكن على لون القائمة. التكبير يعوض الفراغ حول الرسم داخل الملف */
 .logo { flex: none; width: 48px; height: 48px; border-radius: 12px; background: #fff; overflow: hidden; }
-.logo img { display: block; width: 100%; height: 100%; transform: scale(1.75); }
+.logoFull { display: block; width: 100%; height: 100%; transform: scale(1.75); }
+.logoWord { display: none; width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 900px) {
+  .logo { width: 84px; padding: 6px 8px; box-sizing: border-box; }
+  .logoFull { display: none; }
+  .logoWord { display: block; }
+}
 .brandText strong { display: block; font-size: 17px; font-weight: 700; }
 .brandText small { font-size: 11.5px; color: var(--color-yellow); }
 

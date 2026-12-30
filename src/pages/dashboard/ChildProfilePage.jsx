@@ -5,6 +5,7 @@ import { useSelectedChild } from '../../context/ChildContext.jsx';
 import { formatAge } from '../../utils/format.js';
 import Card from '../../components/dashboard/Card.jsx';
 import Avatar from '../../components/dashboard/Avatar.jsx';
+import ChildPhoto from '../../components/dashboard/children/ChildPhoto.jsx';
 import EmptyState from '../../components/dashboard/EmptyState.jsx';
 import LoadState from '../../components/dashboard/LoadState.jsx';
 import SubscriptionBadge from '../../components/dashboard/SubscriptionBadge.jsx';
@@ -84,7 +85,7 @@ export default function ChildProfilePage() {
       <KidTabs kids={kids} selectedId={child.id} onSelect={switchChild} />
 
       <section className={s.hero}>
-        <Avatar name={child.name} size={56} />
+        <ChildPhoto key={child.id} childId={child.id} name={child.name} fallback={<Avatar name={child.name} size={56} />} />
         <div className={s.heroText}>
           <h2>{child.name}</h2>
           <p>{child.circle} · المعلم: {child.teacher}</p>
