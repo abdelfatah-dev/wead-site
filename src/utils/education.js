@@ -11,6 +11,9 @@ export const ATTENDANCE_OPTIONS = [
   ['absent', 'غائب'],
   ['excused', 'بعذر'],
 ];
+// المعلم ما بيختارش «متأخر»: الخادم بيحدده من وقت الوصول (نصف ساعة فأكثر)
+export const TEACHER_ATTENDANCE_OPTIONS = ATTENDANCE_OPTIONS.filter(([key]) => key !== 'late');
+export const teacherAttendance = (value) => (value === 'late' ? 'present' : value ?? null);
 export const ATTENDANCE_TONES = { present: 'success', late: 'warning', absent: 'danger', excused: 'neutral' };
 export const ATTENDED = ['present', 'late'];
 

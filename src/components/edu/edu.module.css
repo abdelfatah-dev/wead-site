@@ -118,3 +118,5 @@ button.item { width: 100%; font: inherit; cursor: pointer; }
   .item { align-items: flex-start; flex-wrap: wrap; }
 }
 @container dashboard (max-width: 340px) { .stats { grid-template-columns: 1fr; } }
+
+.rangeToggle { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: var(--color-teal); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }

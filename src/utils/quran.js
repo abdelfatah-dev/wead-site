@@ -124,10 +124,45 @@ export function formatPortion(portion) {
   if (!portion?.surah) return null;
   const name = surahName(portion.surah);
   if (!portion.fromAyah) return name;
+  if (spansSurahs(portion)) return `من سورة ${name} إلى سورة ${surahName(portion.toSurah)}`;
   return portion.fromAyah === portion.toAyah ? `${name} آية ${portion.fromAyah}` : `${name} من ${portion.fromAyah} إلى ${portion.toAyah}`;
 }
 
-export const portionAyahs = (portion) => (portion?.surah && portion.fromAyah && portion.toAyah ? portion.toAyah - portion.fromAyah + 1 : 0);
+export const spansSurahs = (portion) => Boolean(portion?.toSurah && Number(portion.toSurah) > Number(portion.surah));
+
+export const wholeSurah = (surah) => ({ surah, fromAyah: 1, toAyah: ayahCount(surah) });
+export const isWholeSurah = (portion) => Boolean(portion?.surah) && !spansSurahs(portion)
+  && Number(portion.fromAyah) === 1 && Number(portion.toAyah) === ayahCount(Number(portion.surah));
+
+// الشكل المرسل للخادم (أرقام فقط)
+export function cleanPortion(portion) {
+  if (!portion?.surah) return null;
+  return {
+    surah: Number(portion.surah), fromAyah: Number(portion.fromAyah), toAyah: Number(portion.toAyah || portion.fromAyah),
+    ...(spansSurahs(portion) ? { toSurah: Number(portion.toSurah) } : {}),
+  };
+}
+
+export const portionAyahs = (portion) => {
+  if (!portion?.surah || !portion.fromAyah || !portion.toAyah) return 0;
+  if (!spansSurahs(portion)) return portion.toAyah - portion.fromAyah + 1;
+  let total = ayahCount(portion.surah) - portion.fromAyah + 1 + portion.toAyah;
+  for (let s = portion.surah + 1; s < portion.toSurah; s += 1) total += ayahCount(s);
+  return total;
+};
+
+// «المطلوب الجديد» بعد تسميع النهارده: يكمل السورة، ولو خلصت يروح للسورة اللي بعدها في ترتيب حفظ الطالب.
+// الأغلب بيحفظوا من الناس لفوق، إلا لو آخر حفظ قبله كان سورة رقمها أصغر.
+export function nextPortion(portion, previous) {
+  const same = continuationOf(portion);
+  if (same || !portion?.surah) return same;
+  const surah = Number(portion.surah);
+  const forward = previous?.surah && Number(previous.surah) < surah;
+  const next = forward ? surah + 1 : surah - 1;
+  if (!ayahCount(next)) return null;
+  if (isWholeSurah(portion)) return wholeSurah(next);
+  return { surah: next, fromAyah: 1, toAyah: Math.min(ayahCount(next), portion.toAyah - portion.fromAyah + 1) };
+}
 
 // المقطع التالي بعد مقطع (داخل نفس السورة) بنفس الطول
 export function continuationOf(portion) {
@@ -143,6 +178,7 @@ export function portionError(portion, label = 'المقطع') {
   if (!portion?.surah) return null;
   const max = ayahCount(Number(portion.surah));
   const from = Number(portion.fromAyah);
+  if (spansSurahs(portion)) return null;
   const to = portion.toAyah === '' || portion.toAyah === undefined ? from : Number(portion.toAyah);
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > max || from > to) {
     return `آيات ${label} غير صحيحة (السورة ${max} آية)`;
