@@ -2,8 +2,10 @@
 // الولاد: فارس الحلقة / فارس الشهر / أوائل الحاضرين (بالصور). البنات: نجمة الحلقة / نجمة الشهر / أوائل الحاضرات (من غير صور).
 // قاعدة ثابتة: لوجو واعد يظهر دايمًا بألوانه الأصلية (على الغامق فوق قاعدة فاتحة).
 
+import { starReportHeight, waedDesigns } from './waedDesigns.js';
+
 // الأصول (اللوجو كـdata URL) بتتحط قبل الرسم من render.js
-const ASSETS = { logo: '' };
+const ASSETS = { logo: '', word: '' };
 export function setAssets(next) { Object.assign(ASSETS, next); }
 
 
@@ -890,7 +892,24 @@ const khatmData = (m) => ({ name: one(m).name, halaqa: m.halaqa, img: one(m).img
 const reportData = (m) => ({ halaqa: m.halaqa, date: m.date, teacher: m.teacher, present: m.present ?? 0, recorded: m.recorded ?? 0, rows: m.rows || [], heroes: m.heroes || [], girls: m.girls });
 const gMonthData = (m) => ({ names: m.people.slice(0, 1).map((x) => x.name), halaqa: m.halaqa, month: m.month, stats: m.stats || [] });
 
+// «المحراب» و«الغرس»: نفس التصميم للأولاد والبنات (البنات من غير صور لأن roomModel ما بيبعتش صورهم)
+const tall = () => 1440;
+const named = (title, fn) => (p, d) => fn(p, { ...d, title }, ASSETS);
+const listData = (girls) => (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people, girls });
+const waed = [
+  ['first_attendees', 'first', 'أول الحاضرين', waedDesigns.starFirst, waedDesigns.gharsFirst, false],
+  ['first_attendees_girls', 'gfirst', 'أوائل الحاضرات', waedDesigns.starFirst, waedDesigns.gharsFirst, true],
+  ['halaqa_knight', 'knight', 'فارس الحلقة', waedDesigns.starKnight, waedDesigns.gharsKnight, false],
+  ['halaqa_star', 'star', 'نجمة الحلقة', waedDesigns.starKnight, waedDesigns.gharsKnight, true],
+].flatMap(([kind, prefix, title, star, ghars, girls]) => [
+  { id: `${prefix}-star`, kind, label: 'المحراب', fn: named(title, star), data: listData(girls), height: tall },
+  { id: `${prefix}-ghars`, kind, label: 'الغرس', fn: named(title, ghars), data: listData(girls), height: tall },
+]);
+
+// أول تصميم لكل نوع هو اللي بيترسم لوحده في الغرفة
 export const DESIGNS = [
+  ...waed,
+  { id: 'report-star', kind: 'session_report', label: 'المحراب', fn: (p, d) => waedDesigns.starReport(p, d, ASSETS), data: reportData, height: (m) => starReportHeight(reportData(m)) },
   { id: 'knight-classic', kind: 'halaqa_knight', label: 'كلاسيكي واعد', fn: knight.classic, data: knightData },
   { id: 'knight-teal', kind: 'halaqa_knight', label: 'تركواز ودهبي', fn: knight.teal, data: knightData },
   { id: 'knight-night', kind: 'halaqa_knight', label: 'ليلي بالهلال', fn: knight.night, data: knightData },

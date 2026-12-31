@@ -17,7 +17,9 @@ export default function AutoCard({ mode, data, item = null, student = null, chil
   const [open, setOpen] = useState(false);
   const photos = useCardPhotos(visible ? roomPhotoTargets(mode, data, item) : []);
   const kind = roomKind(mode, data, item);
-  const designId = designsFor(kind)[0]?.id;
+  // التصميم اللي المعلم اختاره وقت الإرسال، وإلا أول تصميم
+  const choices = designsFor(kind);
+  const designId = (choices.find((d) => d.id === data.design) || choices[0])?.id;
   const model = useMemo(() => roomModel(mode, data, { photos: photos || {}, student, item }), [mode, data, photos, student, item]);
   const title = roomTitle(mode, data, item);
 

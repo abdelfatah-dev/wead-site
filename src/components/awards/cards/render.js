@@ -1,11 +1,12 @@
 // تحويل تصميم الكارت (SVG) لصورة PNG 1080×1080.
 // الصورة الناتجة لازم تكون مستقلة: الخطوط والصور (اللوجو وصور الطلاب) بتتضمّن جواها كـdata URLs.
 import logoUrl from '../../../assets/logo.png';
+import wordUrl from '../../../assets/logo-word.png';
 import { fetchStudentPhotoBlob } from '../../../services/api.js';
 import { buildSvg, setAssets } from './designs.js';
 
 export const CARD_SIZE = 1080;
-const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@600;700;800;900&family=El+Messiri:wght@600;700&display=swap';
+const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@600;700;800;900&family=El+Messiri:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=swap';
 
 const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -97,9 +98,15 @@ export function fileToSquareDataUrl(blob) {
 }
 
 // SVG كامل جاهز للعرض أو التحويل
+let wordPromise = null;
+const loadWord = () => {
+  wordPromise ||= fetch(wordUrl).then((res) => res.blob()).then(blobToDataUrl).catch(() => '');
+  return wordPromise;
+};
+
 export async function cardSvg(designId, model) {
-  const [logo, fontCss] = await Promise.all([loadLogo(), loadFontCss()]);
-  setAssets({ logo });
+  const [logo, word, fontCss] = await Promise.all([loadLogo(), loadWord(), loadFontCss()]);
+  setAssets({ logo, word });
   return buildSvg(designId, model, fontCss);
 }
 
