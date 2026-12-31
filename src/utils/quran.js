@@ -190,14 +190,17 @@ const juzRange = (index) => {
 const sameRange = (a, b) => Number(a.surah) === b.surah && Number(a.fromAyah) === b.fromAyah
   && Number(a.toSurah || a.surah) === (b.toSurah || b.surah) && Number(a.toAyah) === b.toAyah;
 
-// المقاطع المتفرقة ما يتخمنش لها تالي. الاتجاه من المراجعة اللي قبلها (نازل لو كانت سورتها أكبر)
+// المقاطع المتفرقة ما يتخمنش لها تالي. الاتجاه من المراجعة اللي قبلها (نازل لو كانت بدايتها بعد دي)
 export function nextFarPortion(portion, previous) {
   if (!portion?.surah || portion.extra?.length) return null;
-  const down = Boolean(previous?.surah && Number(previous.surah) > Number(portion.surah));
+  const place = (item) => Number(item.surah) * 1000 + Number(item.fromAyah);
+  const down = Boolean(previous?.surah && place(previous) > place(portion));
   const juz = JUZ_STARTS.findIndex((_, index) => sameRange(portion, juzRange(index)));
   if (juz >= 0) {
     const next = down ? juz - 1 : juz + 1;
-    return juzRange(next >= 0 && next < JUZ_STARTS.length ? next : juz - 1);
+    // آخر المصحف أو أوله: الاتجاه بيتعكس
+    if (next < 0) return juzRange(1);
+    return juzRange(next < JUZ_STARTS.length ? next : juz - 1);
   }
   const first = Number(portion.surah);
   const last = Number(portion.toSurah || portion.surah);
