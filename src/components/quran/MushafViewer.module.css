@@ -114,7 +114,7 @@
 
 .text {
   margin: 0;
-  font-family: 'Amiri Quran', 'Amiri', 'Traditional Arabic', serif;
+  font-family: var(--font-quran);
   font-size: calc(24px * var(--quran-scale));
   line-height: 2.25;
   text-align: justify;

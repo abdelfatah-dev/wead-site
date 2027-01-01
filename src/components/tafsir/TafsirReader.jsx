@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Copy, Minus, Plus, RefreshCw } from 'lucide-
 import { Btn, IconButton } from '../ui/Controls.jsx';
 import { useDialogs } from '../dashboard/DialogProvider.jsx';
 import { PAGE_COUNT, ayahCount, pageOf, pageUrl, surahName } from '../quran/quranIndex.js';
+import { sections, termOf } from './format.js';
 import { BOOKS, bookOf, loadTafsir, rangeOf } from './tafsir.js';
 import s from './TafsirReader.module.css';
 
@@ -41,15 +42,30 @@ function firstPart(paragraphs) {
 // الكلام المقتبس من القرآن مميز، وأرقام الحواشي مرفوعة
 const TOKENS = /(﴿[^﴾]*﴾|\{[^}]*\}|«[^»]*»|\[\[\d+\]\])/;
 const isQuote = (part, bookId) => part.startsWith('﴿') || (part.startsWith('{') && bookId === 'saadi') || (part.startsWith('«') && bookId === 'jalalayn');
-function Paragraph({ text, bookId }) {
+function Rich({ text, bookId }) {
+  return text.split(TOKENS).map((part, i) => {
+    const note = /^\[\[(\d+)\]\]$/.exec(part);
+    if (note) return <sup key={i}>{ar(note[1])}</sup>;
+    const verse = /^\{(\d+)\}$/.exec(part); // رقم الآية داخل تفسير مجموعة آيات
+    if (verse) return <b key={i} className={s.number}>{ar(verse[1])}</b>;
+    return isQuote(part, bookId) ? <span key={i} className={s.quote}>{part}</span> : part;
+  });
+}
+// كل «قوله تعالى ﴿…﴾» عنوان وتحته شرحه
+function Prose({ paragraphs, bookId }) {
+  return paragraphs.flatMap((p, i) => sections(p).map((part, k) => (
+    <section key={`${i}:${k}`}>
+      {part.quote && <h3 className={s.saying}><small>{part.lead}</small><b>{part.quote}</b></h3>}
+      {part.text.map((t, n) => <p key={n}><Rich text={t} bookId={bookId} /></p>)}
+    </section>
+  )));
+}
+// «معاني الكلمات»: الكلمة وتحتها معناها
+function Terms({ paragraphs, bookId }) {
   return (
-    <p>
-      {text.split(TOKENS).map((part, i) => {
-        const note = /^\[\[(\d+)\]\]$/.exec(part);
-        if (note) return <sup key={i}>{ar(note[1])}</sup>;
-        return isQuote(part, bookId) ? <span key={i} className={s.quote}>{part}</span> : part;
-      })}
-    </p>
+    <dl className={s.terms}>
+      {paragraphs.map((p, i) => { const item = termOf(p) || { text: p }; return <div key={i}>{item.term && <dt lang="ar">{item.term}</dt>}<dd><Rich text={item.text} bookId={bookId} /></dd></div>; })}
+    </dl>
   );
 }
 
@@ -137,7 +153,7 @@ export default function TafsirReader({ surah, ayah, onChange, initialBook, onBoo
           </div>
         )}
         {data && !all.length && <p className={s.message}>{(!data.missing && book.empty) || 'تفسير هذه الآية غير متاح في هذا الكتاب. اختر كتابًا آخر.'}</p>}
-        {all.slice(0, shown).map((p, i) => <Paragraph key={i} text={p} bookId={bookId} />)}
+        {all.length > 0 && (bookId === 'gharib' ? <Terms paragraphs={all} bookId={bookId} /> : <Prose paragraphs={all.slice(0, shown)} bookId={bookId} />)}
         {shown < all.length && <Btn variant="soft" block onClick={() => setOpenKey(key)}>اقرأ باقي التفسير</Btn>}
         {shown === all.length && data?.notes.length > 0 && (
           <details className={s.notes}>
