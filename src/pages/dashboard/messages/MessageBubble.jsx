@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCheck, Clock3, Copy, CornerUpLeft, Eye, MoreVertical, RotateCcw, Trash2, X } from 'lucide-react';
 import AttachmentView from './AttachmentView.jsx';
+import MessageMenu from './MessageMenu.jsx';
 import { SystemCard } from './SystemCards.jsx';
 import { formatTime, REACTIONS, ROLE_LABELS } from './chatUtils.js';
 import s from './messages.module.css';
@@ -99,7 +100,7 @@ export default function MessageBubble({ message, mine, showSender, read, deliver
           </button>
         )}
         {menu && (
-          <div className={s.menu} role="menu">
+          <MessageMenu onClose={() => setMenu(false)}>
             {onReact && (
               <div className={s.reactPicker} role="group" aria-label="تفاعل مع الرسالة">
                 {REACTIONS.map(([emoji, label]) => <button key={emoji} type="button" role="menuitem" aria-label={label} title={label} onClick={() => { onReact(message, emoji); setMenu(false); }}>{emoji}</button>)}
@@ -109,7 +110,7 @@ export default function MessageBubble({ message, mine, showSender, read, deliver
             {message.text && <button type="button" role="menuitem" onClick={copy}><Copy size={15} aria-hidden="true" />نسخ النص</button>}
             {onInfo && <button type="button" role="menuitem" onClick={() => { onInfo(message); setMenu(false); }}><Eye size={15} aria-hidden="true" />مين شاف الرسالة</button>}
             {canDelete && <button type="button" role="menuitem" className={s.danger} onClick={() => { setMenu(false); onDelete(message); }}><Trash2 size={15} aria-hidden="true" />حذف الرسالة</button>}
-          </div>
+          </MessageMenu>
         )}
       </div>
     </div>
