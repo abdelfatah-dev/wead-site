@@ -33,13 +33,16 @@ const load = () => (source ||= import('../data/adhkar.json').then((m) => m.defau
 
 const countText = (n) => (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : `${ar(n)} ${n <= 10 ? 'مرات' : 'مرة'}`);
 
+// الآية داخل الذكر بخط المصحف
+const Dhikr = ({ text }) => text.split(/(﴿[^﴾]*﴾)/).map((part, i) => (part.startsWith('﴿') ? <span key={i} className={a.ayah}>{part}</span> : part));
+
 function DhikrCard({ item, value, onTap, size, fav, onFav, celebrate, focus }) {
   const { toast } = useDialogs();
   const complete = value >= item.n;
   const copy = () => navigator.clipboard?.writeText(`${item.x}\n(${item.r})`).then(() => toast('نُسخ الذكر')).catch(() => {});
   return (
     <article className={`${a.card} ${complete ? a.done : ''} ${focus ? a.focus : ''}`}>
-      <p className={`${a.text} ${item.q ? a.quran : ''}`} style={{ fontSize: SIZES[size] + (focus ? 3 : 0) }}>{item.x}</p>
+      <p className={`${a.text} ${item.q || (!item.x.includes('﴿') && item.x.includes('ٱ')) ? a.quran : ''}`} style={{ '--dhikr-size': `${SIZES[size] + (focus ? 3 : 0)}px` }}><Dhikr text={item.x} /></p>
       {item.f && <p className={a.virtue}>{item.f}</p>}
       <p className={a.source}>{item.r}</p>
       <div className={a.bar}>

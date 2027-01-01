@@ -23,6 +23,8 @@
 
   /* الخط */
   --font-sans: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --font-quran: 'Amiri Quran', 'Amiri', 'Traditional Arabic', 'Geeza Pro', serif; /* نص الآيات */
+  --font-book: 'Noto Naskh Arabic', 'Traditional Arabic', 'Geeza Pro', serif; /* نصوص التفسير */
 
   /* الأنصاف والظلال */
   --radius-card: 24px;
