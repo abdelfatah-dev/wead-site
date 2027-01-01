@@ -32,3 +32,12 @@ test('editor notes are separated, printed line breaks are joined, bullets stay a
   assert.deepEqual(paragraphs, ['أول [[1]] السطر وتكملته', '• بند', '• آخر']);
   assert.deepEqual(notes, ['في م: "كذا" وغيره']);
 });
+
+test('تقسيم التفسير للعرض لا يحذف من كلام الكتاب شيئًا', async () => {
+  const { sections, termOf } = await import('../src/components/tafsir/format.js');
+  const text = 'بداية الكلام. وقوله تعالى: ﴿قُلْ هُوَ اللَّهُ أَحَدٌ﴾ أي هو الله الواحد. وفي قوله: ﴿الصمد﴾ معنى الغنى. '.repeat(20).trim();
+  const parts = sections(text);
+  assert.ok(parts.filter((x) => x.quote).length >= 20);
+  assert.equal(parts.map((x) => (x.lead || '') + (x.quote || '') + x.text.join('')).join('').replace(/\s/g, ''), text.replace(/\s/g, ''));
+  assert.deepEqual(termOf('﴿خُبۡرࣰا﴾: عِلْمًا.'), { term: 'خُبۡرࣰا', text: 'عِلْمًا.' });
+});
