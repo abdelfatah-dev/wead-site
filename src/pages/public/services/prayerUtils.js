@@ -16,6 +16,10 @@ export function dayTimes(cityIndex, method, date = new Date()) {
   return { text: make().getTimes(date), stamps: make().format('x').getTimes(date), tz: c.tz };
 }
 
+// صلاة الضحى: من ارتفاع الشمس (ربع ساعة بعد الشروق) إلى قبيل الظهر بعشر دقائق
+export const duhaTimes = (stamps) => ({ from: stamps.sunrise + 15 * 60000, to: stamps.dhuhr - 10 * 60000 });
+export const clockOf = (at, tz) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(at));
+
 const nextDay = (date) => { const d = new Date(date); d.setDate(d.getDate() + 1); return d; };
 
 // الصلاة القادمة (بدون الشروق) مع الانتقال لفجر اليوم التالي بعد العشاء
@@ -29,18 +33,17 @@ export function nextPrayer(cityIndex, method, now = new Date()) {
   return { key: 'fajr', name: 'الفجر', at: t.stamps.fajr, text: t.text.fajr, tomorrow: true };
 }
 
-// أوقات مشتقة: الإمساك والضحى ومنتصف الليل والثلث الأخير (الليل من المغرب إلى فجر الغد)
+// أوقات مشتقة: الإمساك وآخر الضحى ومنتصف الليل والثلث الأخير (الليل من المغرب إلى فجر الغد)
 export function extraTimes(cityIndex, method, now = new Date()) {
   const { stamps, tz } = dayTimes(cityIndex, method, now);
   const fajr = dayTimes(cityIndex, method, nextDay(now)).stamps.fajr;
   const night = fajr - stamps.maghrib;
-  const clock = (at) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(at));
   return [
     ['الإمساك', stamps.fajr - 10 * 60000, 'قبل الفجر بعشر دقائق، احتياطًا للصائم'],
-    ['بداية الضحى', stamps.sunrise + 15 * 60000, 'بعد الشروق بربع ساعة تقريبًا'],
+    ['آخر وقت الضحى', duhaTimes(stamps).to, 'قبل الظهر بعشر دقائق تقريبًا'],
     ['منتصف الليل', stamps.maghrib + night / 2, 'منتصف ما بين المغرب والفجر'],
     ['الثلث الأخير', stamps.maghrib + (night * 2) / 3, 'أفضل وقت لقيام الليل والدعاء'],
-  ].map(([name, at, note]) => ({ name, note, text: clock(at) }));
+  ].map(([name, at, note]) => ({ name, note, text: clockOf(at, tz) }));
 }
 
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';

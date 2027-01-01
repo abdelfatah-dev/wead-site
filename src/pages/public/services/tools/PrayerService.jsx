@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Bell, BellOff, CalendarRange, Clock, MapPin, Moon, Printer, Settings2 } from 'lucide-react';
 import Select from '../../../../components/ui/Select.jsx';
 import { Btn, Field, Segmented, Sheet, Stepper } from '../../../../components/ui/Controls.jsx';
@@ -7,7 +7,7 @@ import { hijriText, read, write } from '../serviceData.js';
 import { methodFor, placeOf } from '../places.js';
 import { usePrayerAlert } from '../prayerAlert.js';
 import PlaceField from './PlaceField.jsx';
-import { METHODS, PRAYERS, countdown, dayTimes, extraTimes, nextPrayer, time12 } from '../prayerUtils.js';
+import { METHODS, PRAYERS, clockOf, countdown, dayTimes, duhaTimes, extraTimes, nextPrayer, time12 } from '../prayerUtils.js';
 import h from '../../PublicHome.module.css';
 import t from './tools.module.css';
 
@@ -43,6 +43,7 @@ export default function PrayerService() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, method, dayKey, tuneKey]);
   const methodName = METHODS.find((m) => m[0] === method)?.[1];
+  const duha = duhaTimes(today.stamps);
   const passed = (k) => today.stamps[k] <= now.getTime();
 
   return (
@@ -75,10 +76,18 @@ export default function PrayerService() {
             {PRAYERS.map(([k, name]) => {
               const isNext = !next.tomorrow && next.key === k;
               return (
-                <li key={k} className={`${isNext ? t.prayerNext : ''} ${passed(k) ? t.prayerPast : ''} ${k === 'sunrise' ? t.prayerSun : ''}`}>
-                  <span className={t.prayerName}>{name}{isNext && <em>القادمة</em>}</span>
-                  <strong>{time12(today.text[k])}</strong>
-                </li>
+                <Fragment key={k}>
+                  <li className={`${isNext ? t.prayerNext : ''} ${passed(k) ? t.prayerPast : ''} ${k === 'sunrise' ? t.prayerSun : ''}`}>
+                    <span className={t.prayerName}>{name}{isNext && <em>القادمة</em>}</span>
+                    <strong>{time12(today.text[k])}</strong>
+                  </li>
+                  {k === 'sunrise' && (
+                    <li className={`${t.prayerSun} ${now.getTime() > duha.to ? t.prayerPast : ''}`}>
+                      <span className={t.prayerName}>الضحى{now.getTime() >= duha.from && now.getTime() <= duha.to && <em>وقتها الآن</em>}</span>
+                      <strong>{time12(clockOf(duha.from, today.tz))}</strong>
+                    </li>
+                  )}
+                </Fragment>
               );
             })}
           </ol>
