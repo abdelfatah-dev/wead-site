@@ -48,7 +48,7 @@ const PublicServicePage = lazy(() => import('./pages/public/services/PublicServi
 const EducationV2Page = lazy(() => import('./pages/dashboard/education/EducationV2Page.jsx'));
 const AnalyticsPage = lazy(() => import('./pages/dashboard/analytics/AnalyticsPage.jsx'));
 const LivePage = lazy(() => import('./pages/dashboard/live/LivePage.jsx'));
-const LiveRoomPage = lazy(() => import('./pages/dashboard/live/LiveRoomPage.jsx'));
+const LiveSlot = lazy(() => import('./pages/dashboard/live/LiveSlot.jsx'));
 const PeriodReportsPage = lazy(() => import('./pages/dashboard/period-reports/PeriodReportsPage.jsx'));
 const PeriodReportPage = lazy(() => import('./pages/dashboard/period-reports/PeriodReportPage.jsx'));
 
@@ -62,6 +62,7 @@ import { ConnectionBanner, UpdateNotice } from './components/pwa/PwaUi.jsx';
 import SetupGuide from './components/pwa/SetupGuide.jsx';
 import { listenForPushNavigation } from './pwa/pushNavigation.js';
 import Loader from './components/ui/Loader.jsx';
+import LiveHost from './pages/dashboard/live/LiveHost.jsx';
 import { applyTheme } from './utils/theme.js';
 
 function ProtectedRoute({ children }) {
@@ -241,7 +242,7 @@ export default function App() {
           <Route path="education" element={<RoleRoute roles={STAFF}><EducationV2Page /></RoleRoute>} />
           <Route path="analytics" element={<RoleRoute roles={STAFF}><AnalyticsPage /></RoleRoute>} />
           <Route path="live" element={<LiveRoute><LivePage /></LiveRoute>} />
-          <Route path="live/:meetingId" element={<LiveRoute><LiveRoomPage /></LiveRoute>} />
+          <Route path="live/:meetingId" element={<LiveRoute><LiveSlot /></LiveRoute>} />
           <Route path="period-reports" element={<RoleRoute roles={[...STAFF, 'parent', 'student']}><PeriodReportsPage /></RoleRoute>} />
           <Route path="period-reports/:reportId" element={<RoleRoute roles={[...STAFF, 'parent', 'student']}><PeriodReportPage /></RoleRoute>} />
           <Route path="finance" element={<PermissionRoute permission="finance"><FinancePage /></PermissionRoute>} />
@@ -270,6 +271,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes><SplashReady /></Suspense>
+      <LiveHost />
       </DialogProvider>
     </BrowserRouter>
   );
