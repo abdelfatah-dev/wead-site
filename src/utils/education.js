@@ -154,8 +154,8 @@ export const ON_TIME_GRACE = 5;
 export function punctualityPoints(late) {
   if (late === null || late === undefined) return null;
   if (late <= ON_TIME_GRACE) return 5;
-  if (late <= 15) return 3;
-  if (late < 30) return 1;
+  if (late <= 15) return 4;
+  if (late < 30) return 2;
   return 0;
 }
 

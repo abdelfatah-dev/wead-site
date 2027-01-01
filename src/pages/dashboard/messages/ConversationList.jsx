@@ -44,7 +44,7 @@ export default function ConversationList({ conversations, loading, error, active
           {query ? <p>لا توجد محادثات مطابقة.</p> : (
             <>
               <p><strong>لا توجد محادثات بعد</strong></p>
-              <p className={s.subtle}>{role === 'parent' ? 'ستظهر هنا غرفة حلقة ابنك ومحادثاتك مع معلمه. اضغط «محادثة جديدة» لمراسلة المعلم.' : 'اضغط «محادثة جديدة» لبدء محادثة.'}</p>
+              <p className={s.subtle}>{role === 'parent' ? 'ستظهر هنا غرفة حلقة ابنك. للتواصل الخاص اضغط «محادثة جديدة» لمراسلة المشرف، أو أرسل طلبًا للإدارة.' : 'اضغط «محادثة جديدة» لبدء محادثة.'}</p>
             </>
           )}
         </div>

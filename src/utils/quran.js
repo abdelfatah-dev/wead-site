@@ -1,3 +1,4 @@
+import { JUZ_STARTS } from '../components/quran/quranIndex.js';
 // أسماء السور وعدد آياتها (رواية حفص) — نفس بيانات الـbackend (utils/quran.js)
 export const SURAHS = [
   ["الفاتحة", 7],
@@ -120,7 +121,14 @@ export const surahName = (number) => SURAHS[number - 1]?.[0] ?? null;
 export const ayahCount = (number) => SURAHS[number - 1]?.[1] ?? 0;
 
 // "الملك من 1 إلى 10" — صيغة لفظية لأن "1-10" تظهر معكوسة بصريًا في اتجاه RTL (تم التحقق في المتصفح)
+// المقطع + المقاطع المتفرقة المضافة معه
 export function formatPortion(portion) {
+  const first = formatRange(portion);
+  if (!first || !portion.extra?.length) return first;
+  return [first, ...portion.extra.map(formatRange).filter(Boolean)].join('، ');
+}
+
+function formatRange(portion) {
   if (!portion?.surah) return null;
   const name = surahName(portion.surah);
   if (!portion.fromAyah) return name;
@@ -136,6 +144,13 @@ export const isWholeSurah = (portion) => Boolean(portion?.surah) && !spansSurahs
 
 // الشكل المرسل للخادم (أرقام فقط)
 export function cleanPortion(portion) {
+  const range = cleanRange(portion);
+  if (!range) return null;
+  const extra = (portion.extra || []).map(cleanRange).filter(Boolean);
+  return extra.length ? { ...range, extra } : range;
+}
+
+function cleanRange(portion) {
   if (!portion?.surah) return null;
   return {
     surah: Number(portion.surah), fromAyah: Number(portion.fromAyah), toAyah: Number(portion.toAyah || portion.fromAyah),
@@ -143,7 +158,9 @@ export function cleanPortion(portion) {
   };
 }
 
-export const portionAyahs = (portion) => {
+export const portionAyahs = (portion) => rangeAyahs(portion) + (portion?.extra || []).reduce((sum, item) => sum + rangeAyahs(item), 0);
+
+const rangeAyahs = (portion) => {
   if (!portion?.surah || !portion.fromAyah || !portion.toAyah) return 0;
   if (!spansSurahs(portion)) return portion.toAyah - portion.fromAyah + 1;
   let total = ayahCount(portion.surah) - portion.fromAyah + 1 + portion.toAyah;
@@ -164,6 +181,37 @@ export function nextPortion(portion, previous) {
   return { surah: next, fromAyah: 1, toAyah: Math.min(ayahCount(next), portion.toAyah - portion.fromAyah + 1) };
 }
 
+const juzRange = (index) => {
+  const [surah, fromAyah] = JUZ_STARTS[index];
+  const next = JUZ_STARTS[index + 1];
+  const [toSurah, toAyah] = !next ? [114, ayahCount(114)] : next[1] > 1 ? [next[0], next[1] - 1] : [next[0] - 1, ayahCount(next[0] - 1)];
+  return { surah, fromAyah, toAyah, ...(toSurah > surah ? { toSurah } : {}) };
+};
+const sameRange = (a, b) => Number(a.surah) === b.surah && Number(a.fromAyah) === b.fromAyah
+  && Number(a.toSurah || a.surah) === (b.toSurah || b.surah) && Number(a.toAyah) === b.toAyah;
+
+// المقاطع المتفرقة ما يتخمنش لها تالي. الاتجاه من المراجعة اللي قبلها (نازل لو كانت بدايتها بعد دي)
+export function nextFarPortion(portion, previous) {
+  if (!portion?.surah || portion.extra?.length) return null;
+  const place = (item) => Number(item.surah) * 1000 + Number(item.fromAyah);
+  const down = Boolean(previous?.surah && place(previous) > place(portion));
+  const juz = JUZ_STARTS.findIndex((_, index) => sameRange(portion, juzRange(index)));
+  if (juz >= 0) {
+    const next = down ? juz - 1 : juz + 1;
+    // آخر المصحف أو أوله: الاتجاه بيتعكس
+    if (next < 0) return juzRange(1);
+    return juzRange(next < JUZ_STARTS.length ? next : juz - 1);
+  }
+  const first = Number(portion.surah);
+  const last = Number(portion.toSurah || portion.surah);
+  if (last === first && !isWholeSurah(portion)) return nextPortion(portion, previous);
+  const count = last - first + 1;
+  const from = down ? Math.max(1, first - count) : last + 1;
+  const to = down ? first - 1 : Math.min(114, last + count);
+  if (from > to || from > 114) return null;
+  return { surah: from, fromAyah: 1, toAyah: ayahCount(to), ...(to > from ? { toSurah: to } : {}) };
+}
+
 // المقطع التالي بعد مقطع (داخل نفس السورة) بنفس الطول
 export function continuationOf(portion) {
   if (!portion?.surah || !portion.toAyah) return null;
@@ -175,6 +223,10 @@ export function continuationOf(portion) {
 
 // التحقق في الواجهة (نفس قواعد الـbackend) — يرجع رسالة أو null
 export function portionError(portion, label = 'المقطع') {
+  return rangeError(portion, label) || (portion?.extra || []).reduce((found, item) => found || rangeError(item, label), null);
+}
+
+function rangeError(portion, label) {
   if (!portion?.surah) return null;
   const max = ayahCount(Number(portion.surah));
   const from = Number(portion.fromAyah);

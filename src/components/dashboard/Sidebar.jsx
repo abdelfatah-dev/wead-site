@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, ListOrdered, LogOut, X } from "lucide-react";
 import { navItemsFor, orderNavItems } from "../../config/navigation.js";
 import logo from "../../assets/logo.png";
+import logoWord from "../../assets/logo-word.png";
 import styles from "./Sidebar.module.css";
 import { getStoredUser, getUserRole, logout, saveNavOrder } from "../../services/api.js";
 import { useDialogs } from "./DialogProvider.jsx";
@@ -70,7 +71,8 @@ export default function Sidebar({
       {collapsed && tip && <span className={styles.tip} style={{ top: tip.top }} aria-hidden="true">{tip.label}</span>}
       <div className={styles.brand}>
         <Link to="/" className={styles.home} aria-label="مركز واعد — الصفحة الرئيسية للموقع" title="الصفحة الرئيسية للموقع">
-          <span className={styles.logo}><img src={logo} alt="" /></span>
+          {/* الموبايل: كلمة «واعد» بس عشان تتقري. الشاشة الكبيرة: الشعار كامل */}
+          <span className={styles.logo}><img src={logo} alt="" className={styles.logoFull} /><img src={logoWord} alt="" className={styles.logoWord} /></span>
           <span className={styles.brandText}>
             <strong>مركز واعد</strong>
             <small>{brandSubtitle}</small>

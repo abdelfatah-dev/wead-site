@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SURAHS } from '../src/utils/quran.js';
+import { nextFarPortion, SURAHS } from '../src/utils/quran.js';
 import { PAGE_STARTS, JUZ_STARTS, JUZ_PAGES, pageOf, juzOf, pageOfJuz, pageUrl } from '../src/components/quran/quranIndex.js';
 
 const dir = fileURLToPath(new URL('../public/quran/v1/pages/', import.meta.url));
@@ -56,4 +56,16 @@ test('license notice shipped with the data', () => {
   const license = readFileSync(fileURLToPath(new URL('../public/quran/v1/LICENSE.txt', import.meta.url)), 'utf8');
   assert.match(license, /Tanzil/);
   assert.match(license, /CHANGING IT IS NOT ALLOWED/);
+});
+
+test('nextFarPortion: next juz, and turns around at both ends', () => {
+  const juz = (i, end) => ({ surah: JUZ_STARTS[i][0], fromAyah: JUZ_STARTS[i][1], ...end });
+  const first = juz(0, { toSurah: 2, toAyah: 141 });
+  const second = juz(1, { toAyah: 252 });
+  const last = juz(29, { toSurah: 114, toAyah: 6 });
+  assert.deepEqual(nextFarPortion(first, null), second);
+  assert.deepEqual(nextFarPortion(second, juz(2, {})), first);
+  assert.deepEqual(nextFarPortion(first, second), second);
+  assert.deepEqual(nextFarPortion(last, null), juz(28, { toSurah: 77, toAyah: 50 }));
+  assert.equal(nextFarPortion({ ...second, extra: [first] }, null), null);
 });

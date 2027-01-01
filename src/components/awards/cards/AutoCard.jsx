@@ -6,6 +6,7 @@ import { cardBlob } from './render.js';
 import { roomKind, roomModel, roomPhotoTargets, roomTitle } from './roomModels.js';
 import { useCardPhotos } from './useCardPhotos.js';
 import s from '../awards.module.css';
+import Modal from '../../dashboard/Modal.jsx';
 
 // الكارت بيترسم لوحده جوه بطاقة الغرفة (أول شكل من الأشكال المعتمدة) لما البطاقة تظهر على الشاشة.
 // لحد ما يجهز (أو لو فشل) بيظهر المحتوى العادي (children).
@@ -13,9 +14,12 @@ export default function AutoCard({ mode, data, item = null, student = null, chil
   const ref = useRef(null);
   const [visible, setVisible] = useState(() => typeof window !== 'undefined' && !('IntersectionObserver' in window));
   const [card, setCard] = useState(null);
+  const [open, setOpen] = useState(false);
   const photos = useCardPhotos(visible ? roomPhotoTargets(mode, data, item) : []);
   const kind = roomKind(mode, data, item);
-  const designId = designsFor(kind)[0]?.id;
+  // التصميم اللي المعلم اختاره وقت الإرسال، وإلا أول تصميم
+  const choices = designsFor(kind);
+  const designId = (choices.find((d) => d.id === data.design) || choices[0])?.id;
   const model = useMemo(() => roomModel(mode, data, { photos: photos || {}, student, item }), [mode, data, photos, student, item]);
   const title = roomTitle(mode, data, item);
 
@@ -42,7 +46,17 @@ export default function AutoCard({ mode, data, item = null, student = null, chil
     <div ref={ref} className={s.autoCard}>
       {card ? (
         <>
-          <img src={card.url} alt={title} loading="lazy" />
+          <button type="button" className={s.autoCardOpen} onClick={() => setOpen(true)} aria-label={`افتح صورة ${title}`}>
+            <img src={card.url} alt={title} loading="lazy" />
+          </button>
+          {open && (
+            <Modal title={title} onClose={() => setOpen(false)}>
+              <img src={card.url} alt={title} className={s.autoCardFull} />
+              <button type="button" className={s.autoCardSave} onClick={() => downloadBlob(card.blob, name)}>
+                <Download size={14} aria-hidden="true" />حفظ الصورة
+              </button>
+            </Modal>
+          )}
           <button type="button" className={s.autoCardSave} onClick={() => downloadBlob(card.blob, name)}>
             <Download size={14} aria-hidden="true" />حفظ الصورة
           </button>

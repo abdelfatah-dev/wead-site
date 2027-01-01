@@ -6,7 +6,7 @@ import { normalizeSearch } from '../../../utils/search.js';
 import s from './messages.module.css';
 import Loader from '../../../components/ui/Loader.jsx';
 
-// بدء محادثة خاصة: القائمة تعرض فقط من يسمح الخادم بمراسلته (معلم ابنك، مشرفك، الإدارة...)
+// بدء محادثة خاصة: القائمة تعرض فقط من يسمح الخادم بمراسلته (المشرف، الإدارة...)
 export default function NewChatDialog({ onClose, onOpened }) {
   const [contacts, setContacts] = useState(null);
   const [error, setError] = useState('');

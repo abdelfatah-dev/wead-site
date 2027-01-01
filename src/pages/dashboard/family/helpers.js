@@ -6,6 +6,12 @@ export const INSUFFICIENT = 'لا توجد بيانات كافية لهذه ال
 // صياغات عربية بسيطة لولي الأمر بدل الجداول
 const verb = (male, female, gender) => (gender === 'female' ? female : male);
 export function portionWords(portion) {
+  const first = rangeWords(portion);
+  if (!first || !portion.extra?.length) return first;
+  return [first, ...portion.extra.map(rangeWords).filter(Boolean)].join('، و');
+}
+
+function rangeWords(portion) {
   if (!portion?.surah) return null;
   const name = surahName(portion.surah);
   if (!portion.fromAyah) return `سورة ${name}`;
