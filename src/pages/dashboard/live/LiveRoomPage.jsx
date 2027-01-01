@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ClipboardCheck, DoorOpen, Hand, ListOrdered, LogOut, Maximize2,
-  MessageSquare, Minimize2, MoreHorizontal, Mic, MicOff, MonitorUp, PhoneOff, Radio, Users, Volume2, WifiOff, X,
+  AlertTriangle, ArrowRight, BookOpen, Camera, CameraOff, ChevronDown, ClipboardCheck, DoorOpen, Hand, ListOrdered, LogOut, Maximize2,
+  MessageSquare, Minimize2, MoreHorizontal, Mic, MicOff, MonitorUp, PhoneOff, PictureInPicture2, Radio, SwitchCamera, Users, Volume2, WifiOff, X,
 } from 'lucide-react';
 import { useLoader } from '../../../hooks/useLoader.js';
-import { useAudioPlayer } from '../../../context/AudioPlayerContext.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { Btn, IconButton, Segmented, Sheet, Switch } from '../../../components/ui/Controls.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import { endMeeting, getMeeting, raiseHand, startMeeting } from '../../../services/liveApi.js';
 import { getStoredUser } from '../../../services/api.js';
 import PreJoin from './PreJoin.jsx';
+import { Track } from 'livekit-client';
+import { reportLive, setLiveCommand, useLiveDock } from '../../../services/liveDock.js';
+import MiniRoom from './MiniRoom.jsx';
 import RoomStage, { RemoteAudio } from './RoomStage.jsx';
+import { focusOf } from './stage.js';
+import { useAwake, useFloatWindow } from './useFloatWindow.js';
 import { ChatPanel, ParticipantsPanel, QuranPanel, QueuePanel } from './RoomPanels.jsx';
 import BreakoutPanel from './BreakoutPanel.jsx';
 import { reaches, roomIdOf, roomsOf } from './rooms.js';
@@ -55,10 +60,10 @@ function Centered({ icon: Icon, title, children, tone }) {
   );
 }
 
-export default function LiveRoomPage() {
-  const { meetingId } = useParams();
+// mini: المستخدم في صفحة أخرى والغرفة نافذة عائمة. pip: التطبيق كله مصغّر في نافذة النظام
+export default function LiveRoomPage({ meetingId, mini, pip }) {
+  const navigate = useNavigate();
   const { toast, confirm } = useDialogs();
-  const player = useAudioPlayer();
   const me = getStoredUser()?._id || getStoredUser()?.id || '';
   const { data: meeting, loading, error: loadError, reload } = useLoader(() => getMeeting(meetingId), [meetingId]);
   const live = useLiveRoom(meetingId, { onNotice: (t) => toast(t, 'info') });
@@ -73,13 +78,16 @@ export default function LiveRoomPage() {
 
   const [more, setMore] = useState(false);
   const [followKey, setFollowKey] = useState(0);
-  const screen = useRoomScreen(['connected', 'reconnecting'].includes(phase));
+  const [pin, setPin] = useState('');
+  const [talked, setTalked] = useState('');
+  const [back, setBack] = useState(false); // الكاميرا الخلفية
+  const connected = ['connected', 'reconnecting'].includes(phase);
+  const screen = useRoomScreen(connected && !mini && !pip);
+  const { native } = useLiveDock();
   // صفحة موضع المعلم تُجهز في الخلفية، فتفتح لوحة المصحف فورًا
   const refPage = state?.reference?.page;
   useEffect(() => { if (refPage) loadPage(refPage).catch(() => {}); }, [refPage]);
 
-  // مشغل القرآن العام يتوقف عند دخول الغرفة (لا يختلط بصوت الاجتماع)
-  useEffect(() => { if (['joining', 'connected'].includes(phase)) player?.stop?.(); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   // تحذير قبل إغلاق الصفحة أثناء الاجتماع
   useEffect(() => {
     if (phase !== 'connected') return undefined;
@@ -103,6 +111,9 @@ export default function LiveRoomPage() {
   const micOn = local?.isMicrophoneEnabled;
   const camOn = local?.isCameraEnabled;
   const screenOn = local?.isScreenShareEnabled;
+  const talking1 = live.speakers.find((x) => x !== local?.identity);
+  if (talking1 && talking1 !== talked) setTalked(talking1); // آخر من تكلم يبقى في النافذة العائمة
+  const focus = connected ? focusOf(participants, state, talked) : null;
 
   const toggle = useCallback(async (kind) => {
     if (!local) return;
@@ -119,7 +130,20 @@ export default function LiveRoomPage() {
   const onHand = async () => {
     try { await raiseHand(meetingId, !state?.me?.handRaised); refreshState(); } catch (e) { toast(e.message, 'error'); }
   };
+  const flip = async () => {
+    try { await local.getTrackPublication(Track.Source.Camera).track.restartTrack({ facingMode: back ? 'user' : 'environment' }); setBack(!back); } catch { toast('تعذر تبديل الكاميرا', 'error'); }
+  };
   const onLeave = async () => { await live.leave(); };
+  const title = meeting?.title || '';
+  const float = useFloatWindow({ active: connected && !native, focus, title, micOn, onMic: () => toggle('mic'), onLeave });
+  useAwake(connected);
+  const canMic = sources.includes('microphone');
+  useEffect(() => { reportLive({ on: connected, mic: Boolean(micOn), canMic, title }); }, [connected, micOn, canMic, title]);
+  useEffect(() => setLiveCommand((x) => (x === 'leave' ? live.leave() : toggle('mic'))));
+  useEffect(() => () => { reportLive({ on: false, mic: false }); setLiveCommand(null); }, []);
+  useEffect(() => { if (mini && ['ended', 'removed'].includes(phase)) toast(phase === 'ended' ? 'انتهى الاجتماع' : 'تمت إزالتك من الاجتماع', 'info'); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openRoom = () => navigate(`/dashboard/live/${meetingId}`);
+  const minimize = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/dashboard/live'));
   const onEnd = async () => {
     if (!(await confirm({ title: 'إنهاء الاجتماع للجميع؟', description: 'سيخرج كل المشاركين وتُغلق الغرفة. يمكنك بعدها مراجعة الحضور.', confirmLabel: 'إنهاء للجميع', danger: true }))) return;
     try { await endMeeting(meetingId); live.setPhase('ended'); reload(); } catch (e) { toast(e.message, 'error'); }
@@ -140,15 +164,16 @@ export default function LiveRoomPage() {
     );
   }
 
-  const back = <Link className={l.back} to="/dashboard/live"><ArrowRight size={17} aria-hidden="true" />WAED Live</Link>;
+  const backLink = <Link className={l.back} to="/dashboard/live"><ArrowRight size={17} aria-hidden="true" />WAED Live</Link>;
   const [statusLabel, statusTone] = STATUS[meeting.status] || STATUS.scheduled;
   const videoAllowed = meeting.me?.moderator || !['student', 'parent'].includes(getStoredUser()?.role) || meeting.settings?.studentVideo;
 
   // ===== خارج الغرفة =====
-  if (!['connected', 'reconnecting'].includes(phase)) {
+  if (!connected) {
+    if (mini) return null;
     const header = (
       <header className={l.roomHead}>
-        {back}
+        {backLink}
         <div className={l.titleLine}><h1>{meeting.title}</h1><Badge tone={statusTone}>{statusLabel}</Badge><Badge tone="neutral">{TYPE[meeting.type]}</Badge></div>
         <p className={l.muted}>{when(meeting.scheduledStart)} · {ar(meeting.durationMin)} دقيقة{meeting.halaqa?.name ? ` · ${meeting.halaqa.name}` : ''}{meeting.host?.name ? ` · المضيف: ${meeting.host.name}` : ''}</p>
       </header>
@@ -203,6 +228,8 @@ export default function LiveRoomPage() {
   }
 
   // ===== داخل الغرفة =====
+  const audio = createPortal(<RemoteAudio room={room} tick={tick} />, document.body); // خارج الصندوق المتنقل: الصوت لا ينقطع
+  if (mini || pip) return <>{audio}<MiniRoom participants={participants} focus={focus} speakers={live.speakers} title={meeting.title} micOn={micOn} canMic={canMic} onMic={() => toggle('mic')} onLeave={onLeave} onOpen={openRoom} fill={pip} /></>;
   const hands = state?.hands?.length || 0;
   const waiting = state?.waiting?.length || 0;
   const recitation = meeting.type !== 'staff';
@@ -223,10 +250,12 @@ export default function LiveRoomPage() {
   const actions = [
     { key: 'mic', icon: micOn ? Mic : MicOff, label: micOn ? 'كتم' : 'تحدث', on: micOn, disabled: !sources.includes('microphone'), hint: sources.includes('microphone') ? undefined : 'التحدث بإذن المعلم — ارفع يدك', onClick: () => toggle('mic') },
     sources.includes('camera') && { key: 'cam', icon: camOn ? Camera : CameraOff, label: 'الكاميرا', on: camOn, onClick: () => toggle('cam') },
+    camOn && screen.mobile && { key: 'flip', icon: SwitchCamera, label: 'تبديل الكاميرا', onClick: act(flip) },
     sources.includes('screen_share') && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && { key: 'screen', icon: MonitorUp, label: 'مشاركة الشاشة', on: screenOn, onClick: act(() => toggle('screen')) },
     !moderator && { key: 'hand', icon: Hand, label: state?.me?.handRaised ? 'إنزال اليد' : 'رفع اليد', on: state?.me?.handRaised, onClick: onHand },
     ...panels.map(([key, icon, label, badge]) => ({ key, icon, label, badge, on: panel === key, onClick: () => open(key) })),
     { key: 'saver', icon: WifiOff, label: 'توفير البيانات', on: dataSaver, onClick: act(() => { live.applyDataSaver(!dataSaver); setDataSaver(!dataSaver); }) },
+    (native || float.supported) && { key: 'float', icon: PictureInPicture2, label: 'نافذة عائمة', on: native ? undefined : float.open, onClick: act(() => (native ? native() : float.toggle()?.catch(() => toast('تعذر فتح النافذة العائمة', 'error')))) },
     screen.canToggle && { key: 'full', icon: screen.full ? Minimize2 : Maximize2, label: toggleLabel, on: screen.full, onClick: act(screen.toggle) },
   ].filter(Boolean);
   const primary = ['mic', 'hand', 'quran', 'people', 'cam', 'chat'].filter((k) => actions.some((x) => x.key === k)).slice(0, 4);
@@ -242,6 +271,7 @@ export default function LiveRoomPage() {
   return (
     <div className={l.room} data-panel={panel || undefined} data-cover={screen.cover || undefined}>
       <header className={l.roomBar}>
+        <button type="button" className={l.minimize} onClick={minimize} aria-label="تصغير الاجتماع"><ChevronDown size={22} aria-hidden="true" /></button>
         <span className={l.liveDot} aria-hidden="true" />
         <strong className={l.roomTitle}>{meeting.title}</strong>
         {meeting.startedAt && <Elapsed since={meeting.startedAt} />}
@@ -257,7 +287,7 @@ export default function LiveRoomPage() {
         <button type="button" className={l.audioUnlock} onClick={() => room?.startAudio().then(() => live.setAudioBlocked(false))}><Volume2 size={18} aria-hidden="true" />اضغط لتشغيل صوت الاجتماع</button>
       )}
       <main className={l.stage}>
-        <RoomStage participants={participants} layout={layout} speakers={live.speakers} state={state} quality={live.quality} />
+        <RoomStage participants={participants} layout={layout} speakers={live.speakers} state={state} quality={live.quality} mobile={screen.mobile} compact={screen.mobile && Boolean(panel)} pin={pin} onPin={setPin} />
       </main>
       {panel && state && (
         <aside className={l.panel} aria-label={panelInfo?.[2]}>
@@ -297,7 +327,7 @@ export default function LiveRoomPage() {
           {moderator && <Btn block variant="danger" icon={PhoneOff} onClick={act(onEnd)}>إنهاء البث للجميع</Btn>}
         </Sheet>
       )}
-      <RemoteAudio room={room} tick={tick} />
+      {audio}
       {sheet === 'attendance' && <AttendanceSheet meetingId={meetingId} onClose={() => setSheet(null)} />}
       {sheet === 'record' && meeting.session && <RecordSheet sessionId={meeting.session} studentIds={state?.currentReciter?.students} onClose={() => setSheet(null)} />}
     </div>

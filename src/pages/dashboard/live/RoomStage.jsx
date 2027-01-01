@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Hand, MicOff, MonitorUp, Star } from 'lucide-react';
+import { Hand, MicOff, MonitorUp, Pin, PinOff, Star } from 'lucide-react';
 import { Track } from 'livekit-client';
+import { screenOf } from './stage.js';
 import { metaOf } from './useLiveRoom.js';
 import l from './live.module.css';
 
@@ -32,7 +33,7 @@ export function RemoteAudio({ room, tick }) {
   return <div ref={ref} hidden />;
 }
 
-export function Tile({ p, speaking, hand, reciter, big, quality }) {
+export function Tile({ p, speaking, hand, reciter, big, quality, pinned, onPin }) {
   const cam = p.getTrackPublication(Track.Source.Camera);
   const mic = p.getTrackPublication(Track.Source.Microphone);
   const meta = metaOf(p);
@@ -48,33 +49,49 @@ export function Tile({ p, speaking, hand, reciter, big, quality }) {
         {meta.companion && <span className={l.roleTag}>مرافق</span>}
         {reciter && <span className={l.roleTag} data-tone="reciter"><Star size={12} aria-hidden="true" /> يقرأ الآن</span>}
       </figcaption>
+      {onPin && <button type="button" className={l.pin} onClick={() => onPin(pinned ? '' : p.identity)} aria-pressed={pinned} aria-label={`${pinned ? 'إلغاء تكبير' : 'تكبير'} ${name}`}>{pinned ? <PinOff size={15} aria-hidden="true" /> : <Pin size={15} aria-hidden="true" />}</button>}
       {hand && <span className={l.handBadge} aria-label="رفع يده"><Hand size={16} /></span>}
       {quality === 'poor' && p.isLocal && <span className={l.qualityBadge}>اتصال ضعيف</span>}
     </figure>
   );
 }
 
-// المسرح: شبكة، متحدث نشط، مشاركة شاشة، أو وضع التسميع (القارئ + المعلم)
-export default function RoomStage({ participants, layout, speakers, state, quality }) {
+export function ScreenView({ screen, small }) {
+  return (
+    <div className={l.screen}>
+      <TrackView track={screen.pub.track} fit="contain" />
+      {!small && <span className={l.screenLabel}><MonitorUp size={14} aria-hidden="true" /> {screen.p.name} يعرض شاشته</span>}
+    </div>
+  );
+}
+
+/*
+ * المسرح: شبكة، متحدث نشط، مشاركة شاشة، أو وضع التسميع (القارئ + المعلم).
+ * mobile: اثنان فقط ← الآخر بملء الشاشة وأنت في ركن. compact: شريط صغير فوق لوحة مفتوحة.
+ */
+export default function RoomStage({ participants, layout, speakers, state, quality, mobile, compact, pin, onPin }) {
   const hands = new Set((state?.hands || []).map((h) => String(h.user)));
   const reciterId = state?.currentReciter ? String(state.currentReciter.user) : '';
-  const screen = participants.map((p) => ({ p, pub: p.getTrackPublication(Track.Source.ScreenShare) })).find((x) => x.pub?.track && !x.pub.isMuted);
-  const tile = (p, big) => <Tile key={p.identity} p={p} big={big} speaking={speakers.includes(p.identity)} hand={hands.has(p.identity)} reciter={reciterId === p.identity} quality={quality} />;
+  const screen = screenOf(participants);
+  const pinned = participants.find((p) => p.identity === pin);
+  const tile = (p, big) => <Tile key={p.identity} p={p} big={big} speaking={speakers.includes(p.identity)} hand={hands.has(p.identity)} reciter={reciterId === p.identity} quality={quality} pinned={pin === p.identity} onPin={compact || participants.length < 3 ? undefined : onPin} />;
 
+  if (compact) return <div className={l.strip}>{[...participants].sort((a, b) => speakers.includes(b.identity) - speakers.includes(a.identity) || a.isLocal - b.isLocal).slice(0, 12).map((p) => tile(p))}</div>;
   if (screen) {
     return (
       <div className={l.stageScreen}>
-        <div className={l.screen}>
-          <TrackView track={screen.pub.track} fit="contain" />
-          <span className={l.screenLabel}><MonitorUp size={14} aria-hidden="true" /> {screen.p.name} يعرض شاشته</span>
-        </div>
+        <ScreenView screen={screen} />
         <div className={l.strip}>{participants.slice(0, 8).map((p) => tile(p))}</div>
       </div>
     );
   }
-  let focus = null;
-  if (layout === 'recitation' && reciterId) focus = participants.find((p) => p.identity === reciterId);
-  if (layout === 'speaker') focus = participants.find((p) => speakers.includes(p.identity) && !p.isLocal) || participants.find((p) => metaOf(p).moderator && !p.isLocal) || null;
+  if (mobile && participants.length === 2 && layout === 'grid') {
+    const [me, other] = participants[0].isLocal ? participants : [participants[1], participants[0]];
+    return <div className={l.duo}>{tile(other, true)}<div>{tile(me)}</div></div>;
+  }
+  let focus = pinned || null;
+  if (!focus && layout === 'recitation' && reciterId) focus = participants.find((p) => p.identity === reciterId);
+  if (!focus && layout === 'speaker') focus = participants.find((p) => speakers.includes(p.identity) && !p.isLocal) || participants.find((p) => metaOf(p).moderator && !p.isLocal) || null;
   if (focus) {
     const rest = participants.filter((p) => p !== focus);
     return (
