@@ -15,6 +15,7 @@ import s from '../education/EducationV2Page.module.css';
 import p from './period.module.css';
 import { cardBlob } from '../../../components/awards/cards/render.js';
 import { downloadBlob } from '../../../utils/export/studentReport.js';
+import { shortName } from '../../../utils/names.js';
 
 // صورة التقرير (PNG بهوية واعد) لإرسالها لولي الأمر على الواتساب
 function periodCardModel(report) {
@@ -99,7 +100,7 @@ export default function PeriodReportPage() {
           <Btn variant="outline" icon={Printer} onClick={() => window.print()}>طباعة</Btn>
           <Btn variant="outline" icon={ImageIcon} disabled={imaging} onClick={async () => {
             setImaging(true);
-            try { downloadBlob(await cardBlob('period-cream', periodCardModel(report)), `تقرير-${(report.student?.fullName || '').split(' ').slice(0, 2).join('-')}.png`); toast('اتحفظت صورة التقرير'); } catch (e) { toast(e.message || 'تعذر تجهيز الصورة', 'error'); } finally { setImaging(false); }
+            try { downloadBlob(await cardBlob('period-cream', periodCardModel(report)), `تقرير-${shortName(report.student?.fullName, 2).replace(/ /g, '-')}.png`); toast('اتحفظت صورة التقرير'); } catch (e) { toast(e.message || 'تعذر تجهيز الصورة', 'error'); } finally { setImaging(false); }
           }}>{imaging ? 'جاري التجهيز...' : 'صورة التقرير'}</Btn>
         </div>
       </header>

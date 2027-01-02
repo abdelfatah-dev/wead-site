@@ -10,6 +10,7 @@ import PaymentCard from '../../components/dashboard/home/PaymentCard.jsx';
 import { AlertList, HomeworkItem, KidTabs, LastFollowUpCard, RequestRow } from './family/shared.jsx';
 import { formatDate } from '../../utils/format.js';
 import s from './family/family.module.css';
+import { firstName } from '../../utils/names.js';
 
 // الصفحة الرئيسية لولي الأمر: كل ما يحتاجه عن الابن المحدد في شاشة واحدة
 export default function DashboardHome() {
@@ -92,7 +93,7 @@ export default function DashboardHome() {
         <PaymentCard className={s.span6} payments={payments} childName={child.name} />
       </div>
 
-      <Link to={childPath} className={s.back}>عرض الملف التعليمي الكامل لـ{child.name.split(' ')[0]} <ChevronLeft size={16} aria-hidden="true" /></Link>
+      <Link to={childPath} className={s.back}>عرض الملف التعليمي الكامل لـ{firstName(child.name)} <ChevronLeft size={16} aria-hidden="true" /></Link>
     </div>
   );
 }

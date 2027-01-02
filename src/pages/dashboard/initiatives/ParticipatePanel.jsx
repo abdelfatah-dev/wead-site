@@ -13,6 +13,7 @@ import { FAJR_PLACE_LABELS, FAJR_PLACE_OPTIONS } from '../../../utils/education.
 import { ENTRY_STATUS, HONEST_NOTE, METHOD_LABELS, countdownText, dayText, windowMessage } from './labels.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './initiatives.module.css';
+import { firstName } from '../../../utils/names.js';
 
 const METHOD_ICONS = { photo: Camera, audio: Mic, declaration: FileCheck2 };
 const METHOD_HINTS = { photo: 'صورة مباشرة من كاميرا الجهاز', audio: 'تسجيل قصير بصوتك', declaration: 'لمن لا يملك كاميرا أو ميكروفون أو لا يرغب في التصوير' };
@@ -56,7 +57,7 @@ function ConsentForm({ initiative, mine, studentId, onSaved }) {
   };
   return (
     <div className={s.stack}>
-      <p>قبل مشاركة {mine.student.name.split(' ')[0]} نحتاج موافقتك:</p>
+      <p>قبل مشاركة {firstName(mine.student.name)} نحتاج موافقتك:</p>
       <label className={s.check}>
         <input type="checkbox" checked={participate} onChange={(e) => setParticipate(e.target.checked)} />
         <span>أوافق على مشاركة ابني في المبادرة وظهوره في الترتيب الداخلي {initiative.leaderboard?.shortNames !== false ? 'باسم مختصر' : ''} (داخل المنصة فقط، وليس للعامة).</span>
@@ -175,7 +176,7 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
         </div>
         {isFajr && (
           <div className={s.stack}>
-            <strong>{role === 'parent' ? `أين صلّى ${mine.student.name.split(' ')[0]} الفجر؟` : 'أين صليت الفجر؟'}</strong>
+            <strong>{role === 'parent' ? `أين صلّى ${firstName(mine.student.name)} الفجر؟` : 'أين صليت الفجر؟'}</strong>
             <ChoiceGroup label="مكان صلاة الفجر" options={FAJR_PLACE_OPTIONS} value={prayerPlace} onChange={setPrayerPlace} disabled={busy} />
           </div>
         )}
@@ -184,7 +185,7 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
         {method === 'declaration' && (
           <label className={s.check}>
             <input type="checkbox" checked={declared} onChange={(e) => setDeclared(e.target.checked)} />
-            <span>{role === 'parent' ? `أؤكد أن ${mine.student.name.split(' ')[0]} أدّى صلاة الفجر اليوم.` : 'أؤكد أنني أدّيت صلاة الفجر اليوم.'}</span>
+            <span>{role === 'parent' ? `أؤكد أن ${firstName(mine.student.name)} أدّى صلاة الفجر اليوم.` : 'أؤكد أنني أدّيت صلاة الفجر اليوم.'}</span>
           </label>
         )}
         <div className={s.actions}>
@@ -208,7 +209,7 @@ export default function ParticipatePanel({ initiative, mine, studentId, role, of
 
 export function HistoryPanel({ mine }) {
   return (
-    <Card title={`سجل مشاركة ${mine.student.name.split(' ')[0]}`}>
+    <Card title={`سجل مشاركة ${firstName(mine.student.name)}`}>
       <div className={s.stack}>
         <div className={s.stats}>
           <div className={s.stat}><strong>{mine.points}</strong><span>النقاط</span></div>

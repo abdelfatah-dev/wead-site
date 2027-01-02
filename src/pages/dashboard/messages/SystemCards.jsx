@@ -7,11 +7,11 @@ import fajrBoys from '../../../assets/fajr-boys.webp';
 import fajrGirls from '../../../assets/fajr-girls.webp';
 import StudentPhoto from '../../../components/edu/StudentPhoto.jsx';
 import AutoCard from '../../../components/awards/cards/AutoCard.jsx';
-import { shortName } from '../../../components/awards/cards/render.js';
 import RoomCardButton from '../../../components/awards/cards/RoomCardButton.jsx';
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { formatPortion } from '../../../utils/quran.js';
 import s from './systemCards.module.css';
+import { halaqaLabel, shortName } from '../../../utils/names.js';
 
 // بطاقات يرسلها النظام لغرفة الحلقة. التصميم مؤقت حتى تصل تصميمات المركز.
 const PARTS = [['memorization', 'الجديد'], ['review', 'القريبة'], ['farReview', 'البعيدة']];
@@ -35,11 +35,11 @@ function Portion({ value }) {
 
 export function SessionReportCard({ report }) {
   return (
-    <article className={s.card} aria-label={`تقرير حلقة ${report.halaqa}`}>
+    <article className={s.card} aria-label={`تقرير ${halaqaLabel(report.halaqa)}`}>
       <header className={s.head}>
         <img src={logo} alt="" className={s.logo} />
         <div>
-          <strong>تقرير حلقة {report.halaqa}</strong>
+          <strong>تقرير {halaqaLabel(report.halaqa)}</strong>
           <small>{formatDay(report.day)}{report.teacher ? ` · ${report.teacher}` : ''}</small>
         </div>
       </header>
@@ -93,12 +93,12 @@ export function SessionReportCard({ report }) {
 
 export function FirstAttendeesCard({ data }) {
   return (
-    <article className={`${s.card} ${s.first}`} aria-label={`أول الحاضرين في حلقة ${data.halaqa}`}>
+    <article className={`${s.card} ${s.first}`} aria-label={`أول الحاضرين في ${halaqaLabel(data.halaqa)}`}>
       <header className={s.head}>
         <img src={logo} alt="" className={s.logo} />
         <div>
           <strong>🌟 أول الحاضرين</strong>
-          <small>حلقة {data.halaqa} · {formatDay(data.day)}</small>
+          <small>{halaqaLabel(data.halaqa)} · {formatDay(data.day)}</small>
         </div>
       </header>
       <AutoCard mode="first" data={data}>
@@ -106,7 +106,7 @@ export function FirstAttendeesCard({ data }) {
           {data.students.map((student) => (
             <li key={student.id}>
               <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={64} />
-              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+              <span>{shortName(student.name, 2)}</span>
             </li>
           ))}
         </ul>
@@ -145,12 +145,12 @@ export function FajrCallCard({ data }) {
 export function MonthKnightsCard({ data }) {
   const girls = Boolean(data.girls);
   return (
-    <article className={`${s.card} ${s.first}`} aria-label={`${girls ? 'نجمات' : 'فرسان'} شهر ${data.month} في حلقة ${data.halaqa}`}>
+    <article className={`${s.card} ${s.first}`} aria-label={`${girls ? 'نجمات' : 'فرسان'} شهر ${data.month} في ${halaqaLabel(data.halaqa)}`}>
       <header className={s.head}>
         <img src={logo} alt="" className={s.logo} />
         <div>
           <strong>🏆 {girls ? 'نجمات' : 'فرسان'} شهر {data.month}</strong>
-          <small>حلقة {data.halaqa}</small>
+          <small>{halaqaLabel(data.halaqa)}</small>
         </div>
       </header>
       <div className={s.monthCards}>
@@ -158,7 +158,7 @@ export function MonthKnightsCard({ data }) {
           <AutoCard key={student.id} mode="month" data={data} student={student}>
             <div className={s.monthFace}>
               <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
-              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+              <span>{shortName(student.name, 2)}</span>
             </div>
           </AutoCard>
         ))}
@@ -174,12 +174,12 @@ export function HalaqaKnightsCard({ data }) {
   const girls = Boolean(data.girls);
   const students = data.students || [];
   return (
-    <article className={`${s.card} ${s.first}`} aria-label={`${data.title} في حلقة ${data.halaqa}`}>
+    <article className={`${s.card} ${s.first}`} aria-label={`${data.title} في ${halaqaLabel(data.halaqa)}`}>
       <header className={s.head}>
         <img src={logo} alt="" className={s.logo} />
         <div>
           <strong>🏆 {data.title}</strong>
-          <small>حلقة {data.halaqa} · {formatDay(data.day)}</small>
+          <small>{halaqaLabel(data.halaqa)} · {formatDay(data.day)}</small>
         </div>
       </header>
       <div className={s.monthCards}>
@@ -202,12 +202,12 @@ export function HalaqaKnightsCard({ data }) {
 export function InitiativeBoardCard({ data }) {
   const medal = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`);
   return (
-    <article className={`${s.card} ${s.first}`} aria-label={`لوحة شرف ${data.initiative} في حلقة ${data.halaqa}`}>
+    <article className={`${s.card} ${s.first}`} aria-label={`لوحة شرف ${data.initiative} في ${halaqaLabel(data.halaqa)}`}>
       <header className={s.head}>
         <img src={logo} alt="" className={s.logo} />
         <div>
           <strong>🏅 لوحة شرف {data.initiative}</strong>
-          <small>حلقة {data.halaqa} · {data.rangeLabel}</small>
+          <small>{halaqaLabel(data.halaqa)} · {data.rangeLabel}</small>
         </div>
       </header>
       <ol className={s.rows}>

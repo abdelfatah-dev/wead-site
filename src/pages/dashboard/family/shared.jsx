@@ -16,6 +16,7 @@ import { formatDate } from '../../../utils/format.js';
 import s from './family.module.css';
 import Select from '../../../components/ui/Select.jsx';
 import SharedFromTeacher from '../../../components/dashboard/SharedFromTeacher.jsx';
+import { firstName } from '../../../utils/names.js';
 
 // ===== تبديل الأبناء (أزرار ظاهرة بدل قائمة مخفية) =====
 export function KidTabs({ kids, selectedId, onSelect }) {
@@ -27,7 +28,7 @@ export function KidTabs({ kids, selectedId, onSelect }) {
         return (
           <button key={kid.id} type="button" role="tab" aria-selected={on} className={`${s.kid} ${on ? s.kidOn : ''}`} onClick={() => onSelect(kid.id)}>
             <Avatar name={kid.name} size={34} />
-            {kid.name.split(' ')[0]}
+            {firstName(kid.name)}
           </button>
         );
       })}

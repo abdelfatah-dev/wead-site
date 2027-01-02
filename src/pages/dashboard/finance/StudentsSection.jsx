@@ -17,6 +17,7 @@ import ReceiptModal from './ReceiptModal.jsx';
 import { Badge, ReasonModal, Stat, Status } from './shared.jsx';
 import { BALANCE_STATUS, CHARGE_STATUS, isoDay, money } from './financeUtils.js';
 import s from './finance.module.css';
+import { firstName } from '../../../utils/names.js';
 
 const STATUS_FILTERS = [['', 'الكل'], ['due', 'عليهم مستحقات'], ['overdue', 'متأخرون'], ['credit', 'رصيد مقدم'], ['clear', 'لا مستحقات']];
 
@@ -206,7 +207,7 @@ export function StatementModal({ studentId, methods, onClose, onChanged }) {
 }
 
 // أدوات المتأخرين: نسخ القايمة (للمتابعة) ونص تذكير جاهز يبعته المسؤول بنفسه
-const reminderText = (row) => `السلام عليكم ورحمة الله، تذكير بسيط من مركز واعد: اشتراك ${row.student.name.split(' ')[0]} متأخر عليه ${money(row.overdue || row.due)}. لو تم الدفع برجاء تجاهل الرسالة، وجزاكم الله خيرًا.`;
+const reminderText = (row) => `السلام عليكم ورحمة الله، تذكير بسيط من مركز واعد: اشتراك ${firstName(row.student.name)} متأخر عليه ${money(row.overdue || row.due)}. لو تم الدفع برجاء تجاهل الرسالة، وجزاكم الله خيرًا.`;
 function OverdueTools({ rows }) {
   const { toast } = useDialogs();
   const copy = async (text, done) => {

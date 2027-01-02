@@ -4,6 +4,9 @@ import logoUrl from '../../../assets/logo.png';
 import wordUrl from '../../../assets/logo-word.png';
 import { fetchStudentPhotoBlob } from '../../../services/api.js';
 import { buildSvg, setAssets } from './designs.js';
+import { halaqaLabel, shortName } from '../../../utils/names.js';
+
+export { halaqaLabel, shortName };
 
 export const CARD_SIZE = 1080;
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@600;700;800;900&family=El+Messiri:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=swap';
@@ -135,18 +138,6 @@ export async function cardBlob(designId, model) {
 const latn = 'ar-EG-u-nu-latn';
 export const dayLabel = (day) => (day ? new Intl.DateTimeFormat(latn, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)) : '');
 export const monthLabel = (day) => (day ? new Intl.DateTimeFormat(latn, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)) : '');
-export const halaqaLabel = (name) => (!name ? '' : (/^حلقة\s/.test(name) ? name : `حلقة ${name}`));
-// الاسم المختصر: أول اسمين (أو 3)، والاسم المركب (عبد الله، أبو بكر، نور الدين) بيتحسب اسم واحد
-export function shortName(full, count = 3) {
-  const words = String(full || '').trim().split(/\s+/);
-  const out = [];
-  for (let i = 0, n = 0; i < words.length && n < count; n += 1) {
-    while (i < words.length - 1 && /^(عبد|أبو|ابو|أبي|ابي|أم|ام|آل|ابن|بن|بنت)$/.test(words[i])) out.push(words[i++]);
-    out.push(words[i++]);
-    if (/^(الدين|الله|الإسلام|الاسلام)$/.test(words[i] || '')) out.push(words[i++]);
-  }
-  return out.join(' ');
-}
 // أسماء ثنائية لقايمة طلاب؛ لو اسمين اتشابهوا بيبقوا ثلاثي
 export function shortNames(list) {
   const two = list.map((name) => shortName(name, 2));

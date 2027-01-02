@@ -16,6 +16,7 @@ import { INITIATIVE_STATUS, shortDay, windowMessage } from './labels.js';
 import admin from '../AdminDirectoryPage.module.css';
 import fam from '../family/family.module.css';
 import s from './initiatives.module.css';
+import { firstName } from '../../../utils/names.js';
 
 const PRESETS = [
   ['fajr', 'رجال الفجر', 'تسجيل يومي حتى 06:00 صباحًا بالصورة أو الصوت أو التأكيد الكتابي'],
@@ -112,7 +113,7 @@ export default function InitiativesPage() {
                   <span><CalendarDays size={14} aria-hidden="true" /> {shortDay(item.startDay)} — {shortDay(item.endDay)}</span>
                 </div>
                 {item.status === 'active' && <div className={s.meta}><Clock size={14} aria-hidden="true" />{windowMessage(item.windowState)}</div>}
-                {item.students?.length > 0 && <div className={s.meta}>{item.students.map((st) => st.name.split(' ')[0]).join('، ')}</div>}
+                {item.students?.length > 0 && <div className={s.meta}>{item.students.map((st) => firstName(st.name)).join('، ')}</div>}
               </Link>
             );
           })}
