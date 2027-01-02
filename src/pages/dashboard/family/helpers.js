@@ -1,5 +1,6 @@
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { spansSurahs, surahName } from '../../../utils/quran.js';
+import { firstName } from '../../../utils/names.js';
 
 export const INSUFFICIENT = 'لا توجد بيانات كافية لهذه الفترة.';
 
@@ -22,7 +23,7 @@ function rangeWords(portion) {
 
 export function followUpSentences(report, child) {
   if (!report) return [];
-  const name = child?.name?.split(' ')[0] || 'الطالب';
+  const name = firstName(child?.name) || 'الطالب';
   const g = child?.gender;
   const lines = [];
   const att = {

@@ -130,7 +130,7 @@ export default function AdminOverviewPage() {
                 const [label, tone] = TODAY_STATUS[row.status];
                 return (
                   <Link className={styles.attentionItem} key={row._id} to={row.sessionId ? `/dashboard/sessions/${row.sessionId}` : `/dashboard/admin/circles/${row._id}`}>
-                    <span><strong>{row.name}</strong><small>{row.teacher ?? '—'} · {formatNumber(row.students)} طالب</small></span>
+                    <span className={styles.sessionText}><strong>{row.name}</strong><small>{row.teacher ?? '—'} · {formatNumber(row.students)} طالب</small></span>
                     <Badge tone={tone}>{label}</Badge>
                   </Link>
                 );

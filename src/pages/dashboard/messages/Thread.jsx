@@ -48,6 +48,9 @@ export default function Thread({ conversationId, onChanged }) {
   const topSentinel = useRef(null);
   const stickBottom = useRef(true);
   const restore = useRef(null);
+  // واقف عند آخر المحادثة؟ بيتفك لما المستخدم يطلع لفوق بنفسه بس (مش لما كارت يكبر بعد تحميله)
+  const pinned = useRef(true);
+  const lastTop = useRef(0);
   const files = useRef(new Map()); // clientKey → { file, voice, duration, attachmentId }
   const readTimer = useRef(null);
 
@@ -111,8 +114,18 @@ export default function Thread({ conversationId, onChanged }) {
       restore.current = null;
     } else if (stickBottom.current) {
       el.scrollTop = el.scrollHeight;
+      pinned.current = true;
     }
   }, [messages]);
+
+  // الصور والكروت بتاخد مساحتها بعد الرسم: نفضل عند آخر رسالة طول ما المستخدم واقف عندها
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => { if (pinned.current) el.scrollTop = el.scrollHeight; });
+    [...el.children].forEach((child) => observer.observe(child));
+    return () => observer.disconnect();
+  }, [messages, state.loading]);
 
   const loadOlder = useCallback(async () => {
     if (!hasMore || state.older || !messages.length) return false;
@@ -205,6 +218,10 @@ export default function Thread({ conversationId, onChanged }) {
   }, [markRead]);
 
   const onScroll = () => {
+    const top = scroller.current?.scrollTop ?? 0;
+    if (isNearBottom()) pinned.current = true;
+    else if (top < lastTop.current) pinned.current = false;
+    lastTop.current = top;
     if (isNearBottom()) { if (newBelow) { setNewBelow(0); markRead(); } }
   };
 

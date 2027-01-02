@@ -10,13 +10,14 @@ import { HomeworkItem } from '../family/shared.jsx';
 import { portionWords } from '../family/helpers.js';
 import s from '../family/family.module.css';
 import MyAwardsCard from '../../../components/awards/MyAwardsCard.jsx';
+import { firstName } from '../../../utils/names.js';
 
 // الصفحة الرئيسية للطالب: الواجب القادم وآخر إنجاز أولًا، بلغة مشجعة وبدون أدوات إدارية
 export default function StudentHome() {
   const { data, error, reload, setData } = useLoader(getStudentHome, []);
   if (error || !data) return <LoadState title="الرئيسية" loading={!error} error={error} onRetry={reload} />;
   const { student, lastFollowUp, homework, progress } = data;
-  const first = student.name.split(' ')[0];
+  const first = firstName(student.name);
   const replace = (updated) => setData({ ...data, homework: { ...homework, current: homework.current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)) } });
 
   return (

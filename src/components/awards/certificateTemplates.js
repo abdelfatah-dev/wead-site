@@ -1,6 +1,7 @@
 // قوالب شهادات التكريم — رسم على canvas بخطوط المتصفح (عربي RTL سليم) بلا خدمات أو مكتبات خارجية.
 // المقاس 2400×1700 (أفقي) ← PNG عالي الجودة للطباعة والمشاركة.
 import logoUrl from '../../assets/logo.png';
+import { halaqaLabel } from '../../utils/names.js';
 
 export const SIZE = { w: 2400, h: 1700 };
 const FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif';
@@ -166,7 +167,7 @@ function contentBlock(ctx, data, palette, { cx, top, width, ink, muted, nameColo
   ctx.fillRect(cx - 220, y, 440, 8);
   y += 120;
   y = paragraph(ctx, data.texts.body, cx, y, { size: 46, color: ink, maxWidth: width - 100, maxLines: 3 });
-  const meta = [data.halaqa ? `حلقة ${data.halaqa}` : null, data.period].filter(Boolean).join(' — ');
+  const meta = [data.halaqa ? halaqaLabel(data.halaqa) : null, data.period].filter(Boolean).join(' — ');
   if (meta) textCenter(ctx, meta, cx, y + 30, { weight: 600, size: 42, color: metaColor, maxWidth: width });
 }
 
