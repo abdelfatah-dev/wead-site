@@ -7,7 +7,7 @@ import PortionInput from '../../../components/edu/PortionInput.jsx';
 import MistakesStepper from '../../../components/edu/MistakesStepper.jsx';
 import { cleanPortion as stripPortion, formatPortion, nextFarPortion, nextPortion, portionError, surahName } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, formatDay, addDays,
+  ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, dueLabel, formatDay, addDays,
   BAG_OPTIONS, BAG_TONES, DAILY_GRADE_POINTS, DAILY_MAX, FAJR_PLACE_LABELS, RATING_OPTIONS, RATING_TONES,
   centerTime, lateText, minutesLate, punctualityPoints,
 } from '../../../utils/education.js';
@@ -94,6 +94,17 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const [pendingAyah, setPendingAyah] = useState(null);
   const [mistakeNote, setMistakeNote] = useState('');
   const wide = useWide();
+  // «الواجب» = الواجب العملي بس. المطلوب من الحفظ والمراجعة بيتقيّم في أقسام التسميع نفسها
+  const practicalChecks = row.homeworkToCheck.filter((item) => item.type === 'other');
+  const required = row.homeworkToCheck.filter((item) => item.type !== 'other' && item.status === 'pending');
+  const newestRequired = {};
+  required.filter((item) => item.portion?.surah).forEach((item) => { newestRequired[item.type] = item; });
+  // مطلوب قديم اتعدّى (مش هو اللي جاهز في التسميع دلوقتي): المعلم يقفله بإيده
+  const followsNewest = (item) => {
+    const newest = newestRequired[item.type];
+    return Boolean(newest && item.portion?.surah && (newest === item || formatPortion(newest.portion) === formatPortion(item.portion)));
+  };
+  const leftovers = required.filter((item) => !followsNewest(item));
   const set = (patch) => { setDraft((current) => ({ ...current, ...patch })); setDirty(true); setError(''); };
 
   useEffect(() => {
@@ -116,6 +127,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const autoMem = autoHw(draft.hwAuto?.memorization, suggestedNext);
   const autoRev = autoHw(draft.hwAuto?.review, suggestedRev);
   const autoFar = autoHw(draft.hwAuto?.far_review, suggestedFar);
+  const savedOther = row.assignedHomework.find((item) => item.type === 'other');
   const plan = {
     hwMemOn: draft.hwAuto?.memorization ? Boolean(autoMem) : draft.hwMemOn,
     hwMem: draft.hwAuto?.memorization ? autoMem : draft.hwMem,
@@ -123,14 +135,17 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     hwRev: draft.hwAuto?.review ? autoRev : draft.hwRev,
     hwFarOn: draft.hwAuto?.far_review ? Boolean(autoFar) : draft.hwFarOn,
     hwFar: draft.hwAuto?.far_review ? autoFar : draft.hwFar,
-    hwOtherOn: draft.hwOtherOn, hwOther: draft.hwOther,
+    // المعلم ماغيّرش الواجب العملي هنا: المسجل للطالب دلوقتي هو المعتمد (ممكن يكون اتبعت للحلقة كلها بعد فتح المسودة)
+    ...(draft.otherTouched || !savedOther
+      ? { hwOtherOn: draft.hwOtherOn, hwOther: draft.hwOther }
+      : { hwOtherOn: true, hwOther: { description: savedOther.description || '', dueDay: savedOther.dueDay } }),
   };
   const HW_KINDS = { hwMemOn: 'memorization', hwMem: 'memorization', hwRevOn: 'review', hwRev: 'review', hwFarOn: 'far_review', hwFar: 'far_review' };
   const HW_KEYS = { memorization: ['hwMemOn', 'hwMem'], review: ['hwRevOn', 'hwRev'], far_review: ['hwFarOn', 'hwFar'] };
   // أي تعديل في المطلوب يوقف الحساب التلقائي له
   const setHw = (key, value) => {
     const kind = HW_KINDS[key];
-    if (!kind) return set({ [key]: value });
+    if (!kind) return set({ hwOtherOn: plan.hwOtherOn, hwOther: plan.hwOther, [key]: value, otherTouched: true });
     const [onKey, valueKey] = HW_KEYS[kind];
     return set({ [onKey]: plan[onKey], [valueKey]: plan[valueKey], [key]: value, hwAuto: { ...draft.hwAuto, [kind]: false } });
   };
@@ -139,7 +154,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     const portion = type === 'memorization' ? suggestedNext : type === 'review' ? suggestedRev : type === 'far_review' ? suggestedFar : null;
     const value = plan[valueKey] || { portion: portion || null, description: '', dueDay: defaultDueDay };
     const kind = HW_KINDS[onKey];
-    return set({ [onKey]: true, [valueKey]: value, ...(kind ? { hwAuto: { ...draft.hwAuto, [kind]: false } } : {}) });
+    return set({ [onKey]: true, [valueKey]: value, ...(kind ? { hwAuto: { ...draft.hwAuto, [kind]: false } } : { otherTouched: true }) });
   };
 
   const buildBody = () => {
@@ -200,7 +215,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       homework.push({ type: 'far_review', portion: stripPortion(plan.hwFar.portion), description: plan.hwFar.description?.trim() || undefined, dueDay: plan.hwFar.dueDay });
     }
     if (plan.hwOtherOn) {
-      if (!plan.hwOther.description.trim()) throw new Error('اكتب وصف الواجب.');
+      if (!plan.hwOther.description.trim()) throw new Error('اكتب الواجب العملي.');
       homework.push({ type: 'other', description: plan.hwOther.description.trim(), dueDay: plan.hwOther.dueDay });
     }
     body.homework = homework;
@@ -208,11 +223,9 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     // تقييم المقطع المطلوب = متابعة الواجب (لو المعلم ما حددهاش بنفسه)
     const statusFromGrade = { excellent: 'done', very_good: 'done', good: 'done', weak: 'partial', repeat: 'not_done' };
     const graded = { memorization: body.memorization, review: body.review, far_review: body.farReview };
-    const newest = {};
-    row.homeworkToCheck.filter((item) => item.status === 'pending' && item.portion?.surah).forEach((item) => { newest[item.type] = item._id; });
     const checks = row.homeworkToCheck
       .map((item) => {
-        const auto = newest[item.type] === item._id && draft.checks[item._id] === 'pending' ? statusFromGrade[graded[item.type]?.grade] : null;
+        const auto = item.type !== 'other' && item.status === 'pending' && followsNewest(item) && draft.checks[item._id] === 'pending' ? statusFromGrade[graded[item.type]?.grade] : null;
         return { id: item._id, before: item.status, status: auto || draft.checks[item._id] || 'pending' };
       })
       .filter((item) => item.status !== item.before)
@@ -367,7 +380,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const homeworkSection = (type, onKey, valueKey, withPortion) => (
     <div className={edu.section}>
       <div className={edu.sectionHead}>
-        <span>المطلوب: {HOMEWORK_TYPES[type]}</span>
+        <span>{withPortion ? `المطلوب: ${HOMEWORK_TYPES[type]}` : 'واجب عملي جديد'}</span>
         <button type="button" className={s.toggleLink} aria-pressed={plan[onKey]} onClick={() => toggleHw(type, onKey, valueKey)}>
           {plan[onKey] ? <><X size={15} aria-hidden="true" />إلغاء</> : <><Plus size={15} aria-hidden="true" />إضافة</>}
         </button>
@@ -379,13 +392,13 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
               onChange={(portion) => setHw(valueKey, { ...plan[valueKey], portion })} />
           ) : (
             <label className={edu.fieldLabel}>
-              وصف الواجب
-              <input className={edu.input} value={plan[valueKey]?.description ?? ''} maxLength={300}
+              اكتب الواجب
+              <textarea className={edu.textarea} rows={2} value={plan[valueKey]?.description ?? ''} maxLength={300} placeholder="مثال: ارسم صورة عن برّ الوالدين"
                 onChange={(event) => setHw(valueKey, { ...plan[valueKey], description: event.target.value })} />
             </label>
           )}
           <label className={edu.fieldLabel}>
-            موعد التسميع
+            {dueLabel(type)}
             <input className={edu.input} type="date" min={sessionDay} max={maxDue} value={plan[valueKey]?.dueDay ?? defaultDueDay}
               onChange={(event) => setHw(valueKey, { ...plan[valueKey], dueDay: event.target.value })} />
           </label>
@@ -403,12 +416,12 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
           onChange={(value) => set({ attendance: value })} compact />
       </div>
 
-      {row.homeworkToCheck.length > 0 && attended && (
+      {practicalChecks.length > 0 && attended && (
         <section className={edu.section}>
-          <div className={edu.sectionHead}><span>متابعة الواجب السابق</span></div>
-          {row.homeworkToCheck.map((item) => (
+          <div className={edu.sectionHead}><span>الواجب العملي السابق</span></div>
+          {practicalChecks.map((item) => (
             <div key={item._id} className={s.hwCheck}>
-              <p>{homeworkText(item)} <small>· موعده {formatDay(item.dueDay, { weekday: false })}</small></p>
+              <p>{item.description || homeworkText(item)} <small>· موعده {formatDay(item.dueDay, { weekday: false })}{item.selfDoneAt ? ' · البيت قال إنه خلص' : ''}</small></p>
               <ChoiceGroup label="حالة الواجب" options={CHECK_OPTIONS} tones={CHECK_TONES} compact allowClear
                 value={draft.checks[item._id] === 'pending' ? null : draft.checks[item._id]}
                 onChange={(status) => set({ checks: { ...draft.checks, [item._id]: status || 'pending' } })} />
@@ -438,6 +451,19 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
               </div>
             ) : <p className={edu.inlineHint}>افتح المصحف واضغط على الآية لتسجيل خطأ حفظ أو تجويد عليها.</p>}
           </section>
+          {leftovers.length > 0 && (
+            <details>
+              <summary className={s.toggleLink}>مطلوب قديم لسه من غير متابعة ({leftovers.length})</summary>
+              {leftovers.map((item) => (
+                <div key={item._id} className={s.hwCheck}>
+                  <p>{homeworkText(item)} <small>· موعده {formatDay(item.dueDay, { weekday: false })}</small></p>
+                  <ChoiceGroup label="حالة المطلوب" options={CHECK_OPTIONS} tones={CHECK_TONES} compact allowClear
+                    value={draft.checks[item._id] === 'pending' ? null : draft.checks[item._id]}
+                    onChange={(status) => set({ checks: { ...draft.checks, [item._id]: status || 'pending' } })} />
+                </div>
+              ))}
+            </details>
+          )}
           {dailySection}
           <div className={edu.fieldLabel}>
             التقييم العام للجلسة (اختياري)
@@ -455,6 +481,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
           {homeworkSection('memorization', 'hwMemOn', 'hwMem', true)}
           {homeworkSection('review', 'hwRevOn', 'hwRev', true)}
           {homeworkSection('far_review', 'hwFarOn', 'hwFar', true)}
+          <h4 className={s.nextHead}>الواجب العملي</h4>
           {homeworkSection('other', 'hwOtherOn', 'hwOther', false)}
         </>
       )}

@@ -16,7 +16,7 @@ import {
 import { useLoader } from '../../../hooks/useLoader.js';
 import { cleanPortion, portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, dueLabel, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
@@ -401,7 +401,7 @@ export default function SessionPage() {
                     <span>
                       <strong>{row.student.fullName}</strong>
                       <small>{recordSummary(row.record)}</small>
-                      {row.homeworkToCheck.some((item) => item.status === 'pending') && <small>واجب سابق ينتظر المتابعة</small>}
+                      {row.homeworkToCheck.some((item) => item.type === 'other' && item.status === 'pending') && <small>واجب عملي ينتظر المتابعة</small>}
                       <RevisionNote record={row.record} />
                     </span>
                     <span className={edu.itemSide}>
@@ -427,7 +427,7 @@ export default function SessionPage() {
                   )}
                   {!canEdit && (row.record?.parentNote || row.record?.teacherNotes || row.assignedHomework.length > 0) && (
                     <div className={s.recBody}>
-                      {row.assignedHomework.map((item) => <p key={item._id} className={s.muted}>الواجب: {HOMEWORK_TYPES[item.type]} {item.portion ? portionSummary(item.portion) : ''} {item.description || ''}</p>)}
+                      {row.assignedHomework.map((item) => <p key={item._id} className={s.muted}>{HOMEWORK_TYPES[item.type]}: {item.portion ? portionSummary(item.portion) : ''} {item.description || ''}</p>)}
                       {row.record?.parentNote && <p className={s.muted}>لولي الأمر: {row.record.parentNote}</p>}
                       {row.record?.teacherNotes && <p className={s.internalNote}>ملاحظة داخلية: {row.record.teacherNotes}</p>}
                     </div>
@@ -548,7 +548,7 @@ function BulkHomeworkDialog({ session, defaultDueDay, studentIds, onClose, onDon
   const submit = async () => {
     const message = portion?.surah ? portionError(portion, 'الواجب') : null;
     if (message) return setState({ saving: false, error: message });
-    if (!portion?.surah && !description.trim()) return setState({ saving: false, error: 'حدد مقطع الواجب أو اكتب وصفه.' });
+    if (!portion?.surah && !description.trim()) return setState({ saving: false, error: 'اكتب الواجب أو حدد المقطع.' });
     try {
       setState({ saving: true, error: '' });
       const result = await assignBulkHomework(session._id, {
@@ -570,16 +570,16 @@ function BulkHomeworkDialog({ session, defaultDueDay, studentIds, onClose, onDon
     <Modal title="واجب للحلقة كلها" onClose={onClose}>
       <div className={s.page}>
         <p className={s.muted}>سيُسند نفس الواجب لكل طلاب الحلقة ({studentIds.length}). لو للطالب واجب من نفس النوع في هذه الجلسة سيُستبدل.</p>
-        <ChoiceGroup label="نوع الواجب" options={Object.entries(HOMEWORK_TYPES)} value={type} onChange={setType} />
+        <ChoiceGroup label="نوع الواجب" options={[['other', HOMEWORK_TYPES.other], ...Object.entries(HOMEWORK_TYPES).filter(([key]) => key !== 'other')]} value={type} onChange={setType} />
         {type !== 'other' && <PortionInput label="مقطع الواجب" value={portion} onChange={setPortion} allowSpan={type === 'far_review'} />}
         {type === 'other' && (
           <label className={edu.fieldLabel}>
-            وصف الواجب
-            <input className={edu.input} value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} />
+            اكتب الواجب
+            <textarea className={edu.textarea} rows={3} value={description} maxLength={300} placeholder="مثال: ارسم صورة عن برّ الوالدين" onChange={(event) => setDescription(event.target.value)} />
           </label>
         )}
         <label className={edu.fieldLabel}>
-          موعد التسميع
+          {dueLabel(type)}
           <input className={edu.input} type="date" min={session.day} max={addDays(session.day, 60)} value={dueDay} onChange={(event) => setDueDay(event.target.value)} />
         </label>
         {state.error && <p className={admin.formError} role="alert">{state.error}</p>}

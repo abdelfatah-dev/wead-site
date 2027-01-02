@@ -18,7 +18,7 @@ export const ATTENDANCE_TONES = { present: 'success', late: 'warning', absent: '
 export const ATTENDED = ['present', 'late'];
 
 // review = المراجعة الصغرى، far_review = الكبرى (زي شيت «المطلوب حفظه»)
-export const HOMEWORK_TYPES = { memorization: 'حفظ جديد', review: 'مراجعة صغرى', far_review: 'مراجعة كبرى', other: 'واجب' };
+export const HOMEWORK_TYPES = { memorization: 'حفظ جديد', review: 'مراجعة صغرى', far_review: 'مراجعة كبرى', other: 'واجب عملي' };
 export const HOMEWORK_STATUS = {
   pending: { label: 'لم يُتابع بعد', tone: 'neutral' },
   done: { label: 'أنجزه', tone: 'success' },
@@ -106,6 +106,9 @@ export const ayahsText = (count) => {
 };
 
 export const percentText = (value) => (value === null || value === undefined ? '—' : `${value}%`);
+
+// الواجب العملي بيتسلّم، والحفظ والمراجعة بيتسمّعوا
+export const dueLabel = (type) => (type === 'other' ? 'موعد التسليم' : 'موعد التسميع');
 
 // "حفظ: الملك 11-20 — مع التركيز على المدود"
 export function homeworkText(item) {
