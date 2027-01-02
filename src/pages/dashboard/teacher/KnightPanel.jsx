@@ -4,6 +4,10 @@ import Card from '../../../components/dashboard/Card.jsx';
 import Badge from '../../../components/dashboard/Badge.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { decideKnight } from '../../../services/api.js';
+import CardPicker from '../../../components/awards/cards/CardPicker.jsx';
+import { designsFor } from '../../../components/awards/cards/designs.js';
+import { roomKind, roomModel } from '../../../components/awards/cards/roomModels.js';
+import { useCardPhotos } from '../../../components/awards/cards/useCardPhotos.js';
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import k from './knight.module.css';
@@ -21,6 +25,21 @@ export default function KnightPanel({ session, knight, students, onChange }) {
   const initial = knight.status === 'confirmed' ? knight.selected : knight.suggested;
   const [picked, setPicked] = useState(() => new Set(initial));
   const [busy, setBusy] = useState('');
+  const [designId, setDesignId] = useState(knight.design || '');
+  const [withPhotos, setWithPhotos] = useState(knight.photos !== false);
+
+  // معاينة الكارت: الأولاد كارت لكل فارس (المعاينة لأولهم)، والبنات كارت واحد بالأسماء
+  const chosen = useMemo(() => students.filter((row) => picked.has(row.student._id)), [students, picked]);
+  const girls = chosen.filter((row) => row.student.gender === 'female').length > chosen.length / 2;
+  const cardData = useMemo(() => ({
+    girls, halaqa: session.halaqa?.name, day: session.day,
+    students: chosen.map((row) => ({ id: row.student._id, name: row.student.fullName, photoVersion: row.student.photoVersion })),
+  }), [chosen, girls, session.halaqa?.name, session.day]);
+  const loaded = useCardPhotos(!girls && withPhotos ? cardData.students.slice(0, 1).map((st) => [st.id, st.photoVersion]) : []);
+  const model = useMemo(() => roomModel('knight', cardData, { photos: withPhotos ? loaded || {} : {} }), [cardData, loaded, withPhotos]);
+  const kind = roomKind('knight', cardData);
+  const designs = designsFor(kind);
+  const design = (designs.find((d) => d.id === designId) || designs[0]).id;
   const [editMin, setEditMin] = useState(false);
   const [min, setMin] = useState(knight.minScore ?? '');
 
@@ -85,9 +104,11 @@ export default function KnightPanel({ session, knight, students, onChange }) {
 
       {knight.canDecide && (
         <>
+          {chosen.length > 0 && <CardPicker kind={kind} model={model} design={design} onDesign={setDesignId} photos={withPhotos} onPhotos={girls ? null : setWithPhotos} />}
+          {!girls && chosen.length > 1 && <p className={k.hint}>كل فارس هينزله كارت لوحده بنفس الشكل. المعاينة لأول واحد.</p>}
           <p className={k.where}>{where}</p>
           <div className={edu.row}>
-            <button type="button" className={admin.primaryButton} disabled={!picked.size || Boolean(busy)} onClick={() => save({ students: [...picked] }, 'confirm')}>
+            <button type="button" className={admin.primaryButton} disabled={!picked.size || Boolean(busy)} onClick={() => save({ students: [...picked], design, photos: withPhotos }, 'confirm')}>
               <Trophy size={15} aria-hidden="true" />{busy === 'confirm' ? 'جاري الحفظ…' : picked.size > 1 ? `أكّد الفرسان (${num(picked.size)})` : 'أكّد الفارس'}
             </button>
             <button type="button" className={admin.secondaryButton} disabled={Boolean(busy)} onClick={() => save({ skip: true }, 'skip')}>

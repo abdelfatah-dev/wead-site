@@ -892,19 +892,21 @@ const khatmData = (m) => ({ name: one(m).name, halaqa: m.halaqa, img: one(m).img
 const reportData = (m) => ({ halaqa: m.halaqa, date: m.date, teacher: m.teacher, present: m.present ?? 0, recorded: m.recorded ?? 0, rows: m.rows || [], heroes: m.heroes || [], girls: m.girls });
 const gMonthData = (m) => ({ names: m.people.slice(0, 1).map((x) => x.name), halaqa: m.halaqa, month: m.month, stats: m.stats || [] });
 
-// «المحراب» و«الغرس»: نفس التصميم للأولاد والبنات (البنات من غير صور لأن roomModel ما بيبعتش صورهم)
-const tall = () => 1440;
-const named = (title, fn) => (p, d) => fn(p, { ...d, title }, ASSETS);
-const listData = (girls) => (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people, girls });
+// تصميمات واعد الطولية: بالصور ومن غيرها (البنات من غير صور لأن roomModel ما بيبعتش صورهم)
+const FIRST_TEXT = { title: () => 'أول الحاضرين', footer: () => 'بارك الله في بكوركم' };
+const GFIRST_TEXT = { title: () => 'أوائل الحاضرات', footer: () => 'بارك الله في بكوركن' };
+const KNIGHT_TEXT = { title: () => 'فارس الحلقة', footer: () => 'ما شاء الله، زادك الله حرصًا' };
+const STAR_TEXT = { title: (n) => (n > 1 ? 'نجمات الحلقة' : 'نجمة الحلقة'), footer: (n) => `ما شاء الله، ${n > 1 ? 'زادكن' : 'زادكِ'} الله حرصًا` };
 const waed = [
-  ['first_attendees', 'first', 'أول الحاضرين', waedDesigns.starFirst, waedDesigns.gharsFirst, false],
-  ['first_attendees_girls', 'gfirst', 'أوائل الحاضرات', waedDesigns.starFirst, waedDesigns.gharsFirst, true],
-  ['halaqa_knight', 'knight', 'فارس الحلقة', waedDesigns.starKnight, waedDesigns.gharsKnight, false],
-  ['halaqa_star', 'star', 'نجمة الحلقة', waedDesigns.starKnight, waedDesigns.gharsKnight, true],
-].flatMap(([kind, prefix, title, star, ghars, girls]) => [
-  { id: `${prefix}-star`, kind, label: 'المحراب', fn: named(title, star), data: listData(girls), height: tall },
-  { id: `${prefix}-ghars`, kind, label: 'الغرس', fn: named(title, ghars), data: listData(girls), height: tall },
-]);
+  ['first_attendees', 'first', FIRST_TEXT, [['star', 'المحراب', waedDesigns.starFirst], ['ghars', 'الغرس', waedDesigns.gharsFirst], ['hanging', 'الصور المعلّقة', waedDesigns.hanging], ['poster', 'البوستر', waedDesigns.poster]]],
+  ['first_attendees_girls', 'gfirst', GFIRST_TEXT, [['star', 'المحراب', waedDesigns.starFirst], ['ghars', 'الغرس', waedDesigns.gharsFirst]]],
+  ['halaqa_knight', 'knight', KNIGHT_TEXT, [['star', 'المحراب', waedDesigns.starKnight], ['ghars', 'الغرس', waedDesigns.gharsKnight], ['shield', 'الدرع', waedDesigns.shield], ['medal', 'الوسام', waedDesigns.medal], ['poster', 'البوستر', waedDesigns.poster], ['hanging', 'الصور المعلّقة', waedDesigns.hanging]]],
+  ['halaqa_star', 'star', STAR_TEXT, [['star', 'المحراب', waedDesigns.starKnight], ['ghars', 'الغرس', waedDesigns.gharsKnight], ['medal', 'الوسام', waedDesigns.medal]]],
+].flatMap(([kind, prefix, text, shapes]) => shapes.map(([id, label, draw]) => ({
+  id: `${prefix}-${id}`, kind, label, height: () => 1440,
+  data: (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people, title: text.title(m.people.length), footer: text.footer(m.people.length) }),
+  fn: (p, d) => draw(p, d, ASSETS),
+})));
 
 // أول تصميم لكل نوع هو اللي بيترسم لوحده في الغرفة
 export const DESIGNS = [

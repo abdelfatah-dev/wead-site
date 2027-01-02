@@ -297,7 +297,7 @@ export default function SessionPage() {
 
       {data.knight && (
         <KnightPanel
-          key={`${data.knight.status}|${data.knight.selected.join(',')}|${data.knight.suggested.join(',')}|${data.knight.minScore}`}
+          key={`${data.knight.status}|${data.knight.selected.join(',')}|${data.knight.suggested.join(',')}|${data.knight.minScore}|${data.knight.design}|${data.knight.photos}`}
           session={session} knight={data.knight} students={students} onChange={reload}
         />
       )}
