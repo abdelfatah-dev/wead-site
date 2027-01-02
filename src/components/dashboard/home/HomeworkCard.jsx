@@ -2,7 +2,7 @@ import { ClipboardList } from 'lucide-react';
 import Card from '../Card.jsx';
 import Badge from '../Badge.jsx';
 import EmptyState from '../EmptyState.jsx';
-import { HOMEWORK_STATUS, homeworkText, relativeDay } from '../../../utils/education.js';
+import { HOMEWORK_STATUS, dueLabel, homeworkText, relativeDay } from '../../../utils/education.js';
 import s from './home.module.css';
 
 // الواجب الحالي للابن وآخر الواجبات المتابَعة (من الجلسات المكتملة فقط)
@@ -20,7 +20,7 @@ export default function HomeworkCard({ homework, className }) {
               <div className={s.itemRow}>
                 <h3 className={s.itemTitle}>{homeworkText(item)}</h3>
               </div>
-              <p className={s.itemMeta}>موعد التسميع: {relativeDay(item.dueDay)}</p>
+              <p className={s.itemMeta}>{dueLabel(item.type)}: {relativeDay(item.dueDay)}</p>
             </li>
           ))}
           {recent.slice(0, 3).map((item) => (

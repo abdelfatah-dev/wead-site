@@ -16,7 +16,7 @@ import { halaqaLabel, shortName } from '../../../utils/names.js';
 // بطاقات يرسلها النظام لغرفة الحلقة. التصميم مؤقت حتى تصل تصميمات المركز.
 const PARTS = [['memorization', 'الجديد'], ['review', 'القريبة'], ['farReview', 'البعيدة']];
 // المطلوب للحلقة القادمة (زي شيت «المطلوب حفظه»)
-const NEXT_PARTS = [['memorization', 'الجديد'], ['review', 'الصغرى'], ['farReview', 'الكبرى'], ['other', 'واجب']];
+const NEXT_PARTS = [['memorization', 'الجديد'], ['review', 'الصغرى'], ['farReview', 'الكبرى'], ['other', 'واجب عملي']];
 
 function NextItem({ value }) {
   const text = [value.portion?.surah ? formatPortion(value.portion) : null, value.description].filter(Boolean).join(' — ');

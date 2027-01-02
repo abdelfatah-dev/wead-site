@@ -3,14 +3,16 @@ import { BookOpen, Check, Plus, X } from 'lucide-react';
 import MushafViewer from '../../../components/quran/MushafViewer.jsx';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
+import PracticalHomework from '../../../components/edu/PracticalHomework.jsx';
 import PortionInput from '../../../components/edu/PortionInput.jsx';
 import MistakesStepper from '../../../components/edu/MistakesStepper.jsx';
 import { cleanPortion as stripPortion, formatPortion, nextFarPortion, nextPortion, portionError, surahName } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, formatDay, addDays,
+  ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADES, GRADE_LABELS, GRADE_TONES, HOMEWORK_TYPES, homeworkText, bonusText, pointsText, formatDay, addDays,
   BAG_OPTIONS, BAG_TONES, DAILY_GRADE_POINTS, DAILY_MAX, FAJR_PLACE_LABELS, RATING_OPTIONS, RATING_TONES,
   centerTime, lateText, minutesLate, punctualityPoints,
 } from '../../../utils/education.js';
+import { checkedPractical, practicalItems } from '../../../utils/practicalHomework.js';
 import edu from '../../../components/edu/edu.module.css';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
@@ -27,7 +29,6 @@ function initialDraft(row, attendance, defaultDueDay) {
   const hwMem = assigned('memorization');
   const hwRev = assigned('review');
   const hwFar = assigned('far_review');
-  const hwOther = assigned('other');
   // أول مرة نسجل للطالب في الجلسة: نجهز له التسميع والمطلوب
   const fresh = !record.memorization?.surah && !record.review?.surah && !record.farReview?.surah && !record.evaluation;
   const ready = (key) => Boolean(fresh && row.suggestions[key]);
@@ -52,8 +53,10 @@ function initialDraft(row, attendance, defaultDueDay) {
     hwRev: hwRev ? { portion: hwRev.portion, description: hwRev.description || '', dueDay: hwRev.dueDay } : { portion: null, description: '', dueDay: defaultDueDay },
     hwFarOn: Boolean(hwFar),
     hwFar: hwFar ? { portion: hwFar.portion, description: hwFar.description || '', dueDay: hwFar.dueDay } : { portion: null, description: '', dueDay: defaultDueDay },
-    hwOtherOn: Boolean(hwOther),
-    hwOther: hwOther ? { description: hwOther.description || '', dueDay: hwOther.dueDay } : { description: '', dueDay: defaultDueDay },
+    practical: null, // null = المعلم ماغيّرش الواجب العملي هنا
+    practicalKnown: [],
+    awards: Object.fromEntries(row.homeworkToCheck.map((item) => [item._id, item.awardedPoints || 0])),
+    fajr: Number.isInteger(record.evaluation?.fajr) ? record.evaluation.fajr : null,
     checks: Object.fromEntries(row.homeworkToCheck.map((item) => [item._id, item.status])),
     // تقييم اليوم من 50
     arrivalTime: row.daily?.arrivalTime || centerTime(record.arrivedAt),
@@ -94,6 +97,17 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const [pendingAyah, setPendingAyah] = useState(null);
   const [mistakeNote, setMistakeNote] = useState('');
   const wide = useWide();
+  // «الواجب» = الواجب العملي بس. المطلوب من الحفظ والمراجعة بيتقيّم في أقسام التسميع نفسها
+  const practicalChecks = row.homeworkToCheck.filter((item) => item.type === 'other');
+  const required = row.homeworkToCheck.filter((item) => item.type !== 'other' && item.status === 'pending');
+  const newestRequired = {};
+  required.filter((item) => item.portion?.surah).forEach((item) => { newestRequired[item.type] = item; });
+  // مطلوب قديم اتعدّى (مش هو اللي جاهز في التسميع دلوقتي): المعلم يقفله بإيده
+  const followsNewest = (item) => {
+    const newest = newestRequired[item.type];
+    return Boolean(newest && item.portion?.surah && (newest === item || formatPortion(newest.portion) === formatPortion(item.portion)));
+  };
+  const leftovers = required.filter((item) => !followsNewest(item));
   const set = (patch) => { setDraft((current) => ({ ...current, ...patch })); setDirty(true); setError(''); };
 
   useEffect(() => {
@@ -116,6 +130,10 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   const autoMem = autoHw(draft.hwAuto?.memorization, suggestedNext);
   const autoRev = autoHw(draft.hwAuto?.review, suggestedRev);
   const autoFar = autoHw(draft.hwAuto?.far_review, suggestedFar);
+  // واجب اتبعت للحلقة كلها بعد ما المسودة اتفتحت بيفضل موجود مع تعديلات المعلم هنا
+  const savedPractical = practicalItems(row.assignedHomework);
+  const practicalList = draft.practical ? [...draft.practical, ...savedPractical.filter((item) => !draft.practicalKnown.includes(item.key))] : savedPractical;
+  const setPractical = (list) => set({ practical: list, practicalKnown: [...new Set([...draft.practicalKnown, ...savedPractical.map((item) => item.key)])] });
   const plan = {
     hwMemOn: draft.hwAuto?.memorization ? Boolean(autoMem) : draft.hwMemOn,
     hwMem: draft.hwAuto?.memorization ? autoMem : draft.hwMem,
@@ -123,14 +141,12 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     hwRev: draft.hwAuto?.review ? autoRev : draft.hwRev,
     hwFarOn: draft.hwAuto?.far_review ? Boolean(autoFar) : draft.hwFarOn,
     hwFar: draft.hwAuto?.far_review ? autoFar : draft.hwFar,
-    hwOtherOn: draft.hwOtherOn, hwOther: draft.hwOther,
   };
   const HW_KINDS = { hwMemOn: 'memorization', hwMem: 'memorization', hwRevOn: 'review', hwRev: 'review', hwFarOn: 'far_review', hwFar: 'far_review' };
   const HW_KEYS = { memorization: ['hwMemOn', 'hwMem'], review: ['hwRevOn', 'hwRev'], far_review: ['hwFarOn', 'hwFar'] };
   // أي تعديل في المطلوب يوقف الحساب التلقائي له
   const setHw = (key, value) => {
     const kind = HW_KINDS[key];
-    if (!kind) return set({ [key]: value });
     const [onKey, valueKey] = HW_KEYS[kind];
     return set({ [onKey]: plan[onKey], [valueKey]: plan[valueKey], [key]: value, hwAuto: { ...draft.hwAuto, [kind]: false } });
   };
@@ -139,7 +155,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     const portion = type === 'memorization' ? suggestedNext : type === 'review' ? suggestedRev : type === 'far_review' ? suggestedFar : null;
     const value = plan[valueKey] || { portion: portion || null, description: '', dueDay: defaultDueDay };
     const kind = HW_KINDS[onKey];
-    return set({ [onKey]: true, [valueKey]: value, ...(kind ? { hwAuto: { ...draft.hwAuto, [kind]: false } } : {}) });
+    return set({ [onKey]: true, [valueKey]: value, hwAuto: { ...draft.hwAuto, [kind]: false } });
   };
 
   const buildBody = () => {
@@ -173,6 +189,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
         listening: draft.listening === null ? null : Number(draft.listening),
         bag: draft.bag === null ? null : Number(draft.bag),
         behaviorNote: draft.behaviorNote.trim() || null,
+        fajr: draft.fajr,
       };
       if (Object.values(evaluation).some((value) => value !== null) || record.evaluation) body.evaluation = evaluation;
       if (draft.shareBehavior !== Boolean(record.shareBehavior)) body.shareBehavior = draft.shareBehavior;
@@ -199,24 +216,19 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       if (!plan.hwFar?.portion?.surah && !plan.hwFar?.description?.trim()) throw new Error('حدد مقطع المراجعة الكبرى أو اكتب وصفه.');
       homework.push({ type: 'far_review', portion: stripPortion(plan.hwFar.portion), description: plan.hwFar.description?.trim() || undefined, dueDay: plan.hwFar.dueDay });
     }
-    if (plan.hwOtherOn) {
-      if (!plan.hwOther.description.trim()) throw new Error('اكتب وصف الواجب.');
-      homework.push({ type: 'other', description: plan.hwOther.description.trim(), dueDay: plan.hwOther.dueDay });
-    }
     body.homework = homework;
+    if (draft.practical) body.practical = checkedPractical(practicalList);
 
     // تقييم المقطع المطلوب = متابعة الواجب (لو المعلم ما حددهاش بنفسه)
     const statusFromGrade = { excellent: 'done', very_good: 'done', good: 'done', weak: 'partial', repeat: 'not_done' };
     const graded = { memorization: body.memorization, review: body.review, far_review: body.farReview };
-    const newest = {};
-    row.homeworkToCheck.filter((item) => item.status === 'pending' && item.portion?.surah).forEach((item) => { newest[item.type] = item._id; });
     const checks = row.homeworkToCheck
       .map((item) => {
-        const auto = newest[item.type] === item._id && draft.checks[item._id] === 'pending' ? statusFromGrade[graded[item.type]?.grade] : null;
-        return { id: item._id, before: item.status, status: auto || draft.checks[item._id] || 'pending' };
+        const auto = item.type !== 'other' && item.status === 'pending' && followsNewest(item) && draft.checks[item._id] === 'pending' ? statusFromGrade[graded[item.type]?.grade] : null;
+        return { id: item._id, before: item.status, status: auto || draft.checks[item._id] || 'pending', ...(item.type === 'other' ? { points: draft.awards[item._id] || 0, pointsBefore: item.awardedPoints || 0 } : {}) };
       })
-      .filter((item) => item.status !== item.before)
-      .map(({ id, status }) => ({ id, status }));
+      .filter((item) => item.status !== item.before || item.points !== item.pointsBefore)
+      .map(({ id, status, points }) => ({ id, status, ...(points === undefined ? {} : { points }) }));
     if (checks.length) body.homeworkChecks = checks;
     return body;
   };
@@ -308,7 +320,9 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
   // تقييم اليوم من 50: معاينة فورية (الفجر من مبادرة رجال الفجر كما حسبه الخادم)
   const late = minutesLate(draft.arrivalTime, startTime);
   const fajr = row.daily?.fajr;
-  const fajrPoints = row.daily?.items?.find((item) => item.key === 'fajr')?.points ?? 0;
+  const fajrAuto = fajr?.status === 'approved' ? fajr.points ?? 0 : 0;
+  const fajrPoints = draft.fajr ?? fajrAuto;
+  const bonus = practicalChecks.reduce((sum, item) => sum + (['done', 'partial'].includes(draft.checks[item._id]) ? draft.awards[item._id] || 0 : 0), 0);
   const preview = [
     ...PARTS.map(([key, , onKey]) => (draft[onKey] ? DAILY_GRADE_POINTS[draft[key]?.grade] ?? null : null)),
     startTime ? punctualityPoints(late) : null,
@@ -322,12 +336,12 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
     ...RATED.map(([key]) => draft[key] === null),
     draft.bag === null,
   ].filter(Boolean).length;
-  const previewTotal = preview.reduce((sum, value) => sum + (value || 0), 0) + fajrPoints;
+  const previewTotal = preview.reduce((sum, value) => sum + (value || 0), 0) + fajrPoints + bonus;
   const dailySection = (
     <section className={edu.section} aria-label="تقييم اليوم">
       <div className={edu.sectionHead}>
         <span>تقييم اليوم</span>
-        <strong>{previewTotal} / {DAILY_MAX}</strong>
+        <strong>{previewTotal} / {DAILY_MAX}{bonus > 0 && <small> (منهم {bonusText(bonus)})</small>}</strong>
       </div>
       {missingCount > 0 && <p className={edu.inlineHint}>باقي {missingCount} بند لازم يتملوا قبل إنهاء الجلسة (وقت الوصول، والسلوك، والانتباه، والاستماع، والحقيبة، وتقييم أي تسميع سجلته).</p>}
       <label className={edu.fieldLabel}>
@@ -356,15 +370,43 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
         الحقيبة
         <ChoiceGroup label="الحقيبة" options={BAG_OPTIONS} tones={BAG_TONES} value={draft.bag} onChange={(value) => set({ bag: value })} compact allowClear />
       </div>
-      <p className={edu.inlineHint}>
-        صلاة الفجر ({fajrPoints} من 10): {fajr?.status === 'approved' && fajr.place ? FAJR_PLACE_LABELS[fajr.place]
-          : fajr?.status === 'pending' || fajr?.status === 'flagged' ? 'التوثيق قيد المراجعة'
-            : 'لم يُوثّق في مبادرة رجال الفجر اليوم'}
-      </p>
     </section>
   );
 
-  const homeworkSection = (type, onKey, valueKey, withPortion) => (
+  // الفجر: اللي الطالب سجّله الصبح في مبادرة الفجر بنقاطه، والمعلم يأكد أو يغيّر الرقم
+  const fajrPlace = fajr?.place ? FAJR_PLACE_LABELS[fajr.place] : '';
+  const fajrSuggested = fajr && fajr.status !== 'rejected' ? fajr.points ?? 0 : 0;
+  const fajrText = !fajr ? 'ماسجّلش صلاة الفجر النهارده.'
+    : fajr.status === 'approved' ? `سجّل إنه صلى الفجر ${fajrPlace}: ${pointsText(fajrAuto)}.`
+      : fajr.status === 'rejected' ? 'تسجيل الفجر النهارده اترفض في المراجعة.'
+        : `سجّل إنه صلى الفجر ${fajrPlace}، والتوثيق لسه قيد المراجعة. أكّد عشان النقاط تتحسب.`;
+  const fajrSection = (
+    <section className={edu.section} aria-label="صلاة الفجر">
+      <div className={edu.sectionHead}>
+        <span>صلاة الفجر</span>
+        <strong>{fajrPoints} من 10</strong>
+      </div>
+      <p className={edu.inlineHint}>{fajrText}</p>
+      <div className={edu.row}>
+        <MistakesStepper label="نقاط الفجر" value={fajrPoints} max={10} onChange={(value) => set({ fajr: value })} />
+        {draft.fajr === null ? fajrSuggested > 0 && (
+          <button type="button" className={admin.secondaryButton} onClick={() => set({ fajr: fajrSuggested })}><Check size={16} aria-hidden="true" />تأكيد {pointsText(fajrSuggested)}</button>
+        ) : (
+          <>
+            <span className={s.fajrOk}><Check size={15} aria-hidden="true" />أكّدتها</span>
+            <button type="button" className={s.toggleLink} onClick={() => set({ fajr: null })}>إلغاء التأكيد</button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+
+  const setCheck = (item, status) => set({
+    checks: { ...draft.checks, [item._id]: status || 'pending' },
+    awards: { ...draft.awards, [item._id]: status === 'done' ? item.points || 0 : status === 'partial' ? Math.floor((item.points || 0) / 2) : 0 },
+  });
+
+  const homeworkSection = (type, onKey, valueKey) => (
     <div className={edu.section}>
       <div className={edu.sectionHead}>
         <span>المطلوب: {HOMEWORK_TYPES[type]}</span>
@@ -374,16 +416,8 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       </div>
       {plan[onKey] && (
         <>
-          {withPortion ? (
-            <PortionInput label={`المطلوب: ${HOMEWORK_TYPES[type]}`} value={plan[valueKey]?.portion} allowSpan={type === 'far_review'} allowMore={type !== 'memorization'}
-              onChange={(portion) => setHw(valueKey, { ...plan[valueKey], portion })} />
-          ) : (
-            <label className={edu.fieldLabel}>
-              وصف الواجب
-              <input className={edu.input} value={plan[valueKey]?.description ?? ''} maxLength={300}
-                onChange={(event) => setHw(valueKey, { ...plan[valueKey], description: event.target.value })} />
-            </label>
-          )}
+          <PortionInput label={`المطلوب: ${HOMEWORK_TYPES[type]}`} value={plan[valueKey]?.portion} allowSpan={type === 'far_review'} allowMore={type !== 'memorization'}
+            onChange={(portion) => setHw(valueKey, { ...plan[valueKey], portion })} />
           <label className={edu.fieldLabel}>
             موعد التسميع
             <input className={edu.input} type="date" min={sessionDay} max={maxDue} value={plan[valueKey]?.dueDay ?? defaultDueDay}
@@ -403,15 +437,21 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
           onChange={(value) => set({ attendance: value })} compact />
       </div>
 
-      {row.homeworkToCheck.length > 0 && attended && (
+      {practicalChecks.length > 0 && attended && (
         <section className={edu.section}>
-          <div className={edu.sectionHead}><span>متابعة الواجب السابق</span></div>
-          {row.homeworkToCheck.map((item) => (
+          <div className={edu.sectionHead}><span>الواجب العملي السابق</span></div>
+          {practicalChecks.map((item) => (
             <div key={item._id} className={s.hwCheck}>
-              <p>{homeworkText(item)} <small>· موعده {formatDay(item.dueDay, { weekday: false })}</small></p>
+              <p>{item.description || homeworkText(item)} <small>· موعده {formatDay(item.dueDay, { weekday: false })}{item.points ? ` · عليه ${bonusText(item.points)}` : ''}{item.selfDoneAt ? ' · البيت قال إنه خلص' : ''}</small></p>
               <ChoiceGroup label="حالة الواجب" options={CHECK_OPTIONS} tones={CHECK_TONES} compact allowClear
                 value={draft.checks[item._id] === 'pending' ? null : draft.checks[item._id]}
-                onChange={(status) => set({ checks: { ...draft.checks, [item._id]: status || 'pending' } })} />
+                onChange={(status) => setCheck(item, status)} />
+              {['done', 'partial'].includes(draft.checks[item._id]) && (
+                <div className={edu.row}>
+                  <span className={edu.inlineHint}>نقاط بونص</span>
+                  <MistakesStepper label="نقاط بونص للواجب" value={draft.awards[item._id]} max={10} onChange={(points) => set({ awards: { ...draft.awards, [item._id]: points } })} />
+                </div>
+              )}
             </div>
           ))}
         </section>
@@ -419,6 +459,7 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
 
       {attended ? (
         <>
+          {fajrSection}
           {portionSection('memorization', 'الحفظ الجديد', 'memOn', row.suggestions.memorization ? `المقترح: ${formatPortion(row.suggestions.memorization)}` : null)}
           {portionSection('review', 'المراجعة القريبة', 'revOn', row.suggestions.review ? `المقترح: ${formatPortion(row.suggestions.review)}` : null)}
           {portionSection('farReview', 'المراجعة البعيدة', 'farOn', row.suggestions.farReview ? `المقترح: ${formatPortion(row.suggestions.farReview)}` : null)}
@@ -438,6 +479,19 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
               </div>
             ) : <p className={edu.inlineHint}>افتح المصحف واضغط على الآية لتسجيل خطأ حفظ أو تجويد عليها.</p>}
           </section>
+          {leftovers.length > 0 && (
+            <details>
+              <summary className={s.toggleLink}>مطلوب قديم لسه من غير متابعة ({leftovers.length})</summary>
+              {leftovers.map((item) => (
+                <div key={item._id} className={s.hwCheck}>
+                  <p>{homeworkText(item)} <small>· موعده {formatDay(item.dueDay, { weekday: false })}</small></p>
+                  <ChoiceGroup label="حالة المطلوب" options={CHECK_OPTIONS} tones={CHECK_TONES} compact allowClear
+                    value={draft.checks[item._id] === 'pending' ? null : draft.checks[item._id]}
+                    onChange={(status) => set({ checks: { ...draft.checks, [item._id]: status || 'pending' } })} />
+                </div>
+              ))}
+            </details>
+          )}
           {dailySection}
           <div className={edu.fieldLabel}>
             التقييم العام للجلسة (اختياري)
@@ -452,10 +506,11 @@ export default function StudentEditor({ row, attendance, sessionId, sessionDay, 
       {draft.attendance && (
         <>
           <h4 className={s.nextHead}>المطلوب للحلقة القادمة</h4>
-          {homeworkSection('memorization', 'hwMemOn', 'hwMem', true)}
-          {homeworkSection('review', 'hwRevOn', 'hwRev', true)}
-          {homeworkSection('far_review', 'hwFarOn', 'hwFar', true)}
-          {homeworkSection('other', 'hwOtherOn', 'hwOther', false)}
+          {homeworkSection('memorization', 'hwMemOn', 'hwMem')}
+          {homeworkSection('review', 'hwRevOn', 'hwRev')}
+          {homeworkSection('far_review', 'hwFarOn', 'hwFar')}
+          <h4 className={s.nextHead}>الواجب العملي</h4>
+          <PracticalHomework items={practicalList} onChange={setPractical} defaultDueDay={defaultDueDay} minDay={sessionDay} maxDay={maxDue} />
         </>
       )}
 
