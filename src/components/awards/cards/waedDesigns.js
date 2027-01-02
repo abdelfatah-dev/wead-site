@@ -142,7 +142,8 @@ function gharsKnight(p, d, assets) {
 // ===== «البوستر» و«الصور المعلّقة» و«الوسام» و«الدرع» =====
 const TINTS = [['#8fb8c2', TEAL], ['#f3cf85', TEAL], ['#a9c4a0', TEAL], ['#0f7585', '#fff'], ['#d9c49a', TEAL], ['#c9d8da', TEAL]];
 const subtitle = (d) => [d.halaqa, d.date].filter(Boolean).join('، ');
-const plate = (assets, x, y) => `<rect x="${x}" y="${y}" width="94" height="72" rx="16" fill="#fff"/>${wordLogo(assets, x + 14, y + 10, 66)}`;
+// اللوجو على شريط أبيض من ضمن الكارت (مش مربع ملزوق) عشان يفضل بألوانه الأصلية واضح على أي خلفية
+const logoBand = (assets) => `<rect y="862" width="720" height="98" fill="#fff"/>${wordLogo(assets, 315, 874, 90)}`;
 
 // صورة في مستطيل؛ من غير صورة: لون وأول حرف من الاسم
 function tile(p, key, x, y, w, h, person, i, strip = 0) {
@@ -165,20 +166,20 @@ function poster(p, d, assets) {
   if (list.length <= 1) {
     const [x = { name: '' }] = list;
     const top = x.img
-      ? `${tile(p, 't0', 0, 0, 720, 720, x, 0)}<linearGradient id="${p}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TEAL}" stop-opacity="0"/><stop offset="1" stop-color="${TEAL}"/></linearGradient><rect y="440" width="720" height="281" fill="url(#${p}fade)"/>`
-      : `${lattice(p, 960)}${[300, 240, 180].map((r, i) => `<polygon points="${starPoints(360, 350, r)}" fill="${i === 2 ? LEAF : 'none'}" stroke="${LEAF}" stroke-width="3"/>`).join('')}${kufi(360, 410, 170, TEAL, String(x.name).charAt(0))}`;
-    return scaled(`<rect width="720" height="960" fill="${TEAL}"/>${top}${plate(assets, 28, 28)}
-      ${kufi(672, 742, 50, LEAF, d.title, { anchor: 'start' })}${kufi(672, 846, 100, '#fff', x.name, { anchor: 'start', max: 620 })}
-      ${tx(672, 908, 23, '#cfe0e2', [subtitle(d), x.time].filter(Boolean).join('، '), { anchor: 'start', max: 620 })}`);
+      ? tile(p, 't0', 0, 0, 720, 696, x, 0)
+      : `<rect width="720" height="696" fill="${TEAL}"/>${lattice(p, 696)}${[290, 232, 174].map((r, i) => `<polygon points="${starPoints(360, 348, r)}" fill="${i === 2 ? LEAF : 'none'}" stroke="${LEAF}" stroke-width="3"/>`).join('')}${kufi(360, 406, 165, TEAL, String(x.name).charAt(0))}`;
+    return scaled(`<rect width="720" height="960" fill="#fff"/>${top}<rect y="690" width="720" height="8" fill="${LEAF}"/>
+      ${kufi(672, 764, 46, TEAL2, d.title, { anchor: 'start', max: 460 })}${kufi(672, 852, 84, TEAL, x.name, { anchor: 'start', max: 470 })}
+      ${tx(672, 906, 20, '#5b7880', [subtitle(d), x.time].filter(Boolean).join('، '), { anchor: 'start', max: 560 })}${wordLogo(assets, 44, 740, 120)}`);
   }
   const boxes = MOSAIC[list.length] || MOSAIC[6];
   const end = Math.max(...boxes.map(([, y, , h]) => y + h));
   const mid = (end + 960) / 2;
-  return scaled(`<rect width="720" height="960" fill="${TEAL}"/>${list.map((x, i) => {
+  return scaled(`<rect width="720" height="960" fill="#fff"/>${list.map((x, i) => {
     const [bx, by, bw, bh] = boxes[i];
     return `${tile(p, `t${i}`, bx, by, bw, bh, x, i, 54)}<rect x="${bx}" y="${by + bh - 54}" width="${bw}" height="54" fill="${LEAF}"/>${kufi(bx + bw / 2, by + bh - 16, 32, TEAL, x.name, { max: bw - 20 })}`;
   }).join('')}
-    ${kufi(672, mid + 6, 66, LEAF, d.title, { anchor: 'start', max: 480 })}${tx(672, mid + 48, 20, '#cfe0e2', subtitle(d), { anchor: 'start', max: 480 })}${plate(assets, 44, mid - 36)}`);
+    ${kufi(672, mid + 8, 66, TEAL, d.title, { anchor: 'start', max: 480 })}${tx(672, mid + 50, 20, '#5b7880', subtitle(d), { anchor: 'start', max: 480 })}${wordLogo(assets, 44, mid - 44, 112)}`);
 }
 
 // مقاسات الصور المعلّقة: s ضلع الصورة، at [نص العرض، البداية]
@@ -196,7 +197,7 @@ function hanging(p, d, assets) {
   const list = d.list?.length ? d.list : [{ name: '' }];
   const { s, m, cap, name, at } = HANG[list.length] || HANG[6];
   const w = s + m * 2, h = s + m + cap;
-  return scaled(`<rect width="720" height="960" fill="#f6efe0"/>${plate(assets, 28, 28)}
+  return scaled(`<rect width="720" height="960" fill="#f6efe0"/>${wordLogo(assets, 40, 40, 92)}
     ${kufi(360, 122, 74, TEAL, d.title, { max: 440 })}${tx(360, 166, 21, TEAL, subtitle(d))}
     ${list.map((x, i) => {
     const [cx, top] = at[i], left = cx - w / 2;
@@ -210,12 +211,12 @@ function hanging(p, d, assets) {
 
 // أسماء تحت الوسام (واحد كبير، أو لحد 3 تحت بعض)
 const nameStack = (list, y, fill) => (list.length > 1
-  ? list.map((x, i) => kufi(360, y - 2 + i * 62, 52, fill, x.name, { max: 600 })).join('')
-  : kufi(360, y + 20, 84, fill, list[0]?.name || '', { max: 620 }));
+  ? list.map((x, i) => kufi(360, y - 20 + i * 48, 44, fill, x.name, { max: 600 })).join('')
+  : kufi(360, y + 24, 84, fill, list[0]?.name || '', { max: 620 }));
 
 function medal(p, d, assets) {
   const list = d.list || [];
-  const cx = 360, cy = 430, img = list.length === 1 && list[0].img;
+  const cx = 360, cy = 386, img = list.length === 1 && list[0].img;
   const petals = Array.from({ length: 24 }, (_, i) => {
     const a = (i * Math.PI) / 12;
     return `<circle cx="${(cx + 186 * Math.cos(a)).toFixed(1)}" cy="${(cy + 186 * Math.sin(a)).toFixed(1)}" r="27"/>`;
@@ -223,11 +224,11 @@ function medal(p, d, assets) {
   const face = img
     ? `<clipPath id="${p}md"><circle cx="${cx}" cy="${cy}" r="150"/></clipPath><image href="${img}" x="${cx - 150}" y="${cy - 150}" width="300" height="300" preserveAspectRatio="xMidYMid slice" clip-path="url(#${p}md)"/>`
     : `<circle cx="${cx}" cy="${cy}" r="150" fill="${TEAL2}"/><polygon points="${starPoints(cx, cy, 104)}" fill="${LEAF}"/><polygon points="${starPoints(cx, cy, 62)}" fill="${TEAL2}"/>`;
-  return scaled(`<rect width="720" height="960" fill="${LEAF}"/>${plate(assets, 28, 28)}
-    ${kufi(360, 122, 78, TEAL, d.title, { max: 440 })}${tx(360, 168, 21, TEAL, subtitle(d), { weight: 700 })}
-    <path d="M262 540L196 716l62-16 36 52 62-178zM458 540l66 176-62-16-36 52-62-178z" fill="${TEAL2}"/>
+  return scaled(`<rect width="720" height="960" fill="${LEAF}"/>
+    ${kufi(360, 104, 82, TEAL, d.title)}${tx(360, 150, 21, TEAL, subtitle(d), { weight: 700 })}
+    <path transform="translate(0 -44)" d="M262 540L196 716l62-16 36 52 62-178zM458 540l66 176-62-16-36 52-62-178z" fill="${TEAL2}"/>
     <g fill="${TEAL}">${petals}<circle cx="${cx}" cy="${cy}" r="188"/></g><circle cx="${cx}" cy="${cy}" r="166" fill="#fff"/>${face}
-    ${nameStack(list, 806, TEAL)}${list.length > 1 ? '' : tx(360, 900, 25, TEAL, d.footer, { weight: 700 })}`);
+    ${nameStack(list, 766, TEAL)}${list.length > 1 ? '' : tx(360, 838, 23, TEAL, d.footer, { weight: 700 })}${logoBand(assets)}`);
 }
 
 const SHIELD = 'M360 0C300 44 214 62 130 62V262C130 404 226 500 360 560C494 500 590 404 590 262V62C506 62 420 44 360 0Z';
@@ -242,11 +243,11 @@ function shield(p, d, assets) {
   const face = img
     ? `<clipPath id="${p}shc"><path d="${SHIELD}" transform="${at(0.88)}"/></clipPath><image href="${img}" x="100" y="220" width="520" height="520" preserveAspectRatio="xMidYMid slice" clip-path="url(#${p}shc)"/>`
     : `<path d="${SHIELD}" transform="${at(0.88)}" fill="${TEAL}"/><polygon points="${starPoints(360, 440, 130)}" fill="${LEAF}"/><polygon points="${starPoints(360, 440, 78)}" fill="${TEAL}"/>`;
-  return scaled(`<rect width="720" height="960" fill="${TEAL2}"/><path d="${rays}" fill="#fff" opacity=".07"/>${plate(assets, 28, 28)}
-    ${kufi(360, 122, 78, '#fff', d.title, { max: 440 })}${tx(360, 168, 21, '#d8ecee', subtitle(d))}
+  return scaled(`<rect width="720" height="960" fill="${TEAL2}"/><path d="${rays}" fill="#fff" opacity=".07"/>
+    ${kufi(360, 104, 82, '#fff', d.title)}${tx(360, 150, 21, '#d8ecee', subtitle(d))}<g transform="translate(0 -30)">
     <path d="${SHIELD}" transform="${at(1)}" fill="${LEAF}"/><path d="${SHIELD}" transform="${at(0.93)}" fill="#fff"/>${face}
     <path d="M20 704h70v104H20l30-52zM700 704h-70v104h70l-30-52z" fill="#c98a0c"/><rect x="62" y="680" width="596" height="112" fill="${LEAF}"/>
-    ${kufi(360, 760, 74, TEAL, list[0]?.name || '', { max: 560 })}${kufi(360, 888, 32, '#fff', d.footer)}`);
+    ${kufi(360, 760, 74, TEAL, list[0]?.name || '', { max: 560 })}</g>${kufi(360, 822, 32, '#fff', d.footer)}${logoBand(assets)}`);
 }
 
 // التقرير: الارتفاع بيزيد مع عدد الطلاب
