@@ -40,23 +40,30 @@ const scaled = (body) => `<g transform="scale(1.5)">${body}</g>`;
 const night = (p, assets, body) => scaled(`<rect width="720" height="960" fill="${TEAL}"/>${lattice(p, 960)}
   <rect x="18" y="18" width="684" height="924" fill="none" stroke="${GOLD}" opacity=".6"/>${tab(assets, 312)}${body}`);
 
-// مواضع أول الحاضرين: صف أو صفين في النص (الأول على اليمين)
+// أول الحاضرين: كل ما العدد يقل الصورة تكبر. مقاسات ومواضع حسب العدد (الأول على اليمين)
 function cells(n) {
-  const perRow = n <= 3 ? n : n === 4 ? 2 : 3;
-  const rows = Math.ceil(n / perRow);
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / perRow), inRow = Math.min(perRow, n - row * perRow), col = i % perRow;
-    return { x: 360 + ((inRow - 1) / 2 - col) * 206, y: (rows === 1 ? 530 : 420) + row * 246 };
-  });
+  if (n <= 1) return { R: 178, name: 52, at: [{ x: 360, y: 540 }] };
+  if (n === 2) return { R: 130, name: 32, at: [{ x: 528, y: 520 }, { x: 192, y: 520 }] };
+  if (n === 3) return { R: 100, name: 26, at: [578, 360, 142].map((x) => ({ x, y: 530 })) };
+  if (n === 4) return { R: 88, name: 26, at: [[510, 422], [210, 422], [510, 690], [210, 690]].map(([x, y]) => ({ x, y })) };
+  const perRow = 3;
+  return {
+    R: 76,
+    name: 22,
+    at: Array.from({ length: n }, (_, i) => {
+      const row = Math.floor(i / perRow), inRow = Math.min(perRow, n - row * perRow);
+      return { x: 360 + ((inRow - 1) / 2 - (i % perRow)) * 206, y: 420 + row * 246 };
+    }),
+  };
 }
 
 function starFirst(p, d, assets) {
   const list = d.list || [];
-  const at = cells(list.length);
+  const { R, name, at } = cells(list.length);
   return night(p, assets, `${title(360, 212, 62, CREAM, d.title)}${tx(360, 262, 21, '#cfe0e2', d.halaqa)}${tx(360, 296, 21, '#cfe0e2', d.date)}
-    ${list.map((x, i) => `${starFrame(p, `f${i}`, at[i].x, at[i].y, 76, x.img, NUM[i])}
-      ${tx(at[i].x, at[i].y + 112, 22, '#fff', x.name, { weight: 700, max: 190 })}
-      ${x.time ? tx(at[i].x, at[i].y + 140, 17, GOLD, x.time) : ''}`).join('')}
+    ${list.map((x, i) => `${starFrame(p, `f${i}`, at[i].x, at[i].y, R, x.img, NUM[i])}
+      ${tx(at[i].x, at[i].y + R + 14 + name, name, '#fff', x.name, { weight: 700, max: list.length === 1 ? 620 : Math.max(190, R * 2.3) })}
+      ${x.time ? tx(at[i].x, at[i].y + R + 22 + name * 2, Math.round(name * 0.75), GOLD, x.time) : ''}`).join('')}
     ${title(360, 906, 30, CREAM, d.girls ? 'بارك الله في بكوركن' : 'بارك الله في بكوركم')}`);
 }
 
@@ -87,6 +94,25 @@ const sheet = (assets, d, footer, body) => scaled(`<rect width="720" height="960
 
 function gharsFirst(p, d, assets) {
   const list = d.list || [];
+  const footer = d.girls ? 'بارك الله في بكوركن' : 'بارك الله في بكوركم';
+  // طالب واحد: ورقة كبيرة في النص
+  if (list.length === 1) {
+    const [x] = list;
+    return sheet(assets, d, footer, `${leafFrame(p, 'g0', 140, 210, 440, true, TEAL2, x.img, NUM[0])}
+      ${kufi(360, 760, 62, TEAL, x.name, { max: 620 })}${x.time ? tx(360, 812, 28, '#5b7880', x.time) : ''}`);
+  }
+  // من 2 لـ4: أوراق أكبر على الساق، والاسم في الناحية التانية
+  if (list.length <= 4) {
+    const { size, top, step } = { 2: { size: 270, top: 204, step: 320 }, 3: { size: 204, top: 196, step: 226 }, 4: { size: 164, top: 196, step: 170 } }[list.length] || {};
+    const big = list.map((x, i) => {
+      const right = i % 2 === 0, y = top + i * step;
+      const side = right ? { x: 330, anchor: 'start' } : { x: 390, anchor: 'end' };
+      return `${leafFrame(p, `g${i}`, right ? 363 : 357 - size, y, size, right, right ? TEAL2 : LEAF, x.img, NUM[i])}
+        ${kufi(side.x, y + size / 2, list.length === 2 ? 40 : 34, TEAL, x.name, { anchor: side.anchor, max: 280 })}
+        ${x.time ? tx(side.x, y + size / 2 + 34, 19, '#5b7880', x.time, { anchor: side.anchor }) : ''}`;
+    }).join('');
+    return sheet(assets, d, footer, `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${big}`);
+  }
   const rows = list.map((x, i) => {
     const right = i % 2 === 0, y = 196 + i * 108;
     const leafX = right ? 363 : 245;
@@ -95,7 +121,7 @@ function gharsFirst(p, d, assets) {
       ${kufi(textX, y + 52, 30, TEAL, x.name, { anchor: 'start', max: 180 })}
       ${x.time ? tx(textX, y + 82, 17, '#5b7880', x.time, { anchor: 'start' }) : ''}`;
   }).join('');
-  return sheet(assets, d, d.girls ? 'بارك الله في بكوركن' : 'بارك الله في بكوركم', `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${rows}`);
+  return sheet(assets, d, footer, `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${rows}`);
 }
 
 function gharsKnight(p, d, assets) {
