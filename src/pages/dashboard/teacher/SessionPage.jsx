@@ -9,17 +9,17 @@ import Badge from '../../../components/dashboard/Badge.jsx';
 import EmptyState from '../../../components/dashboard/EmptyState.jsx';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import ChoiceGroup from '../../../components/edu/ChoiceGroup.jsx';
-import PortionInput from '../../../components/edu/PortionInput.jsx';
 import {
   assignBulkHomework, getSession, recordArrival, saveAttendance, saveStudentRecord, updateSession,
 } from '../../../services/api.js';
 import { useLoader } from '../../../hooks/useLoader.js';
-import { cleanPortion, portionError } from '../../../utils/quran.js';
 import {
-  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, dueLabel, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
+  ATTENDANCE_OPTIONS, ATTENDANCE_TONES, TEACHER_ATTENDANCE_OPTIONS, teacherAttendance, ATTENDED, GRADE_LABELS, HOMEWORK_TYPES, addDays, centerTime, formatDay, isOnline, portionSummary, todayDay,
 } from '../../../utils/education.js';
 import StudentEditor from './StudentEditor.jsx';
 import edu from '../../../components/edu/edu.module.css';
+import PracticalHomework from '../../../components/edu/PracticalHomework.jsx';
+import { checkedPractical, newPracticalItem, sharedPractical } from '../../../utils/practicalHomework.js';
 import admin from '../AdminDirectoryPage.module.css';
 import s from './teacher.module.css';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
@@ -201,12 +201,12 @@ export default function SessionPage() {
         return;
       }
       const checkedIds = new Set((body.homeworkChecks || []).map((item) => item.id));
-      const statusOf = Object.fromEntries((body.homeworkChecks || []).map((item) => [item.id, item.status]));
+      const checkOf = Object.fromEntries((body.homeworkChecks || []).map((item) => [item.id, { status: item.status, awardedPoints: item.points || 0 }]));
       updateRow(row.student._id, {
         record: result.record,
         daily: result.daily ?? row.daily,
         assignedHomework: result.homework.filter((item) => item.session === session._id),
-        homeworkToCheck: row.homeworkToCheck.map((item) => (checkedIds.has(item._id) ? { ...item, status: statusOf[item._id] } : item)),
+        homeworkToCheck: row.homeworkToCheck.map((item) => (checkedIds.has(item._id) ? { ...item, ...checkOf[item._id] } : item)),
       });
       setAttendance((currentDraft) => {
         const copy = { ...currentDraft };
@@ -379,7 +379,7 @@ export default function SessionPage() {
           title="التسميع والتقييم"
           action={canEdit && attendedRows.length > 0 && (
             <button type="button" className={admin.secondaryButton} onClick={() => setBulkOpen(true)}>
-              <ClipboardList size={16} aria-hidden="true" />واجب للحلقة كلها
+              <ClipboardList size={16} aria-hidden="true" />واجب عملي للحلقة كلها
             </button>
           )}
         >
@@ -471,6 +471,7 @@ export default function SessionPage() {
         <BulkHomeworkDialog
           session={session}
           defaultDueDay={defaultDueDay}
+          items={sharedPractical(current)}
           studentIds={current.filter((row) => row.student.inHalaqa).map((row) => row.student._id)}
           onClose={() => setBulkOpen(false)}
           onDone={(message) => { setBulkOpen(false); setFlash(message); reload(); }}
@@ -537,29 +538,17 @@ function FinishDialog({ session, unrecorded, withoutRecitation, incomplete, with
   );
 }
 
-// واجب واحد لكل الحاضرين (يقلل التكرار في الحلقات الجماعية)
-function BulkHomeworkDialog({ session, defaultDueDay, studentIds, onClose, onDone }) {
-  const [type, setType] = useState('other');
-  const [portion, setPortion] = useState(null);
-  const [description, setDescription] = useState('');
-  const [dueDay, setDueDay] = useState(defaultDueDay);
+// الواجب العملي للحلقة كلها: القائمة المشتركة كاملة (إضافة وتعديل وحذف)
+function BulkHomeworkDialog({ session, defaultDueDay, studentIds, items: saved, onClose, onDone }) {
+  const [items, setItems] = useState(() => (saved.length ? saved : [newPracticalItem(defaultDueDay)]));
   const [state, setState] = useState({ saving: false, error: '' });
+  const nothing = !saved.length && !items.length;
 
   const submit = async () => {
-    const message = portion?.surah ? portionError(portion, 'الواجب') : null;
-    if (message) return setState({ saving: false, error: message });
-    if (!portion?.surah && !description.trim()) return setState({ saving: false, error: 'اكتب الواجب أو حدد المقطع.' });
     try {
+      const practical = checkedPractical(items);
       setState({ saving: true, error: '' });
-      const result = await assignBulkHomework(session._id, {
-        students: studentIds,
-        homework: {
-          type,
-          portion: cleanPortion(portion) || undefined,
-          description: type === 'other' ? description.trim() || undefined : undefined,
-          dueDay,
-        },
-      });
+      const result = await assignBulkHomework(session._id, { students: studentIds, practical });
       return onDone(result.message);
     } catch (err) {
       return setState({ saving: false, error: err.message });
@@ -567,25 +556,14 @@ function BulkHomeworkDialog({ session, defaultDueDay, studentIds, onClose, onDon
   };
 
   return (
-    <Modal title="واجب للحلقة كلها" onClose={onClose}>
+    <Modal title="واجب عملي للحلقة كلها" onClose={onClose}>
       <div className={s.page}>
-        <p className={s.muted}>سيُسند نفس الواجب لكل طلاب الحلقة ({studentIds.length}). لو للطالب واجب من نفس النوع في هذه الجلسة سيُستبدل.</p>
-        <ChoiceGroup label="نوع الواجب" options={[['other', HOMEWORK_TYPES.other], ...Object.entries(HOMEWORK_TYPES).filter(([key]) => key !== 'other')]} value={type} onChange={setType} />
-        {type !== 'other' && <PortionInput label="مقطع الواجب" value={portion} onChange={setPortion} allowSpan={type === 'far_review'} />}
-        {type === 'other' && (
-          <label className={edu.fieldLabel}>
-            اكتب الواجب
-            <textarea className={edu.textarea} rows={3} value={description} maxLength={300} placeholder="مثال: ارسم صورة عن برّ الوالدين" onChange={(event) => setDescription(event.target.value)} />
-          </label>
-        )}
-        <label className={edu.fieldLabel}>
-          {dueLabel(type)}
-          <input className={edu.input} type="date" min={session.day} max={addDays(session.day, 60)} value={dueDay} onChange={(event) => setDueDay(event.target.value)} />
-        </label>
+        <p className={s.muted}>بيوصل لكل طلاب الحلقة ({studentIds.length}). الحفظ والمراجعة بيتكتبوا لكل طالب من «المطلوب للحلقة القادمة».</p>
+        <PracticalHomework items={items} onChange={setItems} defaultDueDay={defaultDueDay} minDay={session.day} maxDay={addDays(session.day, 60)} />
         {state.error && <p className={admin.formError} role="alert">{state.error}</p>}
         <div className={s.editorActions}>
           <button type="button" className={admin.secondaryButton} onClick={onClose} disabled={state.saving}>إلغاء</button>
-          <button type="button" className={admin.primaryButton} onClick={submit} disabled={state.saving}>{state.saving ? 'جاري الإسناد...' : 'إسناد الواجب'}</button>
+          <button type="button" className={admin.primaryButton} onClick={submit} disabled={state.saving || nothing}>{state.saving ? 'جاري الحفظ...' : 'حفظ الواجب'}</button>
         </div>
       </div>
     </Modal>

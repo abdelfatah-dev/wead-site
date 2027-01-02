@@ -110,10 +110,13 @@ export const percentText = (value) => (value === null || value === undefined ? '
 // الواجب العملي بيتسلّم، والحفظ والمراجعة بيتسمّعوا
 export const dueLabel = (type) => (type === 'other' ? 'موعد التسليم' : 'موعد التسميع');
 
+export const bonusText = (n) => (n === 1 ? 'نقطة بونص' : n === 2 ? 'نقطتين بونص' : `${n} نقاط بونص`);
+export const pointsText = (n) => (n === 1 ? 'نقطة واحدة' : n === 2 ? 'نقطتين' : `${n} نقاط`);
+
 // "حفظ: الملك 11-20 — مع التركيز على المدود"
 export function homeworkText(item) {
   const what = [item.portion?.surah ? formatPortion(item.portion) : null, item.description].filter(Boolean).join(' — ');
-  return `${HOMEWORK_TYPES[item.type] ?? 'واجب'}: ${what}`;
+  return `${HOMEWORK_TYPES[item.type] ?? 'واجب'}: ${what}${item.points ? ` (+${bonusText(item.points)})` : ''}`;
 }
 
 // ===== تقييم اليوم من 50 (تقييم فرسان الحلقات) — الحساب المعتمد على الخادم، وهذا للعرض الفوري فقط =====

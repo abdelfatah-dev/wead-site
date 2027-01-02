@@ -9,7 +9,7 @@ import { useLoader } from '../../../hooks/useLoader.js';
 import { markHomeworkDone } from '../../../services/api.js';
 import { ATTENDANCE_LABELS, REQUEST_TYPE_LABELS, requestStatusLabel, REQUEST_STATUS } from '../../../utils/labels.js';
 import {
-  ATTENDANCE_TONES, GRADE_LABELS, HOMEWORK_STATUS, addDays, dueLabel, ayahsText, formatDay, homeworkText, percentText, relativeDay, todayDay,
+  ATTENDANCE_TONES, GRADE_LABELS, HOMEWORK_STATUS, addDays, bonusText, dueLabel, ayahsText, formatDay, homeworkText, percentText, relativeDay, todayDay,
 } from '../../../utils/education.js';
 import { INSUFFICIENT, followUpSentences, portionWords } from './helpers.js';
 import { formatDate } from '../../../utils/format.js';
@@ -167,7 +167,7 @@ export function HomeworkPanel({ load, asStudent = false }) {
           <ul className={s.list}>
             {data.history.map((item) => (
               <li key={item.id} className={s.item}>
-                <div className={s.itemMain}><strong>{homeworkText(item)}</strong><small>{dueLabel(item.type)}: {formatDay(item.dueDay)}</small></div>
+                <div className={s.itemMain}><strong>{homeworkText(item)}</strong><small>{item.awardedPoints > 0 && `أخد ${bonusText(item.awardedPoints)} · `}{dueLabel(item.type)}: {formatDay(item.dueDay)}</small></div>
                 <Badge tone={HOMEWORK_STATUS[item.status]?.tone}>{HOMEWORK_STATUS[item.status]?.label}</Badge>
               </li>
             ))}
