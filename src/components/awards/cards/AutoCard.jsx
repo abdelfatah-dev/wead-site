@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { downloadBlob } from '../awardShare.js';
-import { designsFor } from './designs.js';
+import { pickDesign } from './designs.js';
 import { cardBlob } from './render.js';
 import { roomKind, roomModel, roomPhotoTargets, roomTitle } from './roomModels.js';
 import { useCardPhotos } from './useCardPhotos.js';
@@ -16,11 +16,10 @@ export default function AutoCard({ mode, data, item = null, student = null, chil
   const [card, setCard] = useState(null);
   const [open, setOpen] = useState(false);
   const photos = useCardPhotos(visible ? roomPhotoTargets(mode, data, item) : []);
-  const kind = roomKind(mode, data, item);
-  // التصميم اللي المعلم اختاره وقت الإرسال، وإلا أول تصميم
-  const choices = designsFor(kind);
-  const designId = (choices.find((d) => d.id === data.design) || choices[0])?.id;
+  const kind = roomKind(mode, data, item, student);
   const model = useMemo(() => roomModel(mode, data, { photos: photos || {}, student, item }), [mode, data, photos, student, item]);
+  // التصميم اللي المعلم اختاره وقت الإرسال، وإلا أول تصميم
+  const designId = pickDesign(kind, data.design, model.people.length);
   const title = roomTitle(mode, data, item);
 
   useEffect(() => {

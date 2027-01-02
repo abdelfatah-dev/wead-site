@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
-import { designsFor } from '../../../components/awards/cards/designs.js';
+import { pickDesign } from '../../../components/awards/cards/designs.js';
 import CardPicker from '../../../components/awards/cards/CardPicker.jsx';
+import { shortNames } from '../../../components/awards/cards/render.js';
 import { roomKind, roomModel } from '../../../components/awards/cards/roomModels.js';
 import { useCardPhotos } from '../../../components/awards/cards/useCardPhotos.js';
 import { sendFirstAttendees } from '../../../services/api.js';
@@ -46,8 +47,8 @@ function Body({ session, rows, onDone }) {
   }), [chosen, girls, session]);
   const photos = useCardPhotos(!girls && withPhotos ? data.students.map((st) => [st.id, st.photoVersion]) : []);
   const kind = roomKind('first', data);
-  const designs = designsFor(kind);
-  const design = (designs.find((d) => d.id === designId) || designs[0])?.id;
+  const design = pickDesign(kind, designId, chosen.length);
+  const names = useMemo(() => shortNames(arrived.map((row) => row.student.fullName)), [arrived]);
   const model = useMemo(() => roomModel('first', data, { photos: withPhotos ? photos || {} : {} }), [data, photos, withPhotos]);
 
   const toggle = (id) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < MAX ? [...cur, id] : cur));
@@ -69,10 +70,10 @@ function Body({ session, rows, onDone }) {
       <fieldset className={s.fieldset}>
         <legend>الطلاب على الكارت (لحد {MAX})</legend>
         <div className={s.chipRow}>
-          {arrived.map((row) => (
+          {arrived.map((row, i) => (
             <button key={row.student._id} type="button" className={`${s.chip} ${picked.includes(row.student._id) ? s.chipOn : ''}`}
               aria-pressed={picked.includes(row.student._id)} onClick={() => toggle(row.student._id)}>
-              {row.student.fullName} · {time(row.record.arrivedAt)}
+              {names[i]} · {time(row.record.arrivedAt)}
             </button>
           ))}
         </div>

@@ -277,6 +277,7 @@ export default function SessionPage() {
         <div className={edu.row}>
           <PdfReportButton model={() => sessionPdfModel(data)} className={admin.secondaryButton} label="تقرير الجلسة PDF" />
           {session.day === todayDay() && (canEdit || session.canPublishReport) && <FirstAttendeesSend session={session} rows={students} />}
+          {data.knight && <KnightPanel session={session} knight={data.knight} students={students} onChange={reload} />}
           {liveEnabled && canEdit && !done && <button type="button" className={isOnline(session) ? admin.primaryButton : admin.secondaryButton} onClick={goLive} disabled={goingLive}><Radio size={16} aria-hidden="true" />{goingLive ? 'جاري الفتح…' : 'بث مباشر (WAED Live)'}</button>}
         </div>
         <div className={s.summaryLine}>
@@ -294,13 +295,6 @@ export default function SessionPage() {
         )}
         {done && canEdit && <p className={`${s.banner} ${s.bannerInfo}`}><CheckCheck size={16} aria-hidden="true" />الجلسة مكتملة وظاهرة لأولياء الأمور. أي تعديل الآن يظهر لهم مباشرة.</p>}
       </Card>
-
-      {data.knight && (
-        <KnightPanel
-          key={`${data.knight.status}|${data.knight.selected.join(',')}|${data.knight.suggested.join(',')}|${data.knight.minScore}|${data.knight.design}|${data.knight.photos}`}
-          session={session} knight={data.knight} students={students} onChange={reload}
-        />
-      )}
 
       {done && <ReviewPanel sessionId={session._id} review={data.review} role={getUserRole()} canEdit={canEdit} onChange={(review) => setData({ ...data, review })} />}
 
