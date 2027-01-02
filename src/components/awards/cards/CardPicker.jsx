@@ -22,7 +22,7 @@ export default function CardPicker({ kind, model, design, onDesign, photos, onPh
       <fieldset className={s.fieldset}>
         <legend>شكل الكارت</legend>
         <div className={s.chipRow}>
-          {designsFor(kind).map((d) => (
+          {designsFor(kind, model.people.length).map((d) => (
             <button key={d.id} type="button" className={`${s.chip} ${design === d.id ? s.chipOn : ''}`} aria-pressed={design === d.id} onClick={() => onDesign(d.id)}>{d.label}</button>
           ))}
         </div>

@@ -11,7 +11,7 @@ import s from '../awards.module.css';
 // shareAs: بيانات للمشاركة واسم الملف { title, student: { fullName }, halaqa, period }
 export default function CardStudio({ kind, model, shareAs, allowPhoto = false, extraNames = 0 }) {
   const { toast } = useDialogs();
-  const designs = designsFor(kind);
+  const designs = designsFor(kind, model.people.length);
   const [designId, setDesignId] = useState(designs[0]?.id);
   const [photo, setPhoto] = useState(null);
   const [more, setMore] = useState(() => Array.from({ length: extraNames }, () => ''));

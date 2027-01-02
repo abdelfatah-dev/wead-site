@@ -7,6 +7,7 @@ import fajrBoys from '../../../assets/fajr-boys.webp';
 import fajrGirls from '../../../assets/fajr-girls.webp';
 import StudentPhoto from '../../../components/edu/StudentPhoto.jsx';
 import AutoCard from '../../../components/awards/cards/AutoCard.jsx';
+import { shortName } from '../../../components/awards/cards/render.js';
 import RoomCardButton from '../../../components/awards/cards/RoomCardButton.jsx';
 import { GRADE_LABELS, formatDay } from '../../../utils/education.js';
 import { formatPortion } from '../../../utils/quran.js';
@@ -182,18 +183,14 @@ export function HalaqaKnightsCard({ data }) {
         </div>
       </header>
       <div className={s.monthCards}>
-        {girls ? (
-          <AutoCard mode="knight" data={data}>
-            <p>{students.map((st) => st.name.split(' ').slice(0, 2).join(' ')).join('، ')}</p>
-          </AutoCard>
-        ) : students.map((student) => (
-          <AutoCard key={student.id} mode="knight" data={data} student={student}>
-            <div className={s.monthFace}>
+        <AutoCard mode="knight" data={data}>
+          {girls ? <p>{students.map((st) => shortName(st.name, 2)).join('، ')}</p> : students.map((student) => (
+            <div key={student.id} className={s.monthFace}>
               <StudentPhoto id={student.id} version={student.photoVersion} name={student.name} size={72} />
-              <span>{student.name.split(' ').slice(0, 2).join(' ')}</span>
+              <span>{shortName(student.name, 2)}</span>
             </div>
-          </AutoCard>
-        ))}
+          ))}
+        </AutoCard>
       </div>
       <p className={s.cheer}>ما شاء الله، أداء متميز في حلقة النهارده 🌟</p>
       <RoomCardButton mode="knight" data={data} />

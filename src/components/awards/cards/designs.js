@@ -869,9 +869,10 @@ function receiptCard(p, d) {
 const one = (m) => m.people[0] || { name: '' };
 export const CARD_KINDS = {
   halaqa_knight: { label: 'فارس الحلقة', photos: true, max: 1 },
+  halaqa_knights: { label: 'فرسان الحلقة', photos: true, max: 5 },
   month_knight: { label: 'فارس الشهر', photos: true, max: 1 },
   first_attendees: { label: 'أوائل الحاضرين', photos: true, max: 6 },
-  halaqa_star: { label: 'نجمة الحلقة', photos: false, max: 3 },
+  halaqa_star: { label: 'نجمة الحلقة', photos: false, max: 5 },
   month_star: { label: 'نجمة الشهر', photos: false, max: 1 },
   first_attendees_girls: { label: 'أوائل الحاضرات', photos: false, max: 6 },
   fajr_heroes: { label: 'أبطال الفجر', photos: false, max: 24 },
@@ -896,15 +897,17 @@ const gMonthData = (m) => ({ names: m.people.slice(0, 1).map((x) => x.name), hal
 const FIRST_TEXT = { title: () => 'أول الحاضرين', footer: () => 'بارك الله في بكوركم' };
 const GFIRST_TEXT = { title: () => 'أوائل الحاضرات', footer: () => 'بارك الله في بكوركن' };
 const KNIGHT_TEXT = { title: () => 'فارس الحلقة', footer: () => 'ما شاء الله، زادك الله حرصًا' };
+const KNIGHTS_TEXT = { title: () => 'فرسان الحلقة', footer: () => 'ما شاء الله، زادكم الله حرصًا', letters: true };
 const STAR_TEXT = { title: (n) => (n > 1 ? 'نجمات الحلقة' : 'نجمة الحلقة'), footer: (n) => `ما شاء الله، ${n > 1 ? 'زادكن' : 'زادكِ'} الله حرصًا` };
 const waed = [
   ['first_attendees', 'first', FIRST_TEXT, [['star', 'المحراب', waedDesigns.starFirst], ['ghars', 'الغرس', waedDesigns.gharsFirst], ['hanging', 'الصور المعلّقة', waedDesigns.hanging], ['poster', 'البوستر', waedDesigns.poster]]],
   ['first_attendees_girls', 'gfirst', GFIRST_TEXT, [['star', 'المحراب', waedDesigns.starFirst], ['ghars', 'الغرس', waedDesigns.gharsFirst]]],
   ['halaqa_knight', 'knight', KNIGHT_TEXT, [['star', 'المحراب', waedDesigns.starKnight], ['ghars', 'الغرس', waedDesigns.gharsKnight], ['shield', 'الدرع', waedDesigns.shield], ['medal', 'الوسام', waedDesigns.medal], ['poster', 'البوستر', waedDesigns.poster], ['hanging', 'الصور المعلّقة', waedDesigns.hanging]]],
+  ['halaqa_knights', 'knights', KNIGHTS_TEXT, [['star', 'المحراب', waedDesigns.starFirst], ['ghars', 'الغرس', waedDesigns.gharsFirst], ['shield', 'الدرع', waedDesigns.shield], ['medal', 'الوسام', waedDesigns.medal], ['poster', 'البوستر', waedDesigns.poster], ['hanging', 'الصور المعلّقة', waedDesigns.hanging]]],
   ['halaqa_star', 'star', STAR_TEXT, [['star', 'المحراب', waedDesigns.starKnight], ['ghars', 'الغرس', waedDesigns.gharsKnight], ['medal', 'الوسام', waedDesigns.medal]]],
 ].flatMap(([kind, prefix, text, shapes]) => shapes.map(([id, label, draw]) => ({
   id: `${prefix}-${id}`, kind, label, height: () => 1440,
-  data: (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people, title: text.title(m.people.length), footer: text.footer(m.people.length) }),
+  data: (m) => ({ halaqa: m.halaqa, date: m.date, list: m.people, title: text.title(m.people.length), footer: text.footer(m.people.length), letters: text.letters }),
   fn: (p, d) => draw(p, d, ASSETS),
 })));
 
@@ -920,9 +923,9 @@ export const DESIGNS = [
   { id: 'first-podium', kind: 'first_attendees', label: 'منصة التتويج', fn: first.podium, data: firstData },
   { id: 'month-royal', kind: 'month_knight', label: 'ملكي بالتاج', fn: month.royal, data: monthData },
   { id: 'month-trophy', kind: 'month_knight', label: 'تركواز بالكؤوس', fn: month.trophy, data: monthData },
-  { id: 'star-mihrab', kind: 'halaqa_star', label: 'محراب تركواز', fn: gStar.mihrab, data: starData },
-  { id: 'star-blush', kind: 'halaqa_star', label: 'وردي ودهبي', fn: gStar.blush, data: starData },
-  { id: 'star-lilac', kind: 'halaqa_star', label: 'بنفسجي بالنجوم', fn: gStar.lilac, data: starData },
+  { id: 'star-mihrab', kind: 'halaqa_star', label: 'محراب تركواز', fn: gStar.mihrab, data: starData, most: 3 },
+  { id: 'star-blush', kind: 'halaqa_star', label: 'وردي ودهبي', fn: gStar.blush, data: starData, most: 3 },
+  { id: 'star-lilac', kind: 'halaqa_star', label: 'بنفسجي بالنجوم', fn: gStar.lilac, data: starData, most: 3 },
   { id: 'gfirst-dawn', kind: 'first_attendees_girls', label: 'شروق الفجر', fn: gFirst.dawn, data: gFirstData },
   { id: 'gfirst-mihrab', kind: 'first_attendees_girls', label: 'محراب تركواز', fn: gFirst.mihrab, data: gFirstData },
   { id: 'gmonth-lilac', kind: 'month_star', label: 'بنفسجي بالتاج', fn: gMonth.lilac, data: gMonthData },
@@ -940,7 +943,14 @@ export const DESIGNS = [
   { id: 'receipt-teal', kind: 'receipt', label: 'إيصال', fn: receiptCard, data: (m) => m.receipt || {} },
   { id: 'report-navy', kind: 'session_report', label: 'كحلي ودهبي', fn: report.navy, data: reportData, height: (m) => reportHeight(reportData(m)) },
 ];
-export const designsFor = (kind) => DESIGNS.filter((d) => d.kind === kind);
+// count: عدد الأسماء، عشان الأشكال اللي مساحتها ما تكفيش ما تظهرش
+export const designsFor = (kind, count = 1) => DESIGNS.filter((d) => d.kind === kind && (!d.most || count <= d.most));
+// الشكل المختار؛ ولو العدد اتغيّر بيفضل نفس الشكل («الدرع» لفارس ← «الدرع» للفرسان)، وإلا أول شكل
+export function pickDesign(kind, id, count) {
+  const list = designsFor(kind, count);
+  const shape = String(id || '').split('-')[1];
+  return (list.find((d) => d.id === id) || list.find((d) => shape && d.id.endsWith(`-${shape}`)) || list[0])?.id;
+}
 
 let uid = 0;
 // يرجّع SVG كامل (من غير خطوط مضمّنة؛ render.js بيضيفها)

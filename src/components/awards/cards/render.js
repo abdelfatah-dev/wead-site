@@ -136,5 +136,19 @@ const latn = 'ar-EG-u-nu-latn';
 export const dayLabel = (day) => (day ? new Intl.DateTimeFormat(latn, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)) : '');
 export const monthLabel = (day) => (day ? new Intl.DateTimeFormat(latn, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)) : '');
 export const halaqaLabel = (name) => (!name ? '' : (/^حلقة\s/.test(name) ? name : `حلقة ${name}`));
-// الاسم على الكارت: لكارت فرد أول 3 أسماء، وللمجموعة أول اسمين
-export const shortName = (full, words = 3) => String(full || '').trim().split(/\s+/).slice(0, words).join(' ');
+// الاسم المختصر: أول اسمين (أو 3)، والاسم المركب (عبد الله، أبو بكر، نور الدين) بيتحسب اسم واحد
+export function shortName(full, count = 3) {
+  const words = String(full || '').trim().split(/\s+/);
+  const out = [];
+  for (let i = 0, n = 0; i < words.length && n < count; n += 1) {
+    while (i < words.length - 1 && /^(عبد|أبو|ابو|أبي|ابي|أم|ام|آل|ابن|بن|بنت)$/.test(words[i])) out.push(words[i++]);
+    out.push(words[i++]);
+    if (/^(الدين|الله|الإسلام|الاسلام)$/.test(words[i] || '')) out.push(words[i++]);
+  }
+  return out.join(' ');
+}
+// أسماء ثنائية لقايمة طلاب؛ لو اسمين اتشابهوا بيبقوا ثلاثي
+export function shortNames(list) {
+  const two = list.map((name) => shortName(name, 2));
+  return two.map((name, i) => (two.indexOf(name) !== two.lastIndexOf(name) ? shortName(list[i], 3) : name));
+}
