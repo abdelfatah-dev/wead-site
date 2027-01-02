@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal.jsx';
 import { useDialogs } from '../../../components/dashboard/DialogProvider.jsx';
 import { designsFor } from '../../../components/awards/cards/designs.js';
-import { cardSvg } from '../../../components/awards/cards/render.js';
+import CardPicker from '../../../components/awards/cards/CardPicker.jsx';
 import { roomKind, roomModel } from '../../../components/awards/cards/roomModels.js';
 import { useCardPhotos } from '../../../components/awards/cards/useCardPhotos.js';
 import { sendFirstAttendees } from '../../../services/api.js';
@@ -36,7 +36,6 @@ function Body({ session, rows, onDone }) {
   const [picked, setPicked] = useState(() => arrived.slice(0, MAX).map((row) => row.student._id));
   const [withPhotos, setWithPhotos] = useState(true);
   const [designId, setDesignId] = useState('');
-  const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
 
   const chosen = useMemo(() => arrived.filter((row) => picked.includes(row.student._id)), [arrived, picked]);
@@ -46,21 +45,10 @@ function Body({ session, rows, onDone }) {
     students: chosen.map((row) => ({ id: row.student._id, name: row.student.fullName, photoVersion: row.student.photoVersion, time: time(row.record.arrivedAt) })),
   }), [chosen, girls, session]);
   const photos = useCardPhotos(!girls && withPhotos ? data.students.map((st) => [st.id, st.photoVersion]) : []);
-  const designs = designsFor(roomKind('first', data));
+  const kind = roomKind('first', data);
+  const designs = designsFor(kind);
   const design = (designs.find((d) => d.id === designId) || designs[0])?.id;
   const model = useMemo(() => roomModel('first', data, { photos: withPhotos ? photos || {} : {} }), [data, photos, withPhotos]);
-
-  useEffect(() => {
-    if (!chosen.length) return undefined;
-    let active = true;
-    let url = '';
-    cardSvg(design, model).then((svg) => {
-      if (!active) return;
-      url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-      setPreview(url);
-    });
-    return () => { active = false; if (url) URL.revokeObjectURL(url); };
-  }, [design, model, chosen.length]);
 
   const toggle = (id) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < MAX ? [...cur, id] : cur));
   const send = async () => {
@@ -89,20 +77,9 @@ function Body({ session, rows, onDone }) {
           ))}
         </div>
       </fieldset>
-      <fieldset className={s.fieldset}>
-        <legend>شكل الكارت</legend>
-        <div className={s.chipRow}>
-          {designs.map((d) => (
-            <button key={d.id} type="button" className={`${s.chip} ${design === d.id ? s.chipOn : ''}`} aria-pressed={design === d.id} onClick={() => setDesignId(d.id)}>{d.label}</button>
-          ))}
-          {!girls && (
-            <button type="button" className={`${s.chip} ${withPhotos ? s.chipOn : ''}`} aria-pressed={withPhotos} onClick={() => setWithPhotos((v) => !v)}>بالصور</button>
-          )}
-        </div>
-      </fieldset>
-      <div className={s.cardPreview}>
-        {chosen.length && preview ? <img src={preview} alt="معاينة الكارت" /> : <span className={s.hint}>{chosen.length ? 'جاري التجهيز…' : 'اختار طالب واحد على الأقل.'}</span>}
-      </div>
+      {chosen.length ? (
+        <CardPicker kind={kind} model={model} design={design} onDesign={setDesignId} photos={withPhotos} onPhotos={girls ? null : setWithPhotos} />
+      ) : <p className={s.hint}>اختار طالب واحد على الأقل.</p>}
       <button type="button" className={s.primary} onClick={send} disabled={busy || !chosen.length}>
         <Send size={16} aria-hidden="true" />{busy ? 'جاري الإرسال…' : 'ابعت لغرفة الحلقة'}
       </button>

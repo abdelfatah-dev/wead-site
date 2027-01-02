@@ -1,4 +1,4 @@
-// تصميمات «المحراب» (النجمة التُمانية) و«الغرس» (الساق والورق): 1080×1440.
+// تصميمات واعد 1080×1440: «المحراب» و«الغرس» و«البوستر» و«الصور المعلّقة» و«الوسام» و«الدرع».
 // بتشتغل بالصور ومن غيرها، وبلوجو كلمة «واعد» بس. الرسم كله بإحداثيات 720×960 متكبرة 1.5.
 const TEAL = '#0b3f50', TEAL2 = '#0f7585', GOLD = '#d9a441', LEAF = '#f9b125', CREAM = '#f3cf85';
 const AMIRI = "Amiri,serif", PLEX = "'IBM Plex Sans Arabic',sans-serif", LALEZAR = "Lalezar,sans-serif";
@@ -64,7 +64,7 @@ function starFirst(p, d, assets) {
     ${list.map((x, i) => `${starFrame(p, `f${i}`, at[i].x, at[i].y, R, x.img, NUM[i])}
       ${tx(at[i].x, at[i].y + R + 14 + name, name, '#fff', x.name, { weight: 700, max: list.length === 1 ? 620 : Math.max(190, R * 2.3) })}
       ${x.time ? tx(at[i].x, at[i].y + R + 22 + name * 2, Math.round(name * 0.75), GOLD, x.time) : ''}`).join('')}
-    ${title(360, 906, 30, CREAM, d.girls ? 'بارك الله في بكوركن' : 'بارك الله في بكوركم')}`);
+    ${title(360, 906, 30, CREAM, d.footer)}`);
 }
 
 function starKnight(p, d, assets) {
@@ -74,7 +74,7 @@ function starKnight(p, d, assets) {
     ${one
     ? `${starFrame(p, 'k', 360, 474, 150, list[0]?.img, String(list[0]?.name || '').charAt(0))}${title(360, 726, 62, '#fff', list[0]?.name || '', { max: 620 })}`
     : list.map((x, i) => `${title(360, 430 + i * 130, 58, '#fff', x.name, { max: 620 })}<path d="M270 ${462 + i * 130}H450" stroke="${GOLD}"/>`).join('')}
-    ${title(360, 884, 32, CREAM, d.girls ? 'ما شاء الله، زادكن الله حرصًا' : 'ما شاء الله، زادك الله حرصًا')}`);
+    ${title(360, 884, 32, CREAM, d.footer)}`);
 }
 
 const leafPath = (x, y, s, right) => (right
@@ -88,17 +88,16 @@ function leafFrame(p, key, x, y, s, right, color, img, mark) {
     <path d="${path}" fill="none" stroke="${color}" stroke-width="${s > 200 ? 12 : 5}"/>`;
 }
 
-const sheet = (assets, d, footer, body) => scaled(`<rect width="720" height="960" fill="#fff"/>
+const sheet = (assets, d, body) => scaled(`<rect width="720" height="960" fill="#fff"/>
   ${kufi(668, 112, 66, TEAL, d.title, { anchor: 'start', max: 500 })}${tx(668, 156, 19, '#5b7880', [d.halaqa, d.date].filter(Boolean).join('، '), { anchor: 'start' })}
-  ${wordLogo(assets, 52, 48, 78)}${body}<rect y="882" width="720" height="78" fill="${TEAL}"/>${kufi(360, 931, 28, '#fff', footer)}`);
+  ${wordLogo(assets, 52, 48, 78)}${body}<rect y="882" width="720" height="78" fill="${TEAL}"/>${kufi(360, 931, 28, '#fff', d.footer)}`);
 
 function gharsFirst(p, d, assets) {
   const list = d.list || [];
-  const footer = d.girls ? 'بارك الله في بكوركن' : 'بارك الله في بكوركم';
   // طالب واحد: ورقة كبيرة في النص
   if (list.length === 1) {
     const [x] = list;
-    return sheet(assets, d, footer, `${leafFrame(p, 'g0', 140, 210, 440, true, TEAL2, x.img, NUM[0])}
+    return sheet(assets, d, `${leafFrame(p, 'g0', 140, 210, 440, true, TEAL2, x.img, NUM[0])}
       ${kufi(360, 760, 62, TEAL, x.name, { max: 620 })}${x.time ? tx(360, 812, 28, '#5b7880', x.time) : ''}`);
   }
   // من 2 لـ4: أوراق أكبر على الساق، والاسم في الناحية التانية
@@ -111,7 +110,7 @@ function gharsFirst(p, d, assets) {
         ${kufi(side.x, y + size / 2, list.length === 2 ? 40 : 34, TEAL, x.name, { anchor: side.anchor, max: 280 })}
         ${x.time ? tx(side.x, y + size / 2 + 34, 19, '#5b7880', x.time, { anchor: side.anchor }) : ''}`;
     }).join('');
-    return sheet(assets, d, footer, `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${big}`);
+    return sheet(assets, d, `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${big}`);
   }
   const rows = list.map((x, i) => {
     const right = i % 2 === 0, y = 196 + i * 108;
@@ -121,24 +120,134 @@ function gharsFirst(p, d, assets) {
       ${kufi(textX, y + 52, 30, TEAL, x.name, { anchor: 'start', max: 180 })}
       ${x.time ? tx(textX, y + 82, 17, '#5b7880', x.time, { anchor: 'start' }) : ''}`;
   }).join('');
-  return sheet(assets, d, footer, `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${rows}`);
+  return sheet(assets, d, `<rect x="357" y="196" width="6" height="690" rx="3" fill="${TEAL2}"/>${rows}`);
 }
 
 function gharsKnight(p, d, assets) {
   const list = d.list || [];
-  const footer = d.girls ? 'ما شاء الله، زادكن الله حرصًا' : 'ما شاء الله، زادك الله حرصًا';
   if (list.length > 1) {
-    return sheet(assets, d, footer, list.map((x, i) => `${leafFrame(p, `g${i}`, 560, 240 + i * 180, 110, false, i % 2 ? LEAF : TEAL2, null, NUM[i])}
+    return sheet(assets, d, list.map((x, i) => `${leafFrame(p, `g${i}`, 560, 240 + i * 180, 110, false, i % 2 ? LEAF : TEAL2, null, NUM[i])}
       ${kufi(530, 312 + i * 180, 54, TEAL, x.name, { anchor: 'start', max: 460 })}`).join(''));
   }
   const name = list[0]?.name || '';
   if (list[0]?.img) {
-    return sheet(assets, d, footer, `${leafFrame(p, 'k', 150, 230, 420, true, LEAF, list[0].img, '')}${kufi(360, 760, 62, TEAL, name, { max: 620 })}`);
+    return sheet(assets, d, `${leafFrame(p, 'k', 150, 230, 420, true, LEAF, list[0].img, '')}${kufi(360, 760, 62, TEAL, name, { max: 620 })}`);
   }
   const words = name.split(/\s+/).filter(Boolean);
   const lines = words.length > 2 ? [words.slice(0, -1).join(' '), words.at(-1)] : words;
-  return sheet(assets, d, footer, `<path d="${leafPath(88, 272, 500, true)}" fill="${LEAF}"/><path d="${leafPath(110, 250, 500, true)}" fill="${TEAL2}"/>
+  return sheet(assets, d, `<path d="${leafPath(88, 272, 500, true)}" fill="${LEAF}"/><path d="${leafPath(110, 250, 500, true)}" fill="${TEAL2}"/>
     ${lines.map((word, i) => kufi(360, 500 + (i - (lines.length - 1) / 2) * 125 + 30, 92, '#fff', word, { max: 330 })).join('')}`);
+}
+
+// ===== «البوستر» و«الصور المعلّقة» و«الوسام» و«الدرع» =====
+const TINTS = [['#8fb8c2', TEAL], ['#f3cf85', TEAL], ['#a9c4a0', TEAL], ['#0f7585', '#fff'], ['#d9c49a', TEAL], ['#c9d8da', TEAL]];
+const subtitle = (d) => [d.halaqa, d.date].filter(Boolean).join('، ');
+// اللوجو على شريط أبيض من ضمن الكارت (مش مربع ملزوق) عشان يفضل بألوانه الأصلية واضح على أي خلفية
+const logoBand = (assets) => `<rect y="862" width="720" height="98" fill="#fff"/>${wordLogo(assets, 315, 874, 90)}`;
+
+// صورة في مستطيل؛ من غير صورة: لون وأول حرف من الاسم
+function tile(p, key, x, y, w, h, person, i, strip = 0) {
+  const [bg, ink] = TINTS[i % TINTS.length];
+  if (!person.img) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}"/>${kufi(x + w / 2, y + (h - strip) / 2 + Math.min(w, h) * 0.14, Math.min(w, h) * 0.5, ink, String(person.name || '').charAt(0))}`;
+  return `<clipPath id="${p}${key}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><image href="${person.img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${p}${key})"/>`;
+}
+
+// مربعات البوستر [x, y, w, h] حسب العدد، الأول على اليمين
+const MOSAIC = {
+  2: [[364, 0, 356, 600], [0, 0, 356, 600]],
+  3: [[290, 0, 430, 720], [0, 0, 282, 356], [0, 364, 282, 356]],
+  4: [[364, 0, 356, 396], [0, 0, 356, 396], [364, 404, 356, 396], [0, 404, 356, 396]],
+  5: [[364, 0, 356, 396], [0, 0, 356, 396], [486, 404, 234, 396], [243, 404, 235, 396], [0, 404, 235, 396]],
+  6: [[486, 0, 234, 396], [243, 0, 235, 396], [0, 0, 235, 396], [486, 404, 234, 396], [243, 404, 235, 396], [0, 404, 235, 396]],
+};
+
+function poster(p, d, assets) {
+  const list = d.list || [];
+  if (list.length <= 1) {
+    const [x = { name: '' }] = list;
+    const top = x.img
+      ? tile(p, 't0', 0, 0, 720, 696, x, 0)
+      : `<rect width="720" height="696" fill="${TEAL}"/>${lattice(p, 696)}${[290, 232, 174].map((r, i) => `<polygon points="${starPoints(360, 348, r)}" fill="${i === 2 ? LEAF : 'none'}" stroke="${LEAF}" stroke-width="3"/>`).join('')}${kufi(360, 406, 165, TEAL, String(x.name).charAt(0))}`;
+    return scaled(`<rect width="720" height="960" fill="#fff"/>${top}<rect y="690" width="720" height="8" fill="${LEAF}"/>
+      ${kufi(672, 764, 46, TEAL2, d.title, { anchor: 'start', max: 460 })}${kufi(672, 852, 84, TEAL, x.name, { anchor: 'start', max: 470 })}
+      ${tx(672, 906, 20, '#5b7880', [subtitle(d), x.time].filter(Boolean).join('، '), { anchor: 'start', max: 560 })}${wordLogo(assets, 44, 740, 120)}`);
+  }
+  const boxes = MOSAIC[list.length] || MOSAIC[6];
+  const end = Math.max(...boxes.map(([, y, , h]) => y + h));
+  const mid = (end + 960) / 2;
+  return scaled(`<rect width="720" height="960" fill="#fff"/>${list.map((x, i) => {
+    const [bx, by, bw, bh] = boxes[i];
+    return `${tile(p, `t${i}`, bx, by, bw, bh, x, i, 54)}<rect x="${bx}" y="${by + bh - 54}" width="${bw}" height="54" fill="${LEAF}"/>${kufi(bx + bw / 2, by + bh - 16, 32, TEAL, x.name, { max: bw - 20 })}`;
+  }).join('')}
+    ${kufi(672, mid + 8, 66, TEAL, d.title, { anchor: 'start', max: 480 })}${tx(672, mid + 50, 20, '#5b7880', subtitle(d), { anchor: 'start', max: 480 })}${wordLogo(assets, 44, mid - 44, 112)}`);
+}
+
+// مقاسات الصور المعلّقة: s ضلع الصورة، at [نص العرض، البداية]
+const HANG = {
+  1: { s: 430, m: 20, cap: 114, name: 62, at: [[360, 236]] },
+  2: { s: 270, m: 14, cap: 84, name: 42, at: [[525, 330], [195, 330]] },
+  3: { s: 205, m: 12, cap: 72, name: 34, at: [[520, 216], [200, 216], [360, 546]] },
+  4: { s: 205, m: 12, cap: 72, name: 34, at: [[520, 216], [200, 216], [520, 546], [200, 546]] },
+  5: { s: 176, m: 10, cap: 64, name: 28, at: [[582, 250], [360, 250], [138, 250], [471, 560], [249, 560]] },
+  6: { s: 176, m: 10, cap: 64, name: 28, at: [[582, 250], [360, 250], [138, 250], [582, 560], [360, 560], [138, 560]] },
+};
+const TILT = [2.5, -3, -2, 2.5, -2.5, 2];
+
+function hanging(p, d, assets) {
+  const list = d.list?.length ? d.list : [{ name: '' }];
+  const { s, m, cap, name, at } = HANG[list.length] || HANG[6];
+  const w = s + m * 2, h = s + m + cap;
+  return scaled(`<rect width="720" height="960" fill="#f6efe0"/>${wordLogo(assets, 40, 40, 92)}
+    ${kufi(360, 122, 74, TEAL, d.title, { max: 440 })}${tx(360, 166, 21, TEAL, subtitle(d))}
+    ${list.map((x, i) => {
+    const [cx, top] = at[i], left = cx - w / 2;
+    return `<g transform="rotate(${TILT[i]} ${cx} ${top + h / 2})"><rect x="${left + 4}" y="${top + 10}" width="${w}" height="${h}" fill="${TEAL}" opacity=".13"/><rect x="${left}" y="${top}" width="${w}" height="${h}" fill="#fff"/>
+      ${tile(p, `h${i}`, left + m, top + m, s, s, x, i)}
+      ${kufi(cx, top + m + s + name * 1.02, name, TEAL, x.name, { max: w - 16 })}${x.time ? tx(cx, top + h - 9, Math.max(14, name * 0.42), '#5b7880', x.time) : ''}
+      <rect x="${cx - s * 0.16}" y="${top - 13}" width="${s * 0.32}" height="27" fill="${LEAF}" opacity=".9" transform="rotate(-4 ${cx} ${top})"/></g>`;
+  }).join('')}
+    <rect y="888" width="720" height="72" fill="${TEAL}"/>${kufi(360, 934, 30, '#fff', d.footer)}`);
+}
+
+// أسماء تحت الوسام (واحد كبير، أو لحد 3 تحت بعض)
+const nameStack = (list, y, fill) => (list.length > 1
+  ? list.map((x, i) => kufi(360, y - 20 + i * 48, 44, fill, x.name, { max: 600 })).join('')
+  : kufi(360, y + 24, 84, fill, list[0]?.name || '', { max: 620 }));
+
+function medal(p, d, assets) {
+  const list = d.list || [];
+  const cx = 360, cy = 386, img = list.length === 1 && list[0].img;
+  const petals = Array.from({ length: 24 }, (_, i) => {
+    const a = (i * Math.PI) / 12;
+    return `<circle cx="${(cx + 186 * Math.cos(a)).toFixed(1)}" cy="${(cy + 186 * Math.sin(a)).toFixed(1)}" r="27"/>`;
+  }).join('');
+  const face = img
+    ? `<clipPath id="${p}md"><circle cx="${cx}" cy="${cy}" r="150"/></clipPath><image href="${img}" x="${cx - 150}" y="${cy - 150}" width="300" height="300" preserveAspectRatio="xMidYMid slice" clip-path="url(#${p}md)"/>`
+    : `<circle cx="${cx}" cy="${cy}" r="150" fill="${TEAL2}"/><polygon points="${starPoints(cx, cy, 104)}" fill="${LEAF}"/><polygon points="${starPoints(cx, cy, 62)}" fill="${TEAL2}"/>`;
+  return scaled(`<rect width="720" height="960" fill="${LEAF}"/>
+    ${kufi(360, 104, 82, TEAL, d.title)}${tx(360, 150, 21, TEAL, subtitle(d), { weight: 700 })}
+    <path transform="translate(0 -44)" d="M262 540L196 716l62-16 36 52 62-178zM458 540l66 176-62-16-36 52-62-178z" fill="${TEAL2}"/>
+    <g fill="${TEAL}">${petals}<circle cx="${cx}" cy="${cy}" r="188"/></g><circle cx="${cx}" cy="${cy}" r="166" fill="#fff"/>${face}
+    ${nameStack(list, 766, TEAL)}${list.length > 1 ? '' : tx(360, 838, 23, TEAL, d.footer, { weight: 700 })}${logoBand(assets)}`);
+}
+
+const SHIELD = 'M360 0C300 44 214 62 130 62V262C130 404 226 500 360 560C494 500 590 404 590 262V62C506 62 420 44 360 0Z';
+function shield(p, d, assets) {
+  const list = d.list || [];
+  const img = list[0]?.img;
+  const at = (k) => `translate(${360 - 360 * k} ${206 + 280 * (1 - k)}) scale(${k})`;
+  const rays = Array.from({ length: 18 }, (_, i) => {
+    const a = (i * Math.PI) / 9, b = a + Math.PI / 18;
+    return `M360 480L${(360 + 900 * Math.cos(a)).toFixed(0)} ${(480 + 900 * Math.sin(a)).toFixed(0)}L${(360 + 900 * Math.cos(b)).toFixed(0)} ${(480 + 900 * Math.sin(b)).toFixed(0)}Z`;
+  }).join('');
+  const face = img
+    ? `<clipPath id="${p}shc"><path d="${SHIELD}" transform="${at(0.88)}"/></clipPath><image href="${img}" x="100" y="220" width="520" height="520" preserveAspectRatio="xMidYMid slice" clip-path="url(#${p}shc)"/>`
+    : `<path d="${SHIELD}" transform="${at(0.88)}" fill="${TEAL}"/><polygon points="${starPoints(360, 440, 130)}" fill="${LEAF}"/><polygon points="${starPoints(360, 440, 78)}" fill="${TEAL}"/>`;
+  return scaled(`<rect width="720" height="960" fill="${TEAL2}"/><path d="${rays}" fill="#fff" opacity=".07"/>
+    ${kufi(360, 104, 82, '#fff', d.title)}${tx(360, 150, 21, '#d8ecee', subtitle(d))}<g transform="translate(0 -30)">
+    <path d="${SHIELD}" transform="${at(1)}" fill="${LEAF}"/><path d="${SHIELD}" transform="${at(0.93)}" fill="#fff"/>${face}
+    <path d="M20 704h70v104H20l30-52zM700 704h-70v104h70l-30-52z" fill="#c98a0c"/><rect x="62" y="680" width="596" height="112" fill="${LEAF}"/>
+    ${kufi(360, 760, 74, TEAL, list[0]?.name || '', { max: 560 })}</g>${kufi(360, 822, 32, '#fff', d.footer)}${logoBand(assets)}`);
 }
 
 // التقرير: الارتفاع بيزيد مع عدد الطلاب
@@ -167,4 +276,4 @@ function starReport(p, d, assets) {
     <rect x="52" y="420" width="616" height="2" fill="${TEAL}"/>${body}${heroes}`);
 }
 
-export const waedDesigns = { starFirst, starKnight, starReport, gharsFirst, gharsKnight };
+export const waedDesigns = { starFirst, starKnight, starReport, gharsFirst, gharsKnight, poster, hanging, medal, shield };
